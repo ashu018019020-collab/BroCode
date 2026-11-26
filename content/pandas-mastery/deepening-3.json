@@ -388,10 +388,10 @@
   ],
   "debug": [
    {
-    "title": "Two aggregations passed positionally",
-    "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"g\": [\"a\"], \"v\": [1]})\nprint(df.groupby(\"g\").agg(\"mean\", \"sum\"))",
+    "title": "Aggregations passed as bare names",
+    "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"g\": [\"a\"], \"v\": [1]})\nprint(df.groupby(\"g\").agg(mean, sum))",
     "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"g\": [\"a\"], \"v\": [1]})\nprint(df.groupby(\"g\").agg([\"mean\", \"sum\"]).values.tolist())",
-    "error": "ValueError: numeric_only accepts only Boolean values",
+    "error": "NameError: name 'mean' is not defined",
     "fixedOutput": "[[1.0, 1.0]]"
    },
    {

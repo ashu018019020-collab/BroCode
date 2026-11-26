@@ -273,10 +273,10 @@
   ],
   "debug": [
    {
-    "title": "The removed fillna method",
-    "broken": "import pandas as pd\n\ns = pd.Series([1.0, None, 3.0])\nprint(s.fillna(method=\"ffill\").tolist())",
+    "title": "fillna has no forward-fill keyword",
+    "broken": "import pandas as pd\n\ns = pd.Series([1.0, None, 3.0])\nprint(s.fillna(how=\"ffill\").tolist())",
     "fix": "import pandas as pd\n\ns = pd.Series([1.0, None, 3.0])\nprint(s.ffill().tolist())",
-    "error": "TypeError: NDFrame.fillna() got an unexpected keyword argument 'method'",
+    "error": "TypeError: NDFrame.fillna() got an unexpected keyword argument 'how'",
     "fixedOutput": "[1.0, 1.0, 3.0]"
    },
    {

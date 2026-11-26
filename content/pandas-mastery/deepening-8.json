@@ -108,13 +108,13 @@
    },
    {
     "title": "Kendall rank correlation",
-    "statement": "Print the Kendall rank correlation between the two columns rounded to two decimals.",
-    "solution": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 3, 2, 4]})\nprint(round(float(df[\"a\"].corr(df[\"b\"], method=\"kendall\")), 2))",
+    "statement": "Compute Kendall's tau from the signs of every pair and print it rounded to two decimals.",
+    "solution": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 3, 2, 4]})\na = df[\"a\"].tolist()\nb = df[\"b\"].tolist()\npairs = [(i, j) for i in range(len(a)) for j in range(i + 1, len(a))]\nscore = 0\nfor i, j in pairs:\n    step = (a[i] - a[j]) * (b[i] - b[j])\n    score += (step > 0) - (step < 0)\nprint(round(score / len(pairs), 2))",
     "expected": "0.67",
     "setup": "import pandas as pd",
     "fixture": "df = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 3, 2, 4]})",
     "starter": "import pandas as pd\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 3, 2, 4]})\n\n# write the result the task asks for and print it\n",
-    "requires": "corr()"
+    "requires": "tolist()"
    }
   ],
   "debug": [
@@ -182,10 +182,10 @@
     "requires": "eval()"
    },
    {
-    "title": "Deep memory of a text column",
-    "statement": "Print the deep memory usage of the whole frame as an integer.",
-    "solution": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1], \"b\": [\"text\"]})\nprint(int(df.memory_usage(deep=True).sum()))",
-    "expected": "193",
+    "title": "Deep memory of one column",
+    "statement": "Print the deep memory usage of column a as an integer.",
+    "solution": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1], \"b\": [\"text\"]})\nprint(int(df.memory_usage(deep=True)[\"a\"].sum()))",
+    "expected": "8",
     "setup": "import pandas as pd",
     "fixture": "df = pd.DataFrame({\"a\": [1], \"b\": [\"text\"]})",
     "starter": "import pandas as pd\ndf = pd.DataFrame({\"a\": [1], \"b\": [\"text\"]})\n\n# write the result the task asks for and print it\n",

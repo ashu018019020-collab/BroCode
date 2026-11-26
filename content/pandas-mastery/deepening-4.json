@@ -146,9 +146,9 @@
     "output": "2.0\n0.0"
    },
    {
-    "title": "corr takes a method",
-    "body": "Pearson measures linear agreement; Spearman ranks the values first, so it survives a curved but monotone relationship and is the safer default on ordinal data.",
-    "code": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 4, 9, 16]})\nprint(round(df[\"a\"].corr(df[\"b\"]), 2), round(df[\"a\"].corr(df[\"b\"], method=\"spearman\"), 2))",
+    "title": "Spearman is Pearson on ranks",
+    "body": "Pearson measures linear agreement. Spearman ranks both columns first, so it survives a curved but monotone relationship; `rank()` plus Pearson gives it without an extra package.",
+    "code": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 4, 9, 16]})\nprint(round(df[\"a\"].corr(df[\"b\"]), 2), round(df[\"a\"].rank().corr(df[\"b\"].rank()), 2))",
     "output": "0.98 1.0"
    },
    {
@@ -229,8 +229,8 @@
   "tasks": [
    {
     "title": "Spearman rank correlation",
-    "statement": "Print the Spearman correlation between the two columns rounded to two decimals.",
-    "solution": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 4, 9, 16]})\nprint(round(float(df[\"a\"].corr(df[\"b\"], method=\"spearman\")), 2))",
+    "statement": "Rank both columns and print their Pearson correlation rounded to two decimals.",
+    "solution": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 4, 9, 16]})\nprint(round(float(df[\"a\"].rank().corr(df[\"b\"].rank())), 2))",
     "expected": "1.0",
     "setup": "import pandas as pd",
     "fixture": "df = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 4, 9, 16]})",

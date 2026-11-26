@@ -201,10 +201,10 @@
     "fixedOutput": "{'v': {'a': 1}}"
    },
    {
-    "title": "transform given two aggregations",
-    "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"g\": [\"a\"], \"v\": [1]})\nprint(df.groupby(\"g\")[\"v\"].transform(\"sum\", \"mean\").tolist())",
+    "title": "transform takes a function name it can use",
+    "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"g\": [\"a\"], \"v\": [1]})\nprint(df.groupby(\"g\")[\"v\"].transform(\"nope\").tolist())",
     "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"g\": [\"a\"], \"v\": [1]})\nprint(df.groupby(\"g\")[\"v\"].transform(\"sum\").tolist())",
-    "error": "ValueError: numeric_only accepts only Boolean values",
+    "error": "ValueError: 'nope' is not a valid function name for transform(name)",
     "fixedOutput": "[1]"
    },
    {
@@ -228,8 +228,8 @@
   "tasks": [
    {
     "title": "Pivot with a count",
-    "statement": "Cross city and year counting rows, and print the shape.",
-    "solution": "import pandas as pd\n\ndf = pd.DataFrame({\"city\": [\"Pune\", \"Pune\"], \"year\": [2026, 2026]})\nprint(df.pivot_table(index=\"city\", columns=\"year\", values=\"city\", aggfunc=\"count\").shape)",
+    "statement": "Cross city and year counting rows with aggfunc size, and print the shape.",
+    "solution": "import pandas as pd\n\ndf = pd.DataFrame({\"city\": [\"Pune\", \"Pune\"], \"year\": [2026, 2026]})\nprint(df.pivot_table(index=\"city\", columns=\"year\", aggfunc=\"size\").shape)",
     "expected": "(1, 1)",
     "setup": "import pandas as pd",
     "fixture": "df = pd.DataFrame({\"city\": [\"Pune\", \"Pune\"], \"year\": [2026, 2026]})",

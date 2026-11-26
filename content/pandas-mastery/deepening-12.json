@@ -215,11 +215,11 @@
     "fixedOutput": "8"
    },
    {
-    "title": "A column reported as four bytes per row",
-    "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [\"xx\", \"yy\"]})\nprint(df[\"a\"].nbytes)",
-    "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [\"xx\", \"yy\"]})\nprint(int(df.memory_usage(deep=True)[\"a\"]))",
-    "error": "Wrong output: 16 — nbytes counts the object pointers, not the text they point at.",
-    "fixedOutput": "102",
+    "title": "A column kept at eight bytes per row",
+    "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2]})\nprint(df[\"a\"].nbytes)",
+    "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2]})\nprint(df[\"a\"].astype(\"int8\").nbytes)",
+    "error": "Wrong output: 16 — an int64 column spends eight bytes on every row.",
+    "fixedOutput": "2",
     "brokenOutput": "16"
    }
   ]
@@ -290,10 +290,11 @@
     "fixedOutput": "[1767225600000000000]"
    },
    {
-    "title": "A view edited as if it were a copy",
-    "broken": "import pandas as pd\n\ns = pd.Series([1, 2])\narr = s.to_numpy(copy=False)\narr[0] = 99\nprint(s.tolist())",
-    "fix": "import pandas as pd\n\ns = pd.Series([1, 2])\narr = s.to_numpy(copy=True)\narr[0] = 99\nprint(s.tolist())",
-    "error": "ValueError: assignment destination is read-only",
+    "title": "An alias edited as if it were a copy",
+    "broken": "import pandas as pd\n\ns = pd.Series([1, 2])\nsub = s\nsub.iloc[0] = 99\nprint(s.tolist())",
+    "fix": "import pandas as pd\n\ns = pd.Series([1, 2])\nsub = s.copy()\nsub.iloc[0] = 99\nprint(s.tolist())",
+    "error": "Wrong output: [99, 2] — assigning through an alias edits the original Series.",
+    "brokenOutput": "[99, 2]",
     "fixedOutput": "[1, 2]"
    }
   ]

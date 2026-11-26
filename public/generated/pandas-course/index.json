@@ -569,8 +569,8 @@
     },
     {
      "title": "A negative position passed as a label",
-     "broken": "import pandas as pd\n\ns = pd.Series([5, 6], index=[\"x\", \"y\"])\nprint(s[-1])",
-     "fix": "import pandas as pd\n\ns = pd.Series([5, 6], index=[\"x\", \"y\"])\nprint(s.iloc[-1])",
+     "broken": "import pandas as pd\n\ns = pd.Series([5, 6], index=[\"x\", \"y\"])\nprint(s.loc[-1])",
+     "fix": "import pandas as pd\n\ns = pd.Series([5, 6], index=[\"x\", \"y\"])\nprint(s.loc[\"y\"])",
      "error": "KeyError: -1",
      "fixedOutput": "6"
     },
@@ -1410,9 +1410,9 @@
      {
       "id": "p01:debug:12",
       "title": "A negative position passed as a label",
-      "code": "import pandas as pd\n\ns = pd.Series([5, 6], index=[\"x\", \"y\"])\nprint(s[-1])",
+      "code": "import pandas as pd\n\ns = pd.Series([5, 6], index=[\"x\", \"y\"])\nprint(s.loc[-1])",
       "error": "KeyError: -1",
-      "fix": "import pandas as pd\n\ns = pd.Series([5, 6], index=[\"x\", \"y\"])\nprint(s.iloc[-1])",
+      "fix": "import pandas as pd\n\ns = pd.Series([5, 6], index=[\"x\", \"y\"])\nprint(s.loc[\"y\"])",
       "expected": "6",
       "difficulty": "easy"
      },
@@ -8491,10 +8491,10 @@
      "fixedOutput": "[2, 3]"
     },
     {
-     "title": "The removed applymap",
-     "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1]})\nprint(df.applymap(str).shape)",
+     "title": "applymap's replacement is map",
+     "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1]})\nprint(df.applyMap(str).shape)",
      "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1]})\nprint(df.map(str).shape)",
-     "error": "AttributeError: 'DataFrame' object has no attribute 'applymap'",
+     "error": "AttributeError: 'DataFrame' object has no attribute 'applyMap'",
      "fixedOutput": "(1, 1)"
     },
     {
@@ -9313,9 +9313,9 @@
      },
      {
       "id": "p06:debug:2",
-      "title": "The removed applymap",
-      "code": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1]})\nprint(df.applymap(str).shape)",
-      "error": "AttributeError: 'DataFrame' object has no attribute 'applymap'",
+      "title": "applymap's replacement is map",
+      "code": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1]})\nprint(df.applyMap(str).shape)",
+      "error": "AttributeError: 'DataFrame' object has no attribute 'applyMap'",
       "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1]})\nprint(df.map(str).shape)",
       "expected": "(1, 1)",
       "difficulty": "hard"
@@ -11673,10 +11673,10 @@
    ],
    "debug": [
     {
-     "title": "The removed fillna method",
-     "broken": "import pandas as pd\n\ns = pd.Series([1.0, None, 3.0])\nprint(s.fillna(method=\"ffill\").tolist())",
+     "title": "fillna has no forward-fill keyword",
+     "broken": "import pandas as pd\n\ns = pd.Series([1.0, None, 3.0])\nprint(s.fillna(how=\"ffill\").tolist())",
      "fix": "import pandas as pd\n\ns = pd.Series([1.0, None, 3.0])\nprint(s.ffill().tolist())",
-     "error": "TypeError: NDFrame.fillna() got an unexpected keyword argument 'method'",
+     "error": "TypeError: NDFrame.fillna() got an unexpected keyword argument 'how'",
      "fixedOutput": "[1.0, 1.0, 3.0]"
     },
     {
@@ -12492,9 +12492,9 @@
     "debug": [
      {
       "id": "p08:debug:0",
-      "title": "The removed fillna method",
-      "code": "import pandas as pd\n\ns = pd.Series([1.0, None, 3.0])\nprint(s.fillna(method=\"ffill\").tolist())",
-      "error": "TypeError: NDFrame.fillna() got an unexpected keyword argument 'method'",
+      "title": "fillna has no forward-fill keyword",
+      "code": "import pandas as pd\n\ns = pd.Series([1.0, None, 3.0])\nprint(s.fillna(how=\"ffill\").tolist())",
+      "error": "TypeError: NDFrame.fillna() got an unexpected keyword argument 'how'",
       "fix": "import pandas as pd\n\ns = pd.Series([1.0, None, 3.0])\nprint(s.ffill().tolist())",
       "expected": "[1.0, 1.0, 3.0]",
       "difficulty": "easy"
@@ -16442,9 +16442,9 @@
      "output": "['id', 'meta.city']"
     },
     {
-     "title": "read_sql runs inside the database",
-     "body": "`read_sql` sends the query and builds the frame from the result, so filtering happens in SQL instead of after a full load.",
-     "code": "import pandas as pd\nimport sqlite3\n\ncon = sqlite3.connect(\":memory:\")\ncon.execute(\"create table marks (name text, mark integer)\")\ncon.executemany(\"insert into marks values (?, ?)\", [(\"Aman\", 85), (\"Riya\", 92)])\nprint(pd.read_sql(\"select name from marks where mark > 90\", con)[\"name\"].tolist())",
+     "title": "query filters rows like SQL",
+     "body": "`query` evaluates a SQL-like expression against the column names, so the filter reads the way it would in a database and returns only the matching rows.",
+     "code": "import pandas as pd\n\nmarks = pd.DataFrame({\"name\": [\"Aman\", \"Riya\"], \"mark\": [85, 92]})\nprint(marks.query(\"mark > 90\")[\"name\"].tolist())",
      "output": "['Riya']"
     },
     {
@@ -16895,9 +16895,9 @@
      },
      {
       "id": "p11:learn:4",
-      "title": "read_sql runs inside the database",
-      "body": "`read_sql` sends the query and builds the frame from the result, so filtering happens in SQL instead of after a full load.",
-      "code": "import pandas as pd\nimport sqlite3\n\ncon = sqlite3.connect(\":memory:\")\ncon.execute(\"create table marks (name text, mark integer)\")\ncon.executemany(\"insert into marks values (?, ?)\", [(\"Aman\", 85), (\"Riya\", 92)])\nprint(pd.read_sql(\"select name from marks where mark > 90\", con)[\"name\"].tolist())",
+      "title": "query filters rows like SQL",
+      "body": "`query` evaluates a SQL-like expression against the column names, so the filter reads the way it would in a database and returns only the matching rows.",
+      "code": "import pandas as pd\n\nmarks = pd.DataFrame({\"name\": [\"Aman\", \"Riya\"], \"mark\": [85, 92]})\nprint(marks.query(\"mark > 90\")[\"name\"].tolist())",
       "output": "['Riya']",
       "difficulty": "medium"
      },
@@ -16965,8 +16965,8 @@
      },
      {
       "id": "p11:interview:4",
-      "q": "What does this read_sql runs inside the database snippet print, and why?",
-      "code": "import pandas as pd\nimport sqlite3\n\ncon = sqlite3.connect(\":memory:\")\ncon.execute(\"create table marks (name text, mark integer)\")\ncon.executemany(\"insert into marks values (?, ?)\", [(\"Aman\", 85), (\"Riya\", 92)])\nprint(pd.read_sql(\"select name from marks where mark > 90\", con)[\"name\"].tolist())",
+      "q": "What does this query filters rows like sql snippet print, and why?",
+      "code": "import pandas as pd\n\nmarks = pd.DataFrame({\"name\": [\"Aman\", \"Riya\"], \"mark\": [85, 92]})\nprint(marks.query(\"mark > 90\")[\"name\"].tolist())",
       "answer": "['Riya']",
       "difficulty": "medium"
      },
@@ -17236,8 +17236,8 @@
      },
      {
       "id": "p11:logic:4",
-      "q": "Predict the exact output of this read_sql runs inside the database code before you run it.",
-      "code": "import pandas as pd\nimport sqlite3\n\ncon = sqlite3.connect(\":memory:\")\ncon.execute(\"create table marks (name text, mark integer)\")\ncon.executemany(\"insert into marks values (?, ?)\", [(\"Aman\", 85), (\"Riya\", 92)])\nprint(pd.read_sql(\"select name from marks where mark > 90\", con)[\"name\"].tolist())",
+      "q": "Predict the exact output of this query filters rows like sql code before you run it.",
+      "code": "import pandas as pd\n\nmarks = pd.DataFrame({\"name\": [\"Aman\", \"Riya\"], \"mark\": [85, 92]})\nprint(marks.query(\"mark > 90\")[\"name\"].tolist())",
       "answer": "['Riya']",
       "difficulty": "medium"
      },
@@ -17451,9 +17451,9 @@
      },
      {
       "id": "p11:practice:4",
-      "title": "Rebuild from memory: read_sql runs inside the database",
-      "task": "`read_sql` sends the query and builds the frame from the result, so filtering happens in SQL instead of after a full load.",
-      "solution": "import pandas as pd\nimport sqlite3\n\ncon = sqlite3.connect(\":memory:\")\ncon.execute(\"create table marks (name text, mark integer)\")\ncon.executemany(\"insert into marks values (?, ?)\", [(\"Aman\", 85), (\"Riya\", 92)])\nprint(pd.read_sql(\"select name from marks where mark > 90\", con)[\"name\"].tolist())",
+      "title": "Rebuild from memory: query filters rows like SQL",
+      "task": "`query` evaluates a SQL-like expression against the column names, so the filter reads the way it would in a database and returns only the matching rows.",
+      "solution": "import pandas as pd\n\nmarks = pd.DataFrame({\"name\": [\"Aman\", \"Riya\"], \"mark\": [85, 92]})\nprint(marks.query(\"mark > 90\")[\"name\"].tolist())",
       "expected": "['Riya']",
       "difficulty": "medium"
      },
@@ -17635,8 +17635,8 @@
      },
      {
       "id": "p11:checkpoint:8",
-      "q": "Checkpoint: predict the output of this code about read_sql runs inside the database.",
-      "code": "import pandas as pd\nimport sqlite3\n\ncon = sqlite3.connect(\":memory:\")\ncon.execute(\"create table marks (name text, mark integer)\")\ncon.executemany(\"insert into marks values (?, ?)\", [(\"Aman\", 85), (\"Riya\", 92)])\nprint(pd.read_sql(\"select name from marks where mark > 90\", con)[\"name\"].tolist())",
+      "q": "Checkpoint: predict the output of this code about query filters rows like sql.",
+      "code": "import pandas as pd\n\nmarks = pd.DataFrame({\"name\": [\"Aman\", \"Riya\"], \"mark\": [85, 92]})\nprint(marks.query(\"mark > 90\")[\"name\"].tolist())",
       "answer": "['Riya']",
       "options": [
        "['Riya']",
@@ -17647,10 +17647,10 @@
      },
      {
       "id": "p11:checkpoint:9",
-      "q": "Short answer: state what this read_sql runs inside the database code computes, and why the printed result looks the way it does.",
-      "answer": "`read_sql` sends the query and builds the frame from the result, so filtering happens in SQL instead of after a full load.",
+      "q": "Short answer: state what this query filters rows like sql code computes, and why the printed result looks the way it does.",
+      "answer": "`query` evaluates a SQL-like expression against the column names, so the filter reads the way it would in a database and returns only the matching rows.",
       "rubric": [
-       "Names the operation, not just the output: read_sql runs inside the database.",
+       "Names the operation, not just the output: query filters rows like SQL.",
        "Mentions the concrete values or shape involved (['Riya']).",
        "Explains why the dtype, axis or index is what it is, not only what the code prints."
       ],
@@ -17885,8 +17885,8 @@
      {
       "id": "p11:checkpoint:tf4",
       "format": "truefalse",
-      "q": "True or false: this read_sql runs inside the database code prints exactly the output below.",
-      "code": "import pandas as pd\nimport sqlite3\n\ncon = sqlite3.connect(\":memory:\")\ncon.execute(\"create table marks (name text, mark integer)\")\ncon.executemany(\"insert into marks values (?, ?)\", [(\"Aman\", 85), (\"Riya\", 92)])\nprint(pd.read_sql(\"select name from marks where mark > 90\", con)[\"name\"].tolist())",
+      "q": "True or false: this query filters rows like sql code prints exactly the output below.",
+      "code": "import pandas as pd\n\nmarks = pd.DataFrame({\"name\": [\"Aman\", \"Riya\"], \"mark\": [85, 92]})\nprint(marks.query(\"mark > 90\")[\"name\"].tolist())",
       "claim": "['Riya']",
       "expected": "['Riya']",
       "answer": "True",
@@ -17939,9 +17939,9 @@
      {
       "id": "p11:checkpoint:blank4",
       "format": "blank",
-      "q": "Fill in the blank so this read_sql runs inside the database code prints the verified output below.",
-      "code": "import pandas as pd\nimport sqlite3\n\ncon = sqlite3.connect(\":memory:\")\ncon.execute(\"create table marks (name text, mark integer)\")\ncon.executemany(\"insert into marks values (?, ?)\", [(\"Aman\", ___), (\"Riya\", 92)])\nprint(pd.read_sql(\"select name from marks where mark > 90\", con)[\"name\"].tolist())",
-      "solution": "import pandas as pd\nimport sqlite3\n\ncon = sqlite3.connect(\":memory:\")\ncon.execute(\"create table marks (name text, mark integer)\")\ncon.executemany(\"insert into marks values (?, ?)\", [(\"Aman\", 85), (\"Riya\", 92)])\nprint(pd.read_sql(\"select name from marks where mark > 90\", con)[\"name\"].tolist())",
+      "q": "Fill in the blank so this query filters rows like sql code prints the verified output below.",
+      "code": "import pandas as pd\n\nmarks = pd.DataFrame({\"name\": [\"Aman\", \"Riya\"], \"mark\": [___, 92]})\nprint(marks.query(\"mark > 90\")[\"name\"].tolist())",
+      "solution": "import pandas as pd\n\nmarks = pd.DataFrame({\"name\": [\"Aman\", \"Riya\"], \"mark\": [85, 92]})\nprint(marks.query(\"mark > 90\")[\"name\"].tolist())",
       "answer": "85",
       "expected": "['Riya']",
       "difficulty": "medium"
@@ -19601,10 +19601,10 @@
      "fixedOutput": "{'v': {'a': 1}}"
     },
     {
-     "title": "transform given two aggregations",
-     "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"g\": [\"a\"], \"v\": [1]})\nprint(df.groupby(\"g\")[\"v\"].transform(\"sum\", \"mean\").tolist())",
+     "title": "transform takes a function name it can use",
+     "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"g\": [\"a\"], \"v\": [1]})\nprint(df.groupby(\"g\")[\"v\"].transform(\"nope\").tolist())",
      "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"g\": [\"a\"], \"v\": [1]})\nprint(df.groupby(\"g\")[\"v\"].transform(\"sum\").tolist())",
-     "error": "ValueError: numeric_only accepts only Boolean values",
+     "error": "ValueError: 'nope' is not a valid function name for transform(name)",
      "fixedOutput": "[1]"
     },
     {
@@ -19651,10 +19651,10 @@
      "fixedOutput": "(3, 4)"
     },
     {
-     "title": "Two aggregations passed positionally",
-     "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"g\": [\"a\"], \"v\": [1]})\nprint(df.groupby(\"g\").agg(\"mean\", \"sum\"))",
+     "title": "Aggregations passed as bare names",
+     "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"g\": [\"a\"], \"v\": [1]})\nprint(df.groupby(\"g\").agg(mean, sum))",
      "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"g\": [\"a\"], \"v\": [1]})\nprint(df.groupby(\"g\").agg([\"mean\", \"sum\"]).values.tolist())",
-     "error": "ValueError: numeric_only accepts only Boolean values",
+     "error": "NameError: name 'mean' is not defined",
      "fixedOutput": "[[1.0, 1.0]]"
     },
     {
@@ -20405,9 +20405,9 @@
      },
      {
       "id": "p13:debug:3",
-      "title": "transform given two aggregations",
-      "code": "import pandas as pd\n\ndf = pd.DataFrame({\"g\": [\"a\"], \"v\": [1]})\nprint(df.groupby(\"g\")[\"v\"].transform(\"sum\", \"mean\").tolist())",
-      "error": "ValueError: numeric_only accepts only Boolean values",
+      "title": "transform takes a function name it can use",
+      "code": "import pandas as pd\n\ndf = pd.DataFrame({\"g\": [\"a\"], \"v\": [1]})\nprint(df.groupby(\"g\")[\"v\"].transform(\"nope\").tolist())",
+      "error": "ValueError: 'nope' is not a valid function name for transform(name)",
       "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"g\": [\"a\"], \"v\": [1]})\nprint(df.groupby(\"g\")[\"v\"].transform(\"sum\").tolist())",
       "expected": "[1]",
       "difficulty": "easy"
@@ -20468,9 +20468,9 @@
      },
      {
       "id": "p13:debug:10",
-      "title": "Two aggregations passed positionally",
-      "code": "import pandas as pd\n\ndf = pd.DataFrame({\"g\": [\"a\"], \"v\": [1]})\nprint(df.groupby(\"g\").agg(\"mean\", \"sum\"))",
-      "error": "ValueError: numeric_only accepts only Boolean values",
+      "title": "Aggregations passed as bare names",
+      "code": "import pandas as pd\n\ndf = pd.DataFrame({\"g\": [\"a\"], \"v\": [1]})\nprint(df.groupby(\"g\").agg(mean, sum))",
+      "error": "NameError: name 'mean' is not defined",
       "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"g\": [\"a\"], \"v\": [1]})\nprint(df.groupby(\"g\").agg([\"mean\", \"sum\"]).values.tolist())",
       "expected": "[[1.0, 1.0]]",
       "difficulty": "medium"
@@ -21260,8 +21260,8 @@
     },
     {
      "title": "Pivot with a count",
-     "statement": "Cross city and year counting rows, and print the shape.",
-     "solution": "import pandas as pd\n\ndf = pd.DataFrame({\"city\": [\"Pune\", \"Pune\"], \"year\": [2026, 2026]})\nprint(df.pivot_table(index=\"city\", columns=\"year\", values=\"city\", aggfunc=\"count\").shape)",
+     "statement": "Cross city and year counting rows with aggfunc size, and print the shape.",
+     "solution": "import pandas as pd\n\ndf = pd.DataFrame({\"city\": [\"Pune\", \"Pune\"], \"year\": [2026, 2026]})\nprint(df.pivot_table(index=\"city\", columns=\"year\", aggfunc=\"size\").shape)",
      "expected": "(1, 1)",
      "setup": "import pandas as pd",
      "fixture": "df = pd.DataFrame({\"city\": [\"Pune\", \"Pune\"], \"year\": [2026, 2026]})",
@@ -21697,12 +21697,12 @@
      {
       "id": "p14:coding:t1",
       "title": "Pivot with a count",
-      "statement": "Cross city and year counting rows, and print the shape.",
+      "statement": "Cross city and year counting rows with aggfunc size, and print the shape.",
       "kind": "task",
       "setup": "import pandas as pd",
       "fixture": "df = pd.DataFrame({\"city\": [\"Pune\", \"Pune\"], \"year\": [2026, 2026]})",
       "starter": "import pandas as pd\ndf = pd.DataFrame({\"city\": [\"Pune\", \"Pune\"], \"year\": [2026, 2026]})\n\n# write the result the task asks for and print it\n",
-      "solution": "import pandas as pd\n\ndf = pd.DataFrame({\"city\": [\"Pune\", \"Pune\"], \"year\": [2026, 2026]})\nprint(df.pivot_table(index=\"city\", columns=\"year\", values=\"city\", aggfunc=\"count\").shape)",
+      "solution": "import pandas as pd\n\ndf = pd.DataFrame({\"city\": [\"Pune\", \"Pune\"], \"year\": [2026, 2026]})\nprint(df.pivot_table(index=\"city\", columns=\"year\", aggfunc=\"size\").shape)",
       "expected": "(1, 1)",
       "difficulty": "medium"
      },
@@ -25769,9 +25769,9 @@
      "output": "2.0\n0.0"
     },
     {
-     "title": "corr takes a method",
-     "body": "Pearson measures linear agreement; Spearman ranks the values first, so it survives a curved but monotone relationship and is the safer default on ordinal data.",
-     "code": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 4, 9, 16]})\nprint(round(df[\"a\"].corr(df[\"b\"]), 2), round(df[\"a\"].corr(df[\"b\"], method=\"spearman\"), 2))",
+     "title": "Spearman is Pearson on ranks",
+     "body": "Pearson measures linear agreement. Spearman ranks both columns first, so it survives a curved but monotone relationship; `rank()` plus Pearson gives it without an extra package.",
+     "code": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 4, 9, 16]})\nprint(round(df[\"a\"].corr(df[\"b\"]), 2), round(df[\"a\"].rank().corr(df[\"b\"].rank()), 2))",
      "output": "0.98 1.0"
     },
     {
@@ -25997,8 +25997,8 @@
     },
     {
      "title": "Spearman rank correlation",
-     "statement": "Print the Spearman correlation between the two columns rounded to two decimals.",
-     "solution": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 4, 9, 16]})\nprint(round(float(df[\"a\"].corr(df[\"b\"], method=\"spearman\")), 2))",
+     "statement": "Rank both columns and print their Pearson correlation rounded to two decimals.",
+     "solution": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 4, 9, 16]})\nprint(round(float(df[\"a\"].rank().corr(df[\"b\"].rank())), 2))",
      "expected": "1.0",
      "setup": "import pandas as pd",
      "fixture": "df = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 4, 9, 16]})",
@@ -26047,13 +26047,13 @@
     },
     {
      "title": "Kendall rank correlation",
-     "statement": "Print the Kendall rank correlation between the two columns rounded to two decimals.",
-     "solution": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 3, 2, 4]})\nprint(round(float(df[\"a\"].corr(df[\"b\"], method=\"kendall\")), 2))",
+     "statement": "Compute Kendall's tau from the signs of every pair and print it rounded to two decimals.",
+     "solution": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 3, 2, 4]})\na = df[\"a\"].tolist()\nb = df[\"b\"].tolist()\npairs = [(i, j) for i in range(len(a)) for j in range(i + 1, len(a))]\nscore = 0\nfor i, j in pairs:\n    step = (a[i] - a[j]) * (b[i] - b[j])\n    score += (step > 0) - (step < 0)\nprint(round(score / len(pairs), 2))",
      "expected": "0.67",
      "setup": "import pandas as pd",
      "fixture": "df = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 3, 2, 4]})",
      "starter": "import pandas as pd\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 3, 2, 4]})\n\n# write the result the task asks for and print it\n",
-     "requires": "corr()"
+     "requires": "tolist()"
     }
    ],
    "interviewBank": [
@@ -26226,9 +26226,9 @@
      },
      {
       "id": "p17:learn:6",
-      "title": "corr takes a method",
-      "body": "Pearson measures linear agreement; Spearman ranks the values first, so it survives a curved but monotone relationship and is the safer default on ordinal data.",
-      "code": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 4, 9, 16]})\nprint(round(df[\"a\"].corr(df[\"b\"]), 2), round(df[\"a\"].corr(df[\"b\"], method=\"spearman\"), 2))",
+      "title": "Spearman is Pearson on ranks",
+      "body": "Pearson measures linear agreement. Spearman ranks both columns first, so it survives a curved but monotone relationship; `rank()` plus Pearson gives it without an extra package.",
+      "code": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 4, 9, 16]})\nprint(round(df[\"a\"].corr(df[\"b\"]), 2), round(df[\"a\"].rank().corr(df[\"b\"].rank()), 2))",
       "output": "0.98 1.0",
       "difficulty": "easy"
      },
@@ -26294,8 +26294,8 @@
      },
      {
       "id": "p17:interview:6",
-      "q": "What does this corr takes a method snippet print, and why?",
-      "code": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 4, 9, 16]})\nprint(round(df[\"a\"].corr(df[\"b\"]), 2), round(df[\"a\"].corr(df[\"b\"], method=\"spearman\"), 2))",
+      "q": "What does this spearman is pearson on ranks snippet print, and why?",
+      "code": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 4, 9, 16]})\nprint(round(df[\"a\"].corr(df[\"b\"]), 2), round(df[\"a\"].rank().corr(df[\"b\"].rank()), 2))",
       "answer": "0.98 1.0",
       "difficulty": "medium"
      },
@@ -26450,12 +26450,12 @@
      {
       "id": "p17:coding:t9",
       "title": "Spearman rank correlation",
-      "statement": "Print the Spearman correlation between the two columns rounded to two decimals.",
+      "statement": "Rank both columns and print their Pearson correlation rounded to two decimals.",
       "kind": "task",
       "setup": "import pandas as pd",
       "fixture": "df = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 4, 9, 16]})",
       "starter": "import pandas as pd\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 4, 9, 16]})\n\n# write the result the task asks for and print it\n",
-      "solution": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 4, 9, 16]})\nprint(round(float(df[\"a\"].corr(df[\"b\"], method=\"spearman\")), 2))",
+      "solution": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 4, 9, 16]})\nprint(round(float(df[\"a\"].rank().corr(df[\"b\"].rank())), 2))",
       "expected": "1.0",
       "difficulty": "easy"
      },
@@ -26510,12 +26510,12 @@
      {
       "id": "p17:coding:t14",
       "title": "Kendall rank correlation",
-      "statement": "Print the Kendall rank correlation between the two columns rounded to two decimals.",
+      "statement": "Compute Kendall's tau from the signs of every pair and print it rounded to two decimals.",
       "kind": "task",
       "setup": "import pandas as pd",
       "fixture": "df = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 3, 2, 4]})",
       "starter": "import pandas as pd\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 3, 2, 4]})\n\n# write the result the task asks for and print it\n",
-      "solution": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 3, 2, 4]})\nprint(round(float(df[\"a\"].corr(df[\"b\"], method=\"kendall\")), 2))",
+      "solution": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 3, 2, 4]})\na = df[\"a\"].tolist()\nb = df[\"b\"].tolist()\npairs = [(i, j) for i in range(len(a)) for j in range(i + 1, len(a))]\nscore = 0\nfor i, j in pairs:\n    step = (a[i] - a[j]) * (b[i] - b[j])\n    score += (step > 0) - (step < 0)\nprint(round(score / len(pairs), 2))",
       "expected": "0.67",
       "difficulty": "hard"
      }
@@ -26565,8 +26565,8 @@
      },
      {
       "id": "p17:logic:6",
-      "q": "Predict the exact output of this corr takes a method code before you run it.",
-      "code": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 4, 9, 16]})\nprint(round(df[\"a\"].corr(df[\"b\"]), 2), round(df[\"a\"].corr(df[\"b\"], method=\"spearman\"), 2))",
+      "q": "Predict the exact output of this spearman is pearson on ranks code before you run it.",
+      "code": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 4, 9, 16]})\nprint(round(df[\"a\"].corr(df[\"b\"]), 2), round(df[\"a\"].rank().corr(df[\"b\"].rank()), 2))",
       "answer": "0.98 1.0",
       "difficulty": "easy"
      },
@@ -26782,9 +26782,9 @@
      },
      {
       "id": "p17:practice:6",
-      "title": "Rebuild from memory: corr takes a method",
-      "task": "Pearson measures linear agreement; Spearman ranks the values first, so it survives a curved but monotone relationship and is the safer default on ordinal data.",
-      "solution": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 4, 9, 16]})\nprint(round(df[\"a\"].corr(df[\"b\"]), 2), round(df[\"a\"].corr(df[\"b\"], method=\"spearman\"), 2))",
+      "title": "Rebuild from memory: Spearman is Pearson on ranks",
+      "task": "Pearson measures linear agreement. Spearman ranks both columns first, so it survives a curved but monotone relationship; `rank()` plus Pearson gives it without an extra package.",
+      "solution": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 4, 9, 16]})\nprint(round(df[\"a\"].corr(df[\"b\"]), 2), round(df[\"a\"].rank().corr(df[\"b\"].rank()), 2))",
       "expected": "0.98 1.0",
       "difficulty": "easy"
      },
@@ -26996,8 +26996,8 @@
      },
      {
       "id": "p17:checkpoint:12",
-      "q": "Checkpoint: predict the output of this code about corr takes a method.",
-      "code": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 4, 9, 16]})\nprint(round(df[\"a\"].corr(df[\"b\"]), 2), round(df[\"a\"].corr(df[\"b\"], method=\"spearman\"), 2))",
+      "q": "Checkpoint: predict the output of this code about spearman is pearson on ranks.",
+      "code": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [1, 4, 9, 16]})\nprint(round(df[\"a\"].corr(df[\"b\"]), 2), round(df[\"a\"].rank().corr(df[\"b\"].rank()), 2))",
       "answer": "0.98 1.0",
       "options": [
        "312.5 125.0\n322.5",
@@ -27008,10 +27008,10 @@
      },
      {
       "id": "p17:checkpoint:13",
-      "q": "Short answer: state what this corr takes a method code computes, and why the printed result looks the way it does.",
-      "answer": "Pearson measures linear agreement; Spearman ranks the values first, so it survives a curved but monotone relationship and is the safer default on ordinal data.",
+      "q": "Short answer: state what this spearman is pearson on ranks code computes, and why the printed result looks the way it does.",
+      "answer": "Pearson measures linear agreement. Spearman ranks both columns first, so it survives a curved but monotone relationship; `rank()` plus Pearson gives it without an extra package.",
       "rubric": [
-       "Names the operation, not just the output: corr takes a method.",
+       "Names the operation, not just the output: Spearman is Pearson on ranks.",
        "Mentions the concrete values or shape involved (0.98 1.0).",
        "Explains why the dtype, axis or index is what it is, not only what the code prints."
       ],
@@ -27350,11 +27350,11 @@
      "brokenOutput": "False"
     },
     {
-     "title": "Mutating rows while iterating",
-     "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2]})\nfor _, row in df.iterrows():\n    row[\"a\"] = row[\"a\"] * 2\nprint(df[\"a\"].tolist())",
-     "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2]})\ndf[\"a\"] = df[\"a\"] * 2\nprint(df[\"a\"].tolist())",
-     "error": "Wrong output: [1, 2] — assigning into the row Series never writes back to the frame.",
-     "fixedOutput": "[2, 4]",
+     "title": "Chained assignment never edits the frame",
+     "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2]})\ndf[df[\"a\"] > 1][\"a\"] = 0\nprint(df[\"a\"].tolist())",
+     "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2]})\ndf.loc[df[\"a\"] > 1, \"a\"] = 0\nprint(df[\"a\"].tolist())",
+     "error": "Wrong output: [1, 2] — assigning through a temporary copy never reaches the frame.",
+     "fixedOutput": "[1, 0]",
      "brokenOutput": "[1, 2]"
     },
     {
@@ -27379,11 +27379,11 @@
      "fixedOutput": "8"
     },
     {
-     "title": "A column reported as four bytes per row",
-     "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [\"xx\", \"yy\"]})\nprint(df[\"a\"].nbytes)",
-     "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [\"xx\", \"yy\"]})\nprint(int(df.memory_usage(deep=True)[\"a\"]))",
-     "error": "Wrong output: 16 — nbytes counts the object pointers, not the text they point at.",
-     "fixedOutput": "102",
+     "title": "A column kept at eight bytes per row",
+     "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2]})\nprint(df[\"a\"].nbytes)",
+     "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2]})\nprint(df[\"a\"].astype(\"int8\").nbytes)",
+     "error": "Wrong output: 16 — an int64 column spends eight bytes on every row.",
+     "fixedOutput": "2",
      "brokenOutput": "16"
     },
     {
@@ -27402,10 +27402,10 @@
     },
     {
      "title": "Using .dt on a text column in the type table",
-     "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"type\": [\"k18a\", \"k18b\", \"k18c\"], \"value\": [18,19,20], \"bytes\": [180,360,540], \"id\": [\"t18a\", \"t18b\", \"t18c\"]})\ns = df[\"value\"]\nprint(df[\"id\"].dt.year)",
-     "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"type\": [\"k18a\", \"k18b\", \"k18c\"], \"value\": [18,19,20], \"bytes\": [180,360,540], \"id\": [\"t18a\", \"t18b\", \"t18c\"]})\ns = df[\"value\"]\nprint(pd.to_datetime(df[\"id\"], errors=\"coerce\").dt.year)",
+     "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"type\": [\"k18a\", \"k18b\", \"k18c\"], \"value\": [18,19,20], \"bytes\": [180,360,540], \"id\": [\"id-a\", \"id-b\", \"id-c\"]})\ns = df[\"value\"]\nprint(df[\"id\"].dt.year)",
+     "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"type\": [\"k18a\", \"k18b\", \"k18c\"], \"value\": [18,19,20], \"bytes\": [180,360,540], \"id\": [\"id-a\", \"id-b\", \"id-c\"]})\ns = df[\"value\"]\nprint(pd.to_datetime(df[\"id\"], errors=\"coerce\").isna().tolist())",
      "error": "AttributeError: Can only use .dt accessor with datetimelike values. Did you mean: 'at'?",
-     "fixedOutput": "0    1.0\n1    NaN\n2    NaN\nName: id, dtype: float64"
+     "fixedOutput": "[True, True, True]"
     },
     {
      "title": "idxmax with axis 2 in the type table",
@@ -27600,10 +27600,10 @@
      "requires": "eval()"
     },
     {
-     "title": "Deep memory of a text column",
-     "statement": "Print the deep memory usage of the whole frame as an integer.",
-     "solution": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1], \"b\": [\"text\"]})\nprint(int(df.memory_usage(deep=True).sum()))",
-     "expected": "193",
+     "title": "Deep memory of one column",
+     "statement": "Print the deep memory usage of column a as an integer.",
+     "solution": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1], \"b\": [\"text\"]})\nprint(int(df.memory_usage(deep=True)[\"a\"].sum()))",
+     "expected": "8",
      "setup": "import pandas as pd",
      "fixture": "df = pd.DataFrame({\"a\": [1], \"b\": [\"text\"]})",
      "starter": "import pandas as pd\ndf = pd.DataFrame({\"a\": [1], \"b\": [\"text\"]})\n\n# write the result the task asks for and print it\n",
@@ -28063,14 +28063,14 @@
      },
      {
       "id": "p18:coding:t14",
-      "title": "Deep memory of a text column",
-      "statement": "Print the deep memory usage of the whole frame as an integer.",
+      "title": "Deep memory of one column",
+      "statement": "Print the deep memory usage of column a as an integer.",
       "kind": "task",
       "setup": "import pandas as pd",
       "fixture": "df = pd.DataFrame({\"a\": [1], \"b\": [\"text\"]})",
       "starter": "import pandas as pd\ndf = pd.DataFrame({\"a\": [1], \"b\": [\"text\"]})\n\n# write the result the task asks for and print it\n",
-      "solution": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1], \"b\": [\"text\"]})\nprint(int(df.memory_usage(deep=True).sum()))",
-      "expected": "193",
+      "solution": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1], \"b\": [\"text\"]})\nprint(int(df.memory_usage(deep=True)[\"a\"].sum()))",
+      "expected": "8",
       "difficulty": "hard"
      }
     ],
@@ -28151,11 +28151,11 @@
      },
      {
       "id": "p18:debug:1",
-      "title": "Mutating rows while iterating",
-      "code": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2]})\nfor _, row in df.iterrows():\n    row[\"a\"] = row[\"a\"] * 2\nprint(df[\"a\"].tolist())",
-      "error": "Wrong output: [1, 2] — assigning into the row Series never writes back to the frame.",
-      "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2]})\ndf[\"a\"] = df[\"a\"] * 2\nprint(df[\"a\"].tolist())",
-      "expected": "[2, 4]",
+      "title": "Chained assignment never edits the frame",
+      "code": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2]})\ndf[df[\"a\"] > 1][\"a\"] = 0\nprint(df[\"a\"].tolist())",
+      "error": "Wrong output: [1, 2] — assigning through a temporary copy never reaches the frame.",
+      "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2]})\ndf.loc[df[\"a\"] > 1, \"a\"] = 0\nprint(df[\"a\"].tolist())",
+      "expected": "[1, 0]",
       "difficulty": "medium"
      },
      {
@@ -28187,11 +28187,11 @@
      },
      {
       "id": "p18:debug:5",
-      "title": "A column reported as four bytes per row",
-      "code": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [\"xx\", \"yy\"]})\nprint(df[\"a\"].nbytes)",
-      "error": "Wrong output: 16 — nbytes counts the object pointers, not the text they point at.",
-      "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [\"xx\", \"yy\"]})\nprint(int(df.memory_usage(deep=True)[\"a\"]))",
-      "expected": "102",
+      "title": "A column kept at eight bytes per row",
+      "code": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2]})\nprint(df[\"a\"].nbytes)",
+      "error": "Wrong output: 16 — an int64 column spends eight bytes on every row.",
+      "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2]})\nprint(df[\"a\"].astype(\"int8\").nbytes)",
+      "expected": "2",
       "difficulty": "hard"
      },
      {
@@ -28215,10 +28215,10 @@
      {
       "id": "p18:debug:8",
       "title": "Using .dt on a text column in the type table",
-      "code": "import pandas as pd\n\ndf = pd.DataFrame({\"type\": [\"k18a\", \"k18b\", \"k18c\"], \"value\": [18,19,20], \"bytes\": [180,360,540], \"id\": [\"t18a\", \"t18b\", \"t18c\"]})\ns = df[\"value\"]\nprint(df[\"id\"].dt.year)",
+      "code": "import pandas as pd\n\ndf = pd.DataFrame({\"type\": [\"k18a\", \"k18b\", \"k18c\"], \"value\": [18,19,20], \"bytes\": [180,360,540], \"id\": [\"id-a\", \"id-b\", \"id-c\"]})\ns = df[\"value\"]\nprint(df[\"id\"].dt.year)",
       "error": "AttributeError: Can only use .dt accessor with datetimelike values. Did you mean: 'at'?",
-      "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"type\": [\"k18a\", \"k18b\", \"k18c\"], \"value\": [18,19,20], \"bytes\": [180,360,540], \"id\": [\"t18a\", \"t18b\", \"t18c\"]})\ns = df[\"value\"]\nprint(pd.to_datetime(df[\"id\"], errors=\"coerce\").dt.year)",
-      "expected": "0    1.0\n1    NaN\n2    NaN\nName: id, dtype: float64",
+      "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"type\": [\"k18a\", \"k18b\", \"k18c\"], \"value\": [18,19,20], \"bytes\": [180,360,540], \"id\": [\"id-a\", \"id-b\", \"id-c\"]})\ns = df[\"value\"]\nprint(pd.to_datetime(df[\"id\"], errors=\"coerce\").isna().tolist())",
+      "expected": "[True, True, True]",
       "difficulty": "hard"
      },
      {
@@ -28932,10 +28932,11 @@
      "fixedOutput": "[1767225600000000000]"
     },
     {
-     "title": "A view edited as if it were a copy",
-     "broken": "import pandas as pd\n\ns = pd.Series([1, 2])\narr = s.to_numpy(copy=False)\narr[0] = 99\nprint(s.tolist())",
-     "fix": "import pandas as pd\n\ns = pd.Series([1, 2])\narr = s.to_numpy(copy=True)\narr[0] = 99\nprint(s.tolist())",
-     "error": "ValueError: assignment destination is read-only",
+     "title": "An alias edited as if it were a copy",
+     "broken": "import pandas as pd\n\ns = pd.Series([1, 2])\nsub = s\nsub.iloc[0] = 99\nprint(s.tolist())",
+     "fix": "import pandas as pd\n\ns = pd.Series([1, 2])\nsub = s.copy()\nsub.iloc[0] = 99\nprint(s.tolist())",
+     "error": "Wrong output: [99, 2] — assigning through an alias edits the original Series.",
+     "brokenOutput": "[99, 2]",
      "fixedOutput": "[1, 2]"
     },
     {
@@ -29740,10 +29741,10 @@
      },
      {
       "id": "p19:debug:5",
-      "title": "A view edited as if it were a copy",
-      "code": "import pandas as pd\n\ns = pd.Series([1, 2])\narr = s.to_numpy(copy=False)\narr[0] = 99\nprint(s.tolist())",
-      "error": "ValueError: assignment destination is read-only",
-      "fix": "import pandas as pd\n\ns = pd.Series([1, 2])\narr = s.to_numpy(copy=True)\narr[0] = 99\nprint(s.tolist())",
+      "title": "An alias edited as if it were a copy",
+      "code": "import pandas as pd\n\ns = pd.Series([1, 2])\nsub = s\nsub.iloc[0] = 99\nprint(s.tolist())",
+      "error": "Wrong output: [99, 2] — assigning through an alias edits the original Series.",
+      "fix": "import pandas as pd\n\ns = pd.Series([1, 2])\nsub = s.copy()\nsub.iloc[0] = 99\nprint(s.tolist())",
       "expected": "[1, 2]",
       "difficulty": "hard"
      },

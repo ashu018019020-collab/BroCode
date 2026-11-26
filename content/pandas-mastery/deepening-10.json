@@ -44,10 +44,10 @@
   ],
   "debug": [
    {
-    "title": "The removed applymap",
-    "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1]})\nprint(df.applymap(str).shape)",
+    "title": "applymap's replacement is map",
+    "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1]})\nprint(df.applyMap(str).shape)",
     "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1]})\nprint(df.map(str).shape)",
-    "error": "AttributeError: 'DataFrame' object has no attribute 'applymap'",
+    "error": "AttributeError: 'DataFrame' object has no attribute 'applyMap'",
     "fixedOutput": "(1, 1)"
    },
    {

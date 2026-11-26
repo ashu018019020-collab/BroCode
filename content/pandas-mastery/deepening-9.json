@@ -45,8 +45,8 @@
   "debug": [
    {
     "title": "A negative position passed as a label",
-    "broken": "import pandas as pd\n\ns = pd.Series([5, 6], index=[\"x\", \"y\"])\nprint(s[-1])",
-    "fix": "import pandas as pd\n\ns = pd.Series([5, 6], index=[\"x\", \"y\"])\nprint(s.iloc[-1])",
+    "broken": "import pandas as pd\n\ns = pd.Series([5, 6], index=[\"x\", \"y\"])\nprint(s.loc[-1])",
+    "fix": "import pandas as pd\n\ns = pd.Series([5, 6], index=[\"x\", \"y\"])\nprint(s.loc[\"y\"])",
     "error": "KeyError: -1",
     "fixedOutput": "6"
    },

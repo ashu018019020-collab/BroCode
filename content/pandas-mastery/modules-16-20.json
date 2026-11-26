@@ -281,11 +281,11 @@
     "brokenOutput": "False"
    },
    {
-    "title": "Mutating rows while iterating",
-    "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2]})\nfor _, row in df.iterrows():\n    row[\"a\"] = row[\"a\"] * 2\nprint(df[\"a\"].tolist())",
-    "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2]})\ndf[\"a\"] = df[\"a\"] * 2\nprint(df[\"a\"].tolist())",
-    "error": "Wrong output: [1, 2] — assigning into the row Series never writes back to the frame.",
-    "fixedOutput": "[2, 4]",
+    "title": "Chained assignment never edits the frame",
+    "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2]})\ndf[df[\"a\"] > 1][\"a\"] = 0\nprint(df[\"a\"].tolist())",
+    "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2]})\ndf.loc[df[\"a\"] > 1, \"a\"] = 0\nprint(df[\"a\"].tolist())",
+    "error": "Wrong output: [1, 2] — assigning through a temporary copy never reaches the frame.",
+    "fixedOutput": "[1, 0]",
     "brokenOutput": "[1, 2]"
    }
   ],

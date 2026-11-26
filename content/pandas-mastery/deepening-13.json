@@ -1317,10 +1317,10 @@
    },
    {
     "title": "Using .dt on a text column in the type table",
-    "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"type\": [\"k18a\", \"k18b\", \"k18c\"], \"value\": [18,19,20], \"bytes\": [180,360,540], \"id\": [\"t18a\", \"t18b\", \"t18c\"]})\ns = df[\"value\"]\nprint(df[\"id\"].dt.year)",
-    "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"type\": [\"k18a\", \"k18b\", \"k18c\"], \"value\": [18,19,20], \"bytes\": [180,360,540], \"id\": [\"t18a\", \"t18b\", \"t18c\"]})\ns = df[\"value\"]\nprint(pd.to_datetime(df[\"id\"], errors=\"coerce\").dt.year)",
+    "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"type\": [\"k18a\", \"k18b\", \"k18c\"], \"value\": [18,19,20], \"bytes\": [180,360,540], \"id\": [\"id-a\", \"id-b\", \"id-c\"]})\ns = df[\"value\"]\nprint(df[\"id\"].dt.year)",
+    "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"type\": [\"k18a\", \"k18b\", \"k18c\"], \"value\": [18,19,20], \"bytes\": [180,360,540], \"id\": [\"id-a\", \"id-b\", \"id-c\"]})\ns = df[\"value\"]\nprint(pd.to_datetime(df[\"id\"], errors=\"coerce\").isna().tolist())",
     "error": "AttributeError: Can only use .dt accessor with datetimelike values. Did you mean: 'at'?",
-    "fixedOutput": "0    1.0\n1    NaN\n2    NaN\nName: id, dtype: float64"
+    "fixedOutput": "[True, True, True]"
    },
    {
     "title": "idxmax with axis 2 in the type table",

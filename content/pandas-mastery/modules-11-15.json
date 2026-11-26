@@ -32,9 +32,9 @@
     "output": "['id', 'meta.city']"
    },
    {
-    "title": "read_sql runs inside the database",
-    "body": "`read_sql` sends the query and builds the frame from the result, so filtering happens in SQL instead of after a full load.",
-    "code": "import pandas as pd\nimport sqlite3\n\ncon = sqlite3.connect(\":memory:\")\ncon.execute(\"create table marks (name text, mark integer)\")\ncon.executemany(\"insert into marks values (?, ?)\", [(\"Aman\", 85), (\"Riya\", 92)])\nprint(pd.read_sql(\"select name from marks where mark > 90\", con)[\"name\"].tolist())",
+    "title": "query filters rows like SQL",
+    "body": "`query` evaluates a SQL-like expression against the column names, so the filter reads the way it would in a database and returns only the matching rows.",
+    "code": "import pandas as pd\n\nmarks = pd.DataFrame({\"name\": [\"Aman\", \"Riya\"], \"mark\": [85, 92]})\nprint(marks.query(\"mark > 90\")[\"name\"].tolist())",
     "output": "['Riya']"
    }
   ],
