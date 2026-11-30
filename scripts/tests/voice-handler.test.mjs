@@ -64,6 +64,40 @@ test('voice handler: status names no engine when the deployment has no key', asy
   assert.equal(JSON.parse(response.state.body).configured, false);
 });
 
+test('voice handler: /api/voice/status reports configured:true from the host environment', async () => {
+  const saved = {
+    AZURE_SPEECH_KEY: process.env.AZURE_SPEECH_KEY,
+    AZURE_SPEECH_REGION: process.env.AZURE_SPEECH_REGION,
+  };
+  process.env.AZURE_SPEECH_KEY = 'env-test-key';
+  process.env.AZURE_SPEECH_REGION = 'centralindia';
+  try {
+    // The deployed route is exactly `createStatusHandler()`, whose default engine reads these two
+    // variables once per instance; importing with a query gives this test its own instance.
+    const route = await import('../../api/voice/status.js?env-configured');
+    const response = fakeResponse();
+    await route.default(fakeRequest({ method: 'GET' }), response);
+    assert.equal(response.state.status, 200);
+    const body = JSON.parse(response.state.body);
+    assert.equal(body.configured, true, 'a key and region in the environment must configure the route');
+    assert.equal(body.engine, 'azure');
+    assert.deepEqual(body.langs, ['hi-IN', 'en-IN']);
+    assert.equal(JSON.stringify(body).includes('env-test-key'), false, 'the key is never in the payload');
+  } finally {
+    for (const [name, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+
+  // The same route in the same process now has to say false, so the true above came from those two
+  // variables and not from a default baked into the handler.
+  const laterRoute = await import('../../api/voice/status.js?env-unconfigured');
+  const unconfigured = fakeResponse();
+  await laterRoute.default(fakeRequest({ method: 'GET' }), unconfigured);
+  assert.equal(JSON.parse(unconfigured.state.body).configured, false);
+});
+
 /* ---------------------------------- tts ----------------------------------- */
 
 test('voice handler: audio out with the voice that spoke', async () => {
