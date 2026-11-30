@@ -10,7 +10,7 @@
  * a pandas output fix must not force every icon to refetch, and a new icon must not refetch
  * 44 MB of generated JSON. Nothing about the tab icon's cache-buster counter reaches this file.
  */
-const SHELL_CACHE = 'aiml-shell-9024de78'; // digest of public/brand + favicon.ico
+const SHELL_CACHE = 'aiml-shell-9a7f5aef'; // digest of everything cached cache-first: brand, datasets, pdf, sqljs, pyodide, root icons
 const CONTENT_CACHE = 'aiml-content-cc9a6e1958b0'; // digest of public/generated
 const CACHES = [SHELL_CACHE, CONTENT_CACHE];
 

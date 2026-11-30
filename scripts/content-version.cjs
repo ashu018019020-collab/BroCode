@@ -10,7 +10,19 @@
  *
  * Two digests, because the two caches hold different things and must invalidate independently:
  *   · CONTENT — public/generated (44 MB of curriculum, banks, AI index, notebooks exports);
- *   · SHELL   — public/brand + favicon.ico (the art a page or an install can pin).
+ *   · SHELL   — everything else `public/sw.js` serves cache-first: brand art, the bundled PDFs,
+ *     datasets, the sql.js/wasm runtime, Pyodide, and the root-level raster/ico files.
+ *
+ * The shell set is deliberately the SW's own rule rather than "the brand", which it once was: the
+ * worker caches `/pdf`, `/datasets`, `/pyodide` and `/sqljs` cache-first, so a regenerated guide.pdf
+ * or dataset lived in a cache whose name never changed and a learner kept the old copy forever.
+ * `content-version.test.mjs` reads the worker's cacheable rule and fails if a directory it stores
+ * cache-first is not covered here.
+ *
+ * Excluded, and only because the name already carries the version: `/assets` (Vite writes a
+ * content hash into every filename) and the wheel filenames inside `public/pyodide`, which include
+ * their own versions. Their bytes are still hashed — only the *decision to exclude* rests on the
+ * name, so an upgrade that reuses a name is caught by the digest anyway.
  *
  * A digest over the real bytes rather than a counter also means re-running a generator that
  * produces identical output does not invalidate a single cached file.
@@ -21,8 +33,24 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const SW_PATH = path.join(ROOT, 'public', 'sw.js');
-const CONTENT_ROOT = path.join(ROOT, 'public', 'generated');
-const SHELL_ROOTS = [path.join(ROOT, 'public', 'brand'), path.join(ROOT, 'public', 'favicon.ico')];
+const PUBLIC = path.join(ROOT, 'public');
+const CONTENT_ROOT = path.join(PUBLIC, 'generated');
+/** Directories `public/sw.js` stores in the shell cache, in addition to the root icons below. */
+const SHELL_DIRS = ['brand', 'datasets', 'pdf', 'sqljs', 'pyodide'];
+
+/**
+ * The shell cache's file set: those directories, plus every root-level file the worker's
+ * `\.(png|svg|ico)$` asset rule would cache. Enumerated rather than hand-listed so a new root
+ * image is covered the moment it ships.
+ */
+function shellRoots() {
+  const dirs = SHELL_DIRS.map((name) => path.join(PUBLIC, name));
+  const rooted = fs
+    .readdirSync(PUBLIC, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && /\.(png|svg|ico)$/i.test(entry.name))
+    .map((entry) => path.join(PUBLIC, entry.name));
+  return [...dirs, ...rooted];
+}
 
 /** Every file under each root, as absolute paths. */
 function walkFiles(roots) {
@@ -56,7 +84,7 @@ function digestOf(roots, length) {
 }
 
 const contentDigest = () => digestOf([CONTENT_ROOT], 12);
-const shellDigest = () => digestOf(SHELL_ROOTS, 8);
+const shellDigest = () => digestOf(shellRoots(), 8);
 
 /** The cache names sw.js must declare right now. */
 function expectedNames() {
@@ -101,12 +129,14 @@ function check() {
     console.log(`service worker caches are current (${pinned.content})`);
     return true;
   }
-  for (const key of stale) console.error(`  ${key}: sw.js has ${pinned[key]}, the files hash to ${expected[key]}`);
-  console.error('public/generated or public/brand changed since the caches were stamped — run `npm run sw:version`.');
+  for (const key of stale) console.error(`  ${key} cache: sw.js has ${pinned[key]}, the files hash to ${expected[key]}`);
+  console.error('a file one of the caches serves changed since they were stamped — run `npm run sw:version`.');
   return false;
 }
 
-module.exports = { digestOf, contentDigest, shellDigest, expectedNames, pinnedNames, mismatches, stamp, check };
+module.exports = {
+  digestOf, shellRoots, contentDigest, shellDigest, expectedNames, pinnedNames, mismatches, stamp, check,
+};
 
 if (require.main === module) {
   if (process.argv.includes('--write')) {

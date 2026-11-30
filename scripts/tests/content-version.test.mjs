@@ -18,7 +18,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const require = createRequire(import.meta.url);
 const {
-  digestOf, contentDigest, shellDigest, expectedNames, pinnedNames, mismatches,
+  digestOf, shellRoots, contentDigest, shellDigest, expectedNames, pinnedNames, mismatches,
 } = require('../content-version.cjs');
 
 test('the content cache is the digest of public/generated as it ships', () => {
@@ -30,16 +30,35 @@ test('the content cache is the digest of public/generated as it ships', () => {
   );
 });
 
-test('the shell cache is the digest of the brand art, not the icon ?v= counter', () => {
+test('the shell cache is the digest of everything it caches cache-first, not the icon ?v= counter', () => {
   const pinned = pinnedNames(read('public/sw.js'));
   assert.equal(
     pinned.shell,
     `aiml-shell-${shellDigest()}`,
-    'public/brand changed without a cache bump — run `npm run sw:version`',
+    'a file the shell cache serves changed without a cache bump — run `npm run sw:version`',
   );
   const sw = read('public/sw.js');
   assert.ok(!/aiml-v\d/.test(sw), 'the worker must not carry the hand-typed icon version');
   assert.ok(!/\?v=/.test(sw), 'the tab icon counter and the cache names must stay independent');
+});
+
+test('the shell digest covers every directory the worker stores cache-first', () => {
+  // The coupling that let a regenerated guide.pdf sit in a never-renamed cache: sw.js decides what
+  // is cache-first, content-version.cjs decides what the digest covers, and they must be one set.
+  const sw = read('public/sw.js');
+  const rule = /const cacheable = ([^;]+);/.exec(sw);
+  assert.ok(rule, 'sw.js must keep one cacheable-assets rule');
+  const dirs = [...rule[1].matchAll(/'\/([a-z0-9-]+)'/g)].map((match) => match[1]).filter((dir) => dir !== 'assets');
+  assert.ok(dirs.includes('pdf') && dirs.includes('datasets') && dirs.includes('pyodide'), `the rule lists ${dirs.join(', ')}`);
+
+  const roots = shellRoots().map((root) => path.relative(path.join(ROOT, 'public'), root).split(path.sep).join('/'));
+  for (const dir of dirs) {
+    assert.ok(roots.includes(dir), `cache-first /${dir} must be part of the shell digest (covered: ${roots.join(', ')})`);
+  }
+  // The worker also caches root-level bitmaps by extension, so the digest must include them.
+  for (const image of ['favicon.ico', 'brocode-og.png']) {
+    assert.ok(roots.includes(image), `${image} is cached cache-first and must be in the shell digest`);
+  }
 });
 
 test('a stale stamp is reported per cache, so art and content bump separately', () => {
