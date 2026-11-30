@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+const { spawnPython } = await import('../lib/python.cjs');
 import { register } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -55,12 +56,12 @@ test('ML milestones order the work and the weighted rubric totals one hundred', 
 });
 
 test('the starter output matches a fresh Python run', (t) => {
-  const python = spawnSync('python3', ['-c', 'print("ok")'], { encoding: 'utf8' });
+  const python = spawnPython(['-c', 'print("ok")'], { encoding: 'utf8' });
   if (python.status !== 0) {
     t.skip('python3 is not available');
     return;
   }
-  const result = spawnSync('python3', ['-c', artifact.capstone.starter.code], { encoding: 'utf8' });
+  const result = spawnPython(['-c', artifact.capstone.starter.code], { encoding: 'utf8' });
   assert.equal(result.status, 0, `starter failed: ${result.stderr.trim()}`);
   assert.equal(result.stdout.replace(/\r\n?/g, '\n').trim(), artifact.capstone.starter.output);
 });

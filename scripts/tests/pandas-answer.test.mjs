@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { analyzeSolutions, validateTaskAnswers } = require('../lib/pandas-answer.cjs');
+const { spawnPython } = require('../lib/python.cjs');
 
 const starter = `import pandas as pd\ndf = pd.DataFrame({"a": [1, 2]})\n\n# write the result the task asks for and print it\n`;
 
@@ -107,9 +108,9 @@ test('pandas answer: reports an analyzer failure instead of silently passing', (
 });
 
 test('pandas answer: the real AST check tells a computation from a constant', (t) => {
-  const probe = spawnSync('python3', ['-c', 'import ast'], { encoding: 'utf8' });
+  const probe = spawnPython(['-c', 'import ast'], { encoding: 'utf8' });
   if (probe.error || probe.status !== 0) {
-    t.skip('python3 is not available');
+    t.skip('no Python interpreter is available');
     return;
   }
 

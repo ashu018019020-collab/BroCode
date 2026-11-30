@@ -8,8 +8,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { register } from 'node:module';
+import { createRequire, register } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const { pythonCommand } = require('../lib/python.cjs');
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -51,8 +54,11 @@ test('benchmarkSource only accepts a sane size and repeat count', () => {
   assert.ok(src.includes('for v in values.tolist()'));
 });
 
-test('the benchmark program runs and the vectorised path is faster', () => {
-  const probe = spawnSync('python3', ['-c', bench.benchmarkSource(20000, 3)], { encoding: 'utf8', timeout: 120000 });
+test('the benchmark program runs and the vectorised path is faster', (t) => {
+  // `python3` is the Windows Store stub on some machines; the shared resolver picks a real one.
+  const python = pythonCommand();
+  if (!python) return t.skip('no Python interpreter on PATH');
+  const probe = spawnSync(python, ['-c', bench.benchmarkSource(20000, 3)], { encoding: 'utf8', timeout: 120000 });
   if (probe.status !== 0) {
     if (/No module named 'numpy'/.test(probe.stderr) || probe.error) {
       console.log('numpy-not-available: benchmark program not executed');

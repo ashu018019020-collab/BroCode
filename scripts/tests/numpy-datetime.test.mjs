@@ -8,8 +8,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { register } from 'node:module';
+import { createRequire, register } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const { pythonCommand } = require('../lib/python.cjs');
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 
@@ -58,8 +61,11 @@ test('string helpers follow fixed-width dtype rules', () => {
   assert.equal(tt.stringSummary(names).totalChars, 8);
 });
 
-test('helpers agree with real numpy', () => {
-  const probe = spawnSync('python3', ['-c', [
+test('helpers agree with real numpy', (t) => {
+  // `python3` is the Windows Store stub on some machines; the shared resolver picks a real one.
+  const python = pythonCommand();
+  if (!python) return t.skip('no Python interpreter on PATH');
+  const probe = spawnSync(python, ['-c', [
     'import json, numpy as np',
     'names = ["ada", "bob", "cy"]',
     'a = np.array(names)',

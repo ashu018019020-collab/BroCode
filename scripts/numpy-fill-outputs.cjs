@@ -20,9 +20,15 @@ const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'content', 'numpy-mastery');
 const FILES = fs.readdirSync(SRC).filter((f) => /^deepening.*\.json$/.test(f)).sort().map((f) => path.join(SRC, f));
 
-const probe = spawnSync('python3', ['-c', 'import numpy; print(numpy.__version__)'], { encoding: 'utf8' });
+const { spawnPython, pythonWithNumpy } = require('./lib/python.cjs');
+const PYTHON = pythonWithNumpy();
+if (!PYTHON) {
+  console.error('numpy-fill-outputs: no Python interpreter with numpy was found — set PYTHON to one that can import numpy.');
+  process.exit(1);
+}
+const probe = spawnPython(['-c', 'import numpy; print(numpy.__version__)'], { encoding: 'utf8' });
 if (probe.status !== 0) {
-  console.error('numpy-fill-outputs: python3 with numpy is required to verify outputs');
+  console.error('numpy-fill-outputs: numpy is not importable by the resolved interpreter');
   console.error(probe.stderr.trim());
   process.exit(1);
 }
@@ -42,7 +48,7 @@ for (const file of FILES) {
         skipped += 1;
         continue;
       }
-      const run = spawnSync('python3', ['-c', topic.code], { cwd: workdir, encoding: 'utf8' });
+      const run = spawnPython(['-c', topic.code], { cwd: workdir, encoding: 'utf8' });
       if (run.status !== 0) {
         failures.push(`${path.basename(file)} ${id} :: ${topic.title}\n  ${(run.stderr || '').trim().split('\n').slice(-1)[0]}`);
         continue;
@@ -62,7 +68,7 @@ for (const file of FILES) {
   for (const [id, pack] of Object.entries(deep)) {
     for (const challenge of pack.debug || []) {
       if (!challenge.error) {
-        const broken = spawnSync('python3', ['-c', challenge.broken], { cwd: workdir, encoding: 'utf8' });
+        const broken = spawnPython(['-c', challenge.broken], { cwd: workdir, encoding: 'utf8' });
         if (broken.status === 0) {
           failures.push(`${path.basename(file)} ${id} :: ${challenge.title}\n  the broken code did not raise`);
           continue;
@@ -72,7 +78,7 @@ for (const file of FILES) {
         filled += 1;
         changed = true;
       }
-      const fixed = spawnSync('python3', ['-c', challenge.fix], { cwd: workdir, encoding: 'utf8' });
+      const fixed = spawnPython(['-c', challenge.fix], { cwd: workdir, encoding: 'utf8' });
       if (fixed.status !== 0) {
         failures.push(`${path.basename(file)} ${id} :: ${challenge.title}\n  the fix does not run: ${(fixed.stderr || '').trim().split('\n').slice(-1)[0]}`);
       }
@@ -89,7 +95,7 @@ for (const taskFile of taskFiles) {
   let changed = false;
   for (const [id, list] of Object.entries(tasks)) {
     for (const task of list) {
-      const run = spawnSync('python3', ['-c', `${task.solution}\n${task.check}`], { cwd: workdir, encoding: 'utf8' });
+      const run = spawnPython(['-c', `${task.solution}\n${task.check}`], { cwd: workdir, encoding: 'utf8' });
       if (run.status !== 0) {
         failures.push(`tasks ${id} :: ${task.title}\n  its own solution fails the hidden check: ${(run.stderr || '').trim().split('\n').slice(-1)[0]}`);
         continue;

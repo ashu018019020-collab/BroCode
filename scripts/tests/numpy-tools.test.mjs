@@ -10,6 +10,7 @@ import path from 'node:path';
 import { register } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
+const { spawnPython } = await import('../lib/python.cjs');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 register('./_ts-resolve.mjs', import.meta.url);
@@ -164,7 +165,7 @@ test('reshapePlan preserves the size and infers exactly one dimension', () => {
 });
 
 test('axis and reshape results equal a real numpy run', () => {
-  const probe = spawnSync('python3', ['-c', [
+  const probe = spawnPython(['-c', [
     'import json, numpy as np',
     'a = np.array([[1,2,3],[4,5,6]])',
     'b = np.arange(6)',
@@ -202,7 +203,7 @@ test('sharingOutcome marks views and copies correctly', () => {
 });
 
 test('copy-versus-view flags equal numpy shares_memory', () => {
-  const probe = spawnSync('python3', ['-c', [
+  const probe = spawnPython(['-c', [
     'import json, numpy as np',
     'a = np.arange(6)',
     'cases = {',

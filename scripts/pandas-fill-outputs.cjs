@@ -26,7 +26,8 @@ const files = fs.readdirSync(SRC).filter((f) => /^(modules-|deepening).*\.json$/
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pandas-fill-'));
 const script = path.join(tmp, 'sample.py');
-const PYTHON = process.env.PYTHON || 'python3';
+const { pythonWithPandas } = require('./lib/python.cjs');
+const PYTHON = pythonWithPandas();
 
 function run(code) {
   fs.writeFileSync(script, `${String(code).replace(/\t/g, '    ')}\n`, 'utf8');

@@ -30,8 +30,13 @@ const { inspectDebugChallenges, normalizeOutput } = require('./lib/pandas-debug.
 
 const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'content', 'pandas-mastery');
-/** The interpreter the generator and guards use; Windows CI sets PYTHON=python. */
-const PYTHON = process.env.PYTHON || 'python3';
+/** The interpreter the generator and guards use — resolved by `lib/python.cjs` (PYTHON → python3 → python). */
+const { pythonWithPandas } = require('./lib/python.cjs');
+const PYTHON = pythonWithPandas();
+if (!PYTHON) {
+  console.error('pandas-audit: no Python interpreter found — set PYTHON to an interpreter that can import pandas.');
+  process.exit(1);
+}
 
 const readJSON = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 

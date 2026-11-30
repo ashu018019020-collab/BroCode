@@ -20,8 +20,9 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-/** The interpreter CI and local runs use; Windows CI sets PYTHON=python. */
-const PYTHON = process.env.PYTHON || 'python3';
+/** The interpreter CI and local runs use — resolved by `python.cjs` (PYTHON → python3 → python). */
+const { pythonWithPandas } = require('./python.cjs');
+const PYTHON = pythonWithPandas();
 
 /** Executable lines in order: blank lines and comments are not part of the fixture. */
 function codeLines(code) {

@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+const { spawnPython } = await import('../lib/python.cjs');
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -27,7 +28,7 @@ const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const codeCells = (nb) => (nb.cells ?? []).filter((cell) => cell.cell_type === 'code');
 const source = (cell) => (Array.isArray(cell.source) ? cell.source.join('') : String(cell.source ?? ''));
 const imports = (code) => [...code.matchAll(/^\s*(?:import\s+([\w.]+)|from\s+([\w.]+)\s+import)/gm)].map((match) => (match[1] ?? match[2]).split('.')[0]);
-const py = spawnSync('python3', ['-c', 'print("ok")'], { encoding: 'utf8' });
+const py = spawnPython(['-c', 'print("ok")'], { encoding: 'utf8' });
 
 function runCode(code, datasets = [], timeout = 120000) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ml-lab-'));
@@ -35,7 +36,7 @@ function runCode(code, datasets = [], timeout = 120000) {
     const file = path.join(DATA, `${id}.csv`);
     if (fs.existsSync(file)) fs.copyFileSync(file, path.join(dir, `${id}.csv`));
   }
-  const result = spawnSync('python3', ['-c', code], { cwd: dir, encoding: 'utf8', timeout });
+  const result = spawnPython(['-c', code], { cwd: dir, encoding: 'utf8', timeout });
   fs.rmSync(dir, { recursive: true, force: true });
   return result;
 }
@@ -125,7 +126,7 @@ test('Colab packs: three published packs, valid syntax, pinned libraries and can
     return;
   }
   const script = "import ast,json,sys\nfor p in sys.argv[1:]:\n    nb=json.load(open(p))\n    for c in nb['cells']:\n        if c['cell_type']=='code': ast.parse(''.join(c['source']))\nprint('syntax ok')";
-  const result = spawnSync('python3', ['-c', script, ...sources], { encoding: 'utf8' });
+  const result = spawnPython(['-c', script, ...sources], { encoding: 'utf8' });
   assert.equal(result.status, 0, `Colab code does not parse: ${result.stderr}`);
 });
 
@@ -134,7 +135,7 @@ test('Colab packs execute end to end when scikit-learn and XGBoost are installed
     t.skip('python3 is not available');
     return;
   }
-  const installed = spawnSync('python3', ['-c', 'import sklearn, xgboost'], { encoding: 'utf8' });
+  const installed = spawnPython(['-c', 'import sklearn, xgboost'], { encoding: 'utf8' });
   if (installed.status !== 0) {
     t.skip('scikit-learn/xgboost are not installed locally; the pack syntax is still validated');
     return;

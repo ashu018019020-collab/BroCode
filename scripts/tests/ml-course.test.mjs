@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+const { spawnPython } = await import('../lib/python.cjs');
 import { register } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -151,7 +152,7 @@ test('ml course: mmod: is its own family and a module needs every section', () =
 });
 
 test('ml course: Learn samples and Coding Lab solutions match real Python output', (t) => {
-  const python = spawnSync('python3', ['-c', 'print("ok")'], { encoding: 'utf8' });
+  const python = spawnPython(['-c', 'print("ok")'], { encoding: 'utf8' });
   if (python.status !== 0) {
     t.skip('python3 is not available');
     return;
@@ -169,7 +170,7 @@ test('ml course: Learn samples and Coding Lab solutions match real Python output
     }
   }
   for (const [id, code, expected] of runs) {
-    const result = spawnSync('python3', ['-c', code], { encoding: 'utf8' });
+    const result = spawnPython(['-c', code], { encoding: 'utf8' });
     assert.equal(result.status, 0, `${id}: Python failed: ${result.stderr.trim()}`);
     assert.equal(result.stdout.trim(), expected, `${id}: output does not match the published expectation`);
   }

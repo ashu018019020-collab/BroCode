@@ -24,7 +24,8 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 /** The interpreter CI and local runs use; Windows CI sets PYTHON=python. */
-const PYTHON = process.env.PYTHON || 'python3';
+const { pythonWithPandas } = require('./python.cjs');
+const PYTHON = pythonWithPandas();
 
 const PY_ANALYZER = `import ast, json, sys
 

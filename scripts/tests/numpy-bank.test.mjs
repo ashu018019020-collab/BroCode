@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+const { spawnPython } = await import('../lib/python.cjs');
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { register } from 'node:module';
 
@@ -106,7 +107,7 @@ test('every module ships true/false and fill-in-the-blank checkpoints', () => {
 });
 
 test('both new checkpoint formats execute to their published answer', (t) => {
-  const probe = spawnSync('python3', ['-c', 'import numpy'], { encoding: 'utf8' });
+  const probe = spawnPython(['-c', 'import numpy'], { encoding: 'utf8' });
   if (probe.status !== 0) return t.skip('python3 with numpy is not installed on this machine');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'numpy-bank-'));
   t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -132,7 +133,7 @@ for c in cases:
         bad.append({'id': c['id'], 'why': 'output changed', 'expected': c['expected'], 'actual': printed})
 print(json.dumps(bad))
 `;
-  const run = spawnSync('python3', ['-c', script], { input: JSON.stringify(cases), encoding: 'utf8', cwd: tmp });
+  const run = spawnPython(['-c', script], { input: JSON.stringify(cases), encoding: 'utf8', cwd: tmp });
   assert.equal(run.status, 0, run.stderr);
   const bad = JSON.parse(run.stdout.trim() || '[]');
   assert.deepEqual(bad, [], `checkpoint failures: ${JSON.stringify(bad.slice(0, 3))}`);

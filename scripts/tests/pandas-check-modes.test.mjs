@@ -37,6 +37,9 @@ const COURSE_LIBS = [
   'pandas-fixture.cjs',
   'pandas-answer.cjs',
   'pandas-coverage.cjs',
+  // The guards resolve the interpreter through this shared module, so a fixture that copies them
+  // without it dies with MODULE_NOT_FOUND before it can reach the branch under test.
+  'python.cjs',
 ];
 
 /** A disposable project: one real script, the libraries it requires, and either real or given content. */
@@ -239,13 +242,14 @@ test('pandas-coverage --check: a module that teaches an operation it never tests
  * the topic named, and the same sample with the real printed list must pass. Each fixture holds
  * exactly one topic, so the audit's Python process executes one sample instead of the course.
  */
-const PYTHON = process.env.PYTHON || 'python3';
+const { pythonCommand } = require('../lib/python.cjs');
+const PYTHON = pythonCommand();
 const pandasReady = spawnSync(PYTHON, ['-c', 'import pandas'], { encoding: 'utf8', timeout: 60_000 }).status === 0;
 const NO_PANDAS = pandasReady ? false : `${PYTHON} with pandas is not installed here`;
 
 function auditFixture(output) {
   return {
-    libs: ['pandas-debug.cjs', 'pandas-fixture.cjs'],
+    libs: ['pandas-debug.cjs', 'pandas-fixture.cjs', 'python.cjs'],
     content: {
       'course.json': { course: { title: 'Audit fixture' } },
       'modules-01-05.json': [{
