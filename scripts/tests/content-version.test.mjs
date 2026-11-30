@@ -18,16 +18,19 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const require = createRequire(import.meta.url);
 const {
-  digestOf, shellRoots, contentDigest, shellDigest, expectedNames, pinnedNames, mismatches,
+  digestOf, shellRoots, contentRoots, contentDigest, shellDigest, expectedNames, pinnedNames, mismatches,
 } = require('../content-version.cjs');
+const relativeRoots = (roots) => roots.map((root) => path.relative(path.join(ROOT, 'public'), root).split(path.sep).join('/'));
 
-test('the content cache is the digest of public/generated as it ships', () => {
+test('the content cache is the digest of every content directory as it ships', () => {
   const pinned = pinnedNames(read('public/sw.js'));
   assert.equal(
     pinned.content,
     `aiml-content-${contentDigest()}`,
-    'public/generated changed without a cache bump — run `npm run sw:version`',
+    'generated content or a notebook pack changed without a cache bump — run `npm run sw:version`',
   );
+  // `npm run notebooks:write` republishes these behind the content cache too, so they must count.
+  assert.ok(relativeRoots(contentRoots()).includes('notebooks'), 'public/notebooks must be in the content digest');
 });
 
 test('the shell cache is the digest of everything it caches cache-first, not the icon ?v= counter', () => {
@@ -42,22 +45,29 @@ test('the shell cache is the digest of everything it caches cache-first, not the
   assert.ok(!/\?v=/.test(sw), 'the tab icon counter and the cache names must stay independent');
 });
 
-test('the shell digest covers every directory the worker stores cache-first', () => {
-  // The coupling that let a regenerated guide.pdf sit in a never-renamed cache: sw.js decides what
-  // is cache-first, content-version.cjs decides what the digest covers, and they must be one set.
+test('every directory the worker caches is covered by one of the two digests', () => {
+  // The coupling that let a regenerated guide.pdf — and then a republished notebook pack — sit in a
+  // never-renamed cache: sw.js decides what is cached, content-version.cjs decides what the digests
+  // cover, and the two must be one set. Adding a directory to either rule fails here until it is
+  // covered by a digest.
   const sw = read('public/sw.js');
-  const rule = /const cacheable = ([^;]+);/.exec(sw);
-  assert.ok(rule, 'sw.js must keep one cacheable-assets rule');
-  const dirs = [...rule[1].matchAll(/'\/([a-z0-9-]+)'/g)].map((match) => match[1]).filter((dir) => dir !== 'assets');
-  assert.ok(dirs.includes('pdf') && dirs.includes('datasets') && dirs.includes('pyodide'), `the rule lists ${dirs.join(', ')}`);
+  assert.ok(/const cacheable = /.test(sw), 'sw.js must keep one cacheable-assets rule');
+  assert.ok(/const isContent = /.test(sw), 'sw.js must keep one content rule');
 
-  const roots = shellRoots().map((root) => path.relative(path.join(ROOT, 'public'), root).split(path.sep).join('/'));
+  // Every quoted directory the worker routes on: '/pyodide', '/datasets', '/generated/', ...
+  const dirs = new Set();
+  for (const match of sw.matchAll(/'\/([a-z0-9-]+)\/?'/g)) dirs.add(match[1]);
+  // `/assets` is Vite output with a content hash in every filename, so its name carries the version.
+  dirs.delete('assets');
+  assert.ok(dirs.has('pdf') && dirs.has('datasets') && dirs.has('pyodide'), `the worker routes ${[...dirs].join(', ')}`);
+
+  const covered = new Set([...relativeRoots(shellRoots()), ...relativeRoots(contentRoots())]);
   for (const dir of dirs) {
-    assert.ok(roots.includes(dir), `cache-first /${dir} must be part of the shell digest (covered: ${roots.join(', ')})`);
+    assert.ok(covered.has(dir), `/${dir} is cached by the worker but no digest covers it (covered: ${[...covered].join(', ')})`);
   }
-  // The worker also caches root-level bitmaps by extension, so the digest must include them.
+  // The worker also caches root-level bitmaps by extension, so the shell digest must include them.
   for (const image of ['favicon.ico', 'brocode-og.png']) {
-    assert.ok(roots.includes(image), `${image} is cached cache-first and must be in the shell digest`);
+    assert.ok(covered.has(image), `${image} is cached cache-first and must be in the shell digest`);
   }
 });
 

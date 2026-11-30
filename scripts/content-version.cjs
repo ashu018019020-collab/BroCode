@@ -9,7 +9,8 @@
  *   `node scripts/content-version.cjs`  checks them and fails with what changed
  *
  * Two digests, because the two caches hold different things and must invalidate independently:
- *   · CONTENT — public/generated (44 MB of curriculum, banks, AI index, notebooks exports);
+ *   · CONTENT — public/generated (44 MB of curriculum, banks, AI index) plus public/notebooks
+ *     (the packs `npm run notebooks:write` republishes; the worker serves them from this cache);
  *   · SHELL   — everything else `public/sw.js` serves cache-first: brand art, the bundled PDFs,
  *     datasets, the sql.js/wasm runtime, Pyodide, and the root-level raster/ico files.
  *
@@ -34,7 +35,7 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const SW_PATH = path.join(ROOT, 'public', 'sw.js');
 const PUBLIC = path.join(ROOT, 'public');
-const CONTENT_ROOT = path.join(PUBLIC, 'generated');
+const CONTENT_ROOTS = [path.join(PUBLIC, 'generated'), path.join(PUBLIC, 'notebooks')];
 /** Directories `public/sw.js` stores in the shell cache, in addition to the root icons below. */
 const SHELL_DIRS = ['brand', 'datasets', 'pdf', 'sqljs', 'pyodide'];
 
@@ -83,7 +84,8 @@ function digestOf(roots, length) {
   return hash.digest('hex').slice(0, length);
 }
 
-const contentDigest = () => digestOf([CONTENT_ROOT], 12);
+const contentRoots = () => CONTENT_ROOTS;
+const contentDigest = () => digestOf(contentRoots(), 12);
 const shellDigest = () => digestOf(shellRoots(), 8);
 
 /** The cache names sw.js must declare right now. */
@@ -135,7 +137,8 @@ function check() {
 }
 
 module.exports = {
-  digestOf, shellRoots, contentDigest, shellDigest, expectedNames, pinnedNames, mismatches, stamp, check,
+  digestOf, shellRoots, contentRoots, contentDigest, shellDigest, expectedNames, pinnedNames, mismatches,
+  stamp, check,
 };
 
 if (require.main === module) {
