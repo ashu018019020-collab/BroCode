@@ -172,9 +172,10 @@ To sign in, copy `.env.example` to `.env` and fill in the Supabase values. Witho
 | BroCode AI knowledge | `public/generated/ai/knowledge.json.gz` (local retrieval only) |
 | Datasets | students, sales, customers, employees, expenses, chat_logs |
 
-A service worker (`public/sw.js`, cache `aiml-v7`) caches the app shell at runtime. After the first full load, a reload is served from that cache when the network is slow or unavailable. Install as a **PWA** from the browser menu for a standalone window. It is a **local** runtime, not a "works completely offline" claim — signing in and the optional hosted AI features still need a connection.
+A service worker (`public/sw.js`) caches the app shell and generated content at runtime in two content-addressed caches (`aiml-shell-<digest>`, `aiml-content-<digest>`), so a content or icon change names a new cache and the stale one is dropped (`npm run sw:version` stamps them). After the first full load, a reload is served from that cache when the network is slow or unavailable. Install as a **PWA** from the browser menu for a standalone window. It is a **local** runtime, not a "works completely offline" claim — signing in and the optional hosted AI features still need a connection.
 
 - Refresh the assistant corpus: `npm run ai:index` (dry run) / `npm run ai:index:write` (publish). No hosted model, no learner records.
+- **Browser-runtime parity:** `npm run pandas:pyodide-audit` executes every authored pandas sample under the bundled Pyodide (the runtime a learner actually gets) and fails on any output that differs from what the course stores. It is deliberately not in `npm test`: expect roughly 10–40 s and ~300 MB of RAM, plus a ~48 MB temp copy of `public/pyodide` — no network, no writes. Run it when a pandas sample, the wheels or the course generator change.
 - The service worker never caches HTML under asset paths (no poisoned cache).
 - GenAI / Agentic labs are deterministic **in-browser simulations**. Any optional online feature is clearly labelled where it appears.
 

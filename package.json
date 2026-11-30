@@ -86,6 +86,7 @@
     "pandas-course:outputs": "node scripts/pandas-fill-outputs.cjs",
     "pandas-course:check": "node scripts/pandas-course.cjs check",
     "pandas:audit": "node scripts/pandas-audit.cjs",
+    "pandas:pyodide-audit": "node scripts/pandas-pyodide-audit.mjs",
     "pandas-coverage:check": "node scripts/pandas-coverage.cjs --check",
     "pandas-diversity:report": "node scripts/pandas-diversity-report.cjs",
     "pandas-diversity:check": "node scripts/pandas-diversity-report.cjs --check",

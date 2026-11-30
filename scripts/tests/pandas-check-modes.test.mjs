@@ -244,12 +244,13 @@ test('pandas-coverage --check: a module that teaches an operation it never tests
  */
 const { pythonCommand } = require('../lib/python.cjs');
 const PYTHON = pythonCommand();
-const pandasReady = spawnSync(PYTHON, ['-c', 'import pandas'], { encoding: 'utf8', timeout: 60_000 }).status === 0;
-const NO_PANDAS = pandasReady ? false : `${PYTHON} with pandas is not installed here`;
+const pandasReady = !!PYTHON
+  && spawnSync(PYTHON, ['-c', 'import pandas'], { encoding: 'utf8', timeout: 60_000 }).status === 0;
+const NO_PANDAS = pandasReady ? false : PYTHON ? `${PYTHON} with pandas is not installed here` : 'no Python interpreter found';
 
 function auditFixture(output) {
   return {
-    libs: ['pandas-debug.cjs', 'pandas-fixture.cjs', 'python.cjs'],
+    libs: ['pandas-debug.cjs', 'pandas-fixture.cjs', 'pandas-samples.cjs', 'python.cjs'],
     content: {
       'course.json': { course: { title: 'Audit fixture' } },
       'modules-01-05.json': [{

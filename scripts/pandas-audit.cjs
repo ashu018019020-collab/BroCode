@@ -27,9 +27,9 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const { inspectTaskFixtures } = require('./lib/pandas-fixture.cjs');
 const { inspectDebugChallenges, normalizeOutput } = require('./lib/pandas-debug.cjs');
+const { loadPandasCourse } = require('./lib/pandas-samples.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
-const SRC = path.join(ROOT, 'content', 'pandas-mastery');
 /** The interpreter the generator and guards use — resolved by `lib/python.cjs` (PYTHON → python3 → python). */
 const { pythonWithPandas } = require('./lib/python.cjs');
 const PYTHON = pythonWithPandas();
@@ -38,25 +38,9 @@ if (!PYTHON) {
   process.exit(1);
 }
 
-const readJSON = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
-
 /* ------------------------------ authored source ----------------------------- */
-const course = readJSON(path.join(SRC, 'course.json')).course;
-const moduleFiles = fs.readdirSync(SRC).filter((f) => /^modules-.*\.json$/.test(f)).sort();
-const modules = moduleFiles.flatMap((f) => readJSON(path.join(SRC, f)));
-
-/** The growth layer is merged in file order, exactly as the generator does it. */
-const deepeningFiles = fs.readdirSync(SRC).filter((f) => /^deepening.*\.json$/.test(f)).sort();
-for (const file of deepeningFiles) {
-  const layer = readJSON(path.join(SRC, file));
-  for (const [id, pack] of Object.entries(layer)) {
-    const target = modules.find((m) => m.id === id);
-    if (!target) continue;
-    target.topics.push(...(pack.topics || []));
-    target.debug.push(...(pack.debug || []));
-    target.tasks.push(...(pack.tasks || []));
-  }
-}
+/** The same flattening `pandas:pyodide-audit` reads, so both runtimes audit one sample set. */
+const { course, modules } = loadPandasCourse(ROOT);
 
 /* --------------------------------- runtime ---------------------------------- */
 let runtime;
