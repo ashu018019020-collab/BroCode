@@ -25,6 +25,11 @@
  * their own versions. Their bytes are still hashed — only the *decision to exclude* rests on the
  * name, so an upgrade that reuses a name is caught by the digest anyway.
  *
+ * The tab icon's `?v=` cache-buster is derived from the same shell digest, in `index.html` and the
+ * install manifest. It used to be the hand-typed half of that one knob: bumping it was a memory
+ * test, and forgetting it shipped a new logo under an old URL to every browser that had cached it.
+ * `stamp()` rewrites it with everything else; `check()` fails when it lags the art.
+ *
  * A digest over the real bytes rather than a counter also means re-running a generator that
  * produces identical output does not invalidate a single cached file.
  */
@@ -38,6 +43,9 @@ const PUBLIC = path.join(ROOT, 'public');
 const CONTENT_ROOTS = [path.join(PUBLIC, 'generated'), path.join(PUBLIC, 'notebooks')];
 /** Directories `public/sw.js` stores in the shell cache, in addition to the root icons below. */
 const SHELL_DIRS = ['brand', 'datasets', 'pdf', 'sqljs', 'pyodide'];
+/** The two files that pin the brand URLs a browser caches by name (`?v=<shell digest>`). */
+const BRAND_FILES = [path.join(ROOT, 'index.html'), path.join(PUBLIC, 'manifest.webmanifest')];
+const BRAND_PIN = /\?v=[0-9A-Za-z]+/g;
 
 /**
  * The shell cache's file set: those directories, plus every root-level file the worker's
@@ -87,6 +95,8 @@ function digestOf(roots, length) {
 const contentRoots = () => CONTENT_ROOTS;
 const contentDigest = () => digestOf(contentRoots(), 12);
 const shellDigest = () => digestOf(shellRoots(), 8);
+/** The `?v=` cache-buster on every brand URL — the shell digest, so new art cannot ship stale. */
+const brandVersion = () => shellDigest();
 
 /** The cache names sw.js must declare right now. */
 function expectedNames() {
@@ -109,13 +119,26 @@ function pinnedNames(swText = fs.readFileSync(SW_PATH, 'utf8')) {
 
 /** Rewrite the two declarations in place; returns whether anything changed. */
 function stamp() {
+  let changed = false;
   const before = fs.readFileSync(SW_PATH, 'utf8');
   const { shell, content } = expectedNames();
   const after = before
     .replace(SHELL_LINE, `const SHELL_CACHE = '${shell}';`)
     .replace(CONTENT_LINE, `const CONTENT_CACHE = '${content}';`);
-  if (after !== before) fs.writeFileSync(SW_PATH, after);
-  return after !== before;
+  if (after !== before) {
+    fs.writeFileSync(SW_PATH, after);
+    changed = true;
+  }
+  const version = brandVersion();
+  for (const file of BRAND_FILES) {
+    const text = fs.readFileSync(file, 'utf8');
+    const next = text.replace(BRAND_PIN, `?v=${version}`);
+    if (next !== text) {
+      fs.writeFileSync(file, next);
+      changed = true;
+    }
+  }
+  return changed;
 }
 
 /** Which cache names sw.js has wrong, given what the files hash to now. */
@@ -127,18 +150,36 @@ function check() {
   const pinned = pinnedNames();
   const expected = expectedNames();
   const stale = mismatches(pinned, expected);
-  if (stale.length === 0) {
-    console.log(`service worker caches are current (${pinned.content})`);
-    return true;
+  let ok = stale.length === 0;
+  for (const key of stale) {
+    console.error(`  ${key} cache: sw.js has ${pinned[key]}, the files hash to ${expected[key]}`);
+    ok = false;
   }
-  for (const key of stale) console.error(`  ${key} cache: sw.js has ${pinned[key]}, the files hash to ${expected[key]}`);
-  console.error('a file one of the caches serves changed since they were stamped — run `npm run sw:version`.');
-  return false;
+
+  const version = brandVersion();
+  for (const file of BRAND_FILES) {
+    const pins = [...fs.readFileSync(file, 'utf8').matchAll(BRAND_PIN)].map((match) => match[0].slice(3));
+    const stalePins = pins.filter((pin) => pin !== version);
+    if (stalePins.length > 0) {
+      console.error(`  ${path.relative(ROOT, file)}: brand URLs carry ?v=${stalePins[0]}, the art hashes to ?v=${version}`);
+      ok = false;
+    } else if (pins.length === 0) {
+      console.error(`  ${path.relative(ROOT, file)}: no ?v= brand URL found — the art is cached by name and needs one`);
+      ok = false;
+    }
+  }
+
+  if (!ok) {
+    console.error('a file one of the caches serves changed since they were stamped — run `npm run sw:version`.');
+    return false;
+  }
+  console.log(`service worker caches and brand URLs are current (${pinned.content} · ?v=${version})`);
+  return true;
 }
 
 module.exports = {
-  digestOf, shellRoots, contentRoots, contentDigest, shellDigest, expectedNames, pinnedNames, mismatches,
-  stamp, check,
+  digestOf, shellRoots, contentRoots, contentDigest, shellDigest, brandVersion, expectedNames, pinnedNames,
+  mismatches, stamp, check,
 };
 
 if (require.main === module) {

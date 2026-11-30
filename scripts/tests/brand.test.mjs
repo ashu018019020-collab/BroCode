@@ -13,10 +13,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const require = createRequire(import.meta.url);
+const { shellDigest } = require('../content-version.cjs');
 const exists = (rel) => fs.existsSync(path.join(ROOT, rel));
 
 /** Decode one of our own PNGs (8-bit RGBA, filter 0 only — that is what the generator writes). */
@@ -188,10 +191,10 @@ test('brand: the 16px favicon still shows the mark, not a colour blob', () => {
 
 test('brand: the shell names the tab icon, the iOS tile and the vector master', () => {
   const html = read('index.html');
-  assert.match(html, /<link rel="icon" href="\.\/favicon\.ico\?v=\d+" sizes="16x16 32x32 48x48" \/>/);
-  assert.match(html, /<link rel="icon" type="image\/png" sizes="32x32" href="\.\/brand\/icon-32\.png\?v=\d+" \/>/);
-  assert.match(html, /rel="apple-touch-icon" sizes="180x180" href="\.\/brand\/apple-touch-icon-180\.png\?v=\d+"/);
-  assert.match(html, /type="image\/svg\+xml" href="\.\/brand\/brocode-mark\.svg\?v=\d+"/);
+  assert.match(html, /<link rel="icon" href="\.\/favicon\.ico\?v=[0-9a-f]{8}" sizes="16x16 32x32 48x48" \/>/);
+  assert.match(html, /<link rel="icon" type="image\/png" sizes="32x32" href="\.\/brand\/icon-32\.png\?v=[0-9a-f]{8}" \/>/);
+  assert.match(html, /rel="apple-touch-icon" sizes="180x180" href="\.\/brand\/apple-touch-icon-180\.png\?v=[0-9a-f]{8}"/);
+  assert.match(html, /type="image\/svg\+xml" href="\.\/brand\/brocode-mark\.svg\?v=[0-9a-f]{8}"/);
   assert.match(html, /"logo": "https:\/\/[^"]*\/brand\/icon-512\.png"/, 'the JSON-LD organisation logo is the new mark');
 });
 
@@ -213,16 +216,21 @@ test('brand: the PWA manifest installs the new icon on every platform', () => {
     const rel = `public/${icon.src.replace(/^\.\//, '').split('?')[0]}`;
     assert.ok(exists(rel), `manifest promises ${icon.src}, which does not ship`);
     assert.equal(icon.type, 'image/png');
-    assert.match(icon.src, /\?v=\d+$/, `${icon.src} must carry a version, or installs keep the old icon`);
+    assert.match(icon.src, /\?v=[0-9a-f]{8}$/, `${icon.src} must carry the derived version, or installs keep the old icon`);
   }
-  // One version for every branded URL, so a bump cannot leave the tab and the launcher on different
-  // marks — the exact bug the screenshots showed (sidebar new, tab and install icon old).
+  // One version for every branded URL, and it is the shell digest of the art itself — so a new logo
+  // renames every tab/launcher URL with no one having to remember, and a missed stamp fails here.
   const html = read('index.html');
   const versions = new Set([
-    ...[...html.matchAll(/\?v=(\d+)/g)].map((m) => m[1]),
-    ...[...read('public/manifest.webmanifest').matchAll(/\?v=(\d+)/g)].map((m) => m[1]),
+    ...[...html.matchAll(/\?v=([0-9a-z]+)/g)].map((m) => m[1]),
+    ...[...read('public/manifest.webmanifest').matchAll(/\?v=([0-9a-z]+)/g)].map((m) => m[1]),
   ]);
   assert.equal(versions.size, 1, `branded URLs disagree on the cache version: ${[...versions].join(', ')}`);
+  assert.equal(
+    [...versions][0],
+    shellDigest(),
+    'the ?v= cache-buster must be the shell digest of public/brand — run `npm run sw:version`',
+  );
 });
 
 test('brand: every surface draws the same component, and the old bitmaps are gone', () => {

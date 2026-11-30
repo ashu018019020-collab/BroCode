@@ -58,7 +58,7 @@ test('splash: it runs on a document load only, above the router', () => {
   assert.match(main, /<AuthProvider>[\s\S]{0,120}<StartupSplash>/, 'the splash sits inside the provider it reads');
   const app = read('src/app/App.tsx');
   assert.doesNotMatch(app, /StartupSplash|SplashScreen/, 'a route change can never replay the splash');
-  assert.match(read('index.html'), /rel="preload" as="image"[\s\S]{0,120}brocode-mark\.svg\?v=\d+/, 'the mark the splash draws is preloaded');
+  assert.match(read('index.html'), /rel="preload" as="image"[\s\S]{0,120}brocode-mark\.svg\?v=[0-9a-f]{8}/, 'the mark the splash draws is preloaded');
 });
 
 test('splash: every asset it draws ships in the build', () => {
