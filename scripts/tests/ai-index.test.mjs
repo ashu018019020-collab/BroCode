@@ -97,10 +97,11 @@ test('the AI index corpus is plain strings everywhere — a localized { en, hi }
   assert.ok(titled.length > 15000, 'expected the corpus to be course-tagged as before');
   assert.ok(titled.every((document) => typeof document.courseTitle === 'string'));
   assert.deepEqual([...new Set(titled.map((document) => document.courseTitle))].sort(), [
-    'AI Career Foundations', 'Agentic AI', 'Build, Production & System Design', 'Data Engineering',
-    'Generative AI', 'Interview & Career', 'Machine Learning & NLP',
+    'AI Career Foundations', 'Agentic AI', 'Build, Production & System Design', 'C Programming',
+    'C++ Mastery', 'CSS Mastery', 'Data Engineering', 'Generative AI', 'HTML Mastery',
+    'Interview & Career', 'Java Programming', 'Machine Learning & NLP',
     'Machine Learning — Zero to Professional', 'NumPy & Pandas', 'NumPy Mastery',
-    'Python', 'SQL', 'Statistics & Data Analysis',
+    'Pandas Mastery', 'Python', 'SQL', 'SQL Masterclass', 'Statistics & Data Analysis',
   ]);
   // `KnowledgeCourse.title` is rendered by the assistant's course list, so it is plain too.
   assert.ok(index.courses.every((course) => typeof course.title === 'string' && course.title.trim()));
@@ -414,4 +415,179 @@ test('every NumPy course entry is retrievable with a traceable source', async ()
   assert.match(top.route, /^\/numpy\?module=n\d+&section=/);
   assert.match(top.sourceRef, /^public\/generated\/numpy-course\/index\.json#/);
   assert.ok(top.chapterTitle && top.chapterTitle.length > 0, 'the chapter is the module title');
+});
+
+test('every published pandas, C++, HTML and CSS entry is retrievable with its exact module route', async () => {
+  const index = await buildAiIndex();
+  const shapes = [
+    { slug: 'pandas-mastery', dir: 'pandas-course', prefix: 'pandas', route: '/pandas' },
+    { slug: 'cpp-mastery', dir: 'cpp-course', prefix: 'cpp', route: '/cpp' },
+    { slug: 'html-mastery', dir: 'html-course', prefix: 'html', route: '/html' },
+    { slug: 'css-mastery', dir: 'css-course', prefix: 'css', route: '/css' },
+  ];
+  for (const shape of shapes) {
+    const course = JSON.parse(read(`public/generated/${shape.dir}/index.json`));
+    const expected = course.modules.reduce(
+      (total, module) => total + Object.values(module.sections ?? {})
+        .reduce((sum, entries) => sum + (entries ?? []).length, 0),
+      0,
+    );
+    const docs = index.documents.filter((document) => document.course === shape.slug);
+    assert.equal(docs.length, expected, `${shape.slug}: every published entry must be indexed`);
+    assert.equal(new Set(docs.map((document) => document.id)).size, expected,
+      `${shape.slug}: document ids must be unique`);
+    assert.ok(docs.every((document) =>
+      document.courseTitle === course.course.title
+      && document.id.startsWith(`${shape.prefix}:`)
+      && document.route.startsWith(`${shape.route}?module=`)
+      && document.route.includes('&section=')
+      && document.sourceRef.startsWith(`public/generated/${shape.dir}/index.json#modules[`)
+      && document.sourceRef.includes('.sections.')),
+    `${shape.slug}: a document must carry its course, page route and exact record path`);
+    const learn = docs.filter((document) => document.kind === 'concept');
+    assert.ok(learn.length > 0, `${shape.slug}: the course needs teachable Learn records`);
+    // `type` is deliberately absent on Learn records: `isAssessmentItem` demotes any document that
+    // carries one, and a Learn passage is the teaching material rather than a quiz item.
+    assert.ok(learn.every((document) => document.body?.length > 100 && document.type === undefined),
+      `${shape.slug}: a Learn record must carry the explanation and must not be demoted as an assessment item`);
+
+    const hits = retrieveKnowledge(index, `${course.modules[0].title} ${learn[0].title}`, { course: shape.slug }, 25);
+    const top = hits.map(({ document }) => document)
+      .find((document) => document.course === shape.slug && document.kind === 'concept');
+    assert.ok(top, `${shape.slug}: a Learn record must be in the candidate set`);
+    assert.match(top.route, new RegExp(`^${shape.route}\\?module=.+&section=`));
+    assert.match(top.sourceRef, new RegExp(`^public/generated/${shape.dir}/index\\.json#`));
+  }
+});
+
+test('Java modules, banks and final assessment are indexed with their own stage routes', async () => {
+  const index = await buildAiIndex();
+  const course = JSON.parse(read('public/generated/java-course/course.json'));
+  const docs = index.documents.filter((document) => document.course === 'java-programming');
+  const learn = docs.filter((document) => document.id.endsWith(':learn'));
+  assert.equal(learn.length, course.modules.length, 'one Learn record per Java module');
+  for (const [at, module] of course.modules.entries()) {
+    const document = learn.find((item) => item.id === `java:${module.id}:learn`);
+    assert.ok(document, `java:${module.id}:learn must exist`);
+    assert.equal(document.kind, 'concept');
+    assert.equal(document.type, undefined);
+    assert.equal(document.route, `/java/${module.id}`, 'the citation opens the module that teaches it');
+    assert.equal(document.sourceRef, `public/generated/java-course/course.json#modules[${at}]`);
+    assert.equal(document.chapter, module.no);
+    assert.equal(document.chapterTitle, module.title);
+    assert.equal(document.courseTitle, course.course.title);
+    assert.ok(document.body.length > 100, 'the lesson body must be the explanation, not the title');
+  }
+  const coding = JSON.parse(read('public/generated/java-course/coding.json')).questions;
+  const codingDocs = docs.filter((document) => document.id.startsWith('java:coding:'));
+  assert.equal(codingDocs.length, coding.length, 'every Java coding task must be indexed');
+  assert.ok(codingDocs.every((document) =>
+    /^\/java\/j\d+\?stage=coding$/.test(document.route)
+    && document.sourceRef.startsWith('public/generated/java-course/coding.json#questions[')),
+  'a coding task must cite its bank record and open the coding stage');
+  const debugging = JSON.parse(read('public/generated/java-course/debugging.json')).challenges;
+  const debugDocs = docs.filter((document) => document.id.startsWith('java:debugging:'));
+  assert.equal(debugDocs.length, debugging.length);
+  assert.ok(debugDocs.every((document) => /^\/java\/j\d+\?stage=debug$/.test(document.route)
+    && document.sourceRef.startsWith('public/generated/java-course/debugging.json#challenges[')));
+  const interviewBank = JSON.parse(read('public/generated/java-course/interview.json')).questions;
+  const interviewDocs = docs.filter((document) => document.id.startsWith('java:interview:'));
+  assert.equal(interviewDocs.length, interviewBank.length);
+  assert.ok(interviewDocs.every((document) => document.kind === 'interview'
+    && /^\/java\/j\d+\?stage=interview$/.test(document.route)));
+  assert.equal(docs.filter((document) => document.id.startsWith('java:lab:')).length,
+    JSON.parse(read('public/generated/java-course/labs.json')).labs.length);
+  assert.equal(docs.filter((document) => document.id.startsWith('java:project:')).length,
+    JSON.parse(read('public/generated/java-course/projects.json')).projects.length);
+  const assessments = JSON.parse(read('public/generated/java-course/assessments.json')).sets;
+  assert.equal(docs.filter((document) => document.id.startsWith('java:assessment:')).length,
+    assessments.reduce((total, set) => total + (set.questions ?? []).length, 0));
+  assert.ok(docs.filter((document) => document.id.startsWith('java:assessment:')).every((document) =>
+    /^\/java\/j\d+\?tab=test$/.test(document.route)
+    && document.type === 'checkpoint'
+    && document.sourceRef.startsWith('public/generated/java-course/assessments.json#sets[')));
+  assert.equal(docs.filter((document) => document.id.startsWith('java:final:')).length,
+    (course.final?.questions ?? []).length);
+
+  const hits = retrieveKnowledge(index, 'Java interface default method', { course: 'java-programming' }, 25);
+  assert.ok(hits.some(({ document }) => document.course === 'java-programming' && document.kind === 'concept'),
+    'a Java concept ask must retrieve a Java Learn record');
+});
+
+test('C modules, interview bank, labs, projects and checkpoints are indexed on the module route', async () => {
+  const index = await buildAiIndex();
+  const course = JSON.parse(read('public/generated/c-course/course.json'));
+  const docs = index.documents.filter((document) => document.course === 'c-programming');
+  const learn = docs.filter((document) => document.id.endsWith(':learn'));
+  assert.equal(learn.length, course.modules.length, 'one Learn record per C module');
+  for (const [at, module] of course.modules.entries()) {
+    const document = learn.find((item) => item.id === `c:${module.id}:learn`);
+    assert.ok(document, `c:${module.id}:learn must exist`);
+    assert.equal(document.kind, 'concept');
+    assert.equal(document.type, undefined);
+    assert.equal(document.route, `/c-programming/${module.id}`);
+    assert.equal(document.sourceRef, `public/generated/c-course/course.json#modules[${at}]`);
+    assert.equal(document.chapterTitle, module.title);
+    assert.equal(document.courseTitle, course.course.title);
+    assert.ok(document.body.length > 100);
+  }
+  const interviewBank = JSON.parse(read('public/generated/c-course/interview.json')).questions;
+  const interviewDocs = docs.filter((document) => document.id.startsWith('c:interview:'));
+  assert.equal(interviewDocs.length, interviewBank.length);
+  assert.ok(interviewDocs.every((document) => document.kind === 'interview'
+    && document.route.startsWith('/c-programming/')
+    && document.sourceRef.startsWith('public/generated/c-course/interview.json#questions[')));
+  const labs = JSON.parse(read('public/generated/c-course/labs.json')).labs;
+  const labDocs = docs.filter((document) => document.id.startsWith('c:lab:'));
+  assert.equal(labDocs.length, labs.length);
+  assert.ok(labDocs.every((document) => document.route.includes('?lab=')
+    && document.sourceRef.startsWith('public/generated/c-course/labs.json#labs[')));
+  assert.equal(docs.filter((document) => document.id.startsWith('c:project:')).length,
+    JSON.parse(read('public/generated/c-course/projects.json')).projects.length);
+  const assessments = JSON.parse(read('public/generated/c-course/assessments.json')).sets;
+  const checkpointDocs = docs.filter((document) => document.id.startsWith('c:assessment:'));
+  assert.equal(checkpointDocs.length,
+    assessments.reduce((total, set) => total + (set.questions ?? []).length, 0));
+  assert.ok(checkpointDocs.every((document) => /^\/c-programming\/c\d+\?tab=test$/.test(document.route)
+    && document.type === 'checkpoint'));
+
+  const hits = retrieveKnowledge(index, 'C pointer dereference', { course: 'c-programming' }, 25);
+  assert.ok(hits.some(({ document }) => document.course === 'c-programming' && document.kind === 'concept'),
+    'a C concept ask must retrieve a C Learn record');
+});
+
+test('every SQL Masterclass topic and its six banks are indexed under the module route', async () => {
+  const index = await buildAiIndex();
+  const course = JSON.parse(read('public/generated/sql-masterclass/index.json'));
+  const docs = index.documents.filter((document) => document.course === 'sql-masterclass');
+  const sum = (pick) => course.modules.reduce((total, module) => total + pick(module).length, 0);
+  const topics = docs.filter((document) => document.id.includes(':topic:'));
+  assert.equal(topics.length, sum((module) => module.topics ?? []), 'every published SQL topic must be indexed');
+  assert.ok(topics.every((document) =>
+    document.kind === 'concept'
+    && document.type === undefined
+    && /^\/course\/sql\?module=sql\d+&bank=learn&level=simple&example=/.test(document.route)
+    && document.sourceRef.startsWith('public/generated/sql-masterclass/index.json#modules[')
+    && document.sourceRef.includes('.topics[')),
+  'a SQL topic must cite the module, the exact topic and the example it opens');
+  const banks = { learn: 'learn', interview: 'interview', labs: 'lab', logic: 'logic', debug: 'debug', revision: 'revision' };
+  for (const [bank, idPart] of Object.entries(banks)) {
+    const bankDocs = docs.filter((document) => document.id.includes(`:${idPart}:`));
+    assert.equal(bankDocs.length, sum((module) => module.banks?.[bank] ?? []),
+      `every SQL ${bank} item must be indexed`);
+    assert.ok(bankDocs.every((document) =>
+      document.route.endsWith(`&bank=${bank}&level=simple`)
+      && document.sourceRef.startsWith('public/generated/sql-masterclass/index.json#modules[')
+      && document.sourceRef.includes(`.banks.${bank}[`)),
+    `a SQL ${bank} item must cite its bank record and open that bank`);
+  }
+  assert.ok(docs.every((document) => document.courseTitle === course.course.title
+    && document.chapterTitle && document.chapter != null),
+  'every SQL record must carry its course and module chapter');
+
+  const hits = retrieveKnowledge(index, 'recursive CTE', { course: 'sql-masterclass' }, 25);
+  const top = hits.map(({ document }) => document)
+    .find((document) => document.course === 'sql-masterclass' && document.kind === 'concept');
+  assert.ok(top, 'a SQL concept ask must retrieve a SQL topic record');
+  assert.match(top.route, /^\/course\/sql\?module=sql\d+&bank=learn&level=simple/);
 });

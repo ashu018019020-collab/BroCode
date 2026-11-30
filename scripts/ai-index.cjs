@@ -79,9 +79,46 @@ async function buildAiIndex() {
   const notebookManifestPath = path.join(ROOT, 'public', 'notebooks', 'manifest.json');
   const numpyCoursePath = path.join(GENERATED, 'numpy-course', 'index.json');
   const mlCoursePath = path.join(GENERATED, 'ml-course', 'index.json');
+  /**
+   * Courses that publish the NumPy-shaped artifact (`modules[].sections` with the ten learning
+   * sections). Only NumPy and ML had a pass of their own, so the tutor could cite a curriculum lesson
+   * but not the standalone course page a learner was actually reading.
+   */
+  const SECTION_COURSES = [
+    { dir: 'pandas-course', slug: 'pandas-mastery', prefix: 'pandas', route: '/pandas', source: 'Pandas Mastery course' },
+    { dir: 'cpp-course', slug: 'cpp-mastery', prefix: 'cpp', route: '/cpp', source: 'C++ Mastery course' },
+    { dir: 'html-course', slug: 'html-mastery', prefix: 'html', route: '/html', source: 'HTML Mastery course' },
+    { dir: 'css-course', slug: 'css-mastery', prefix: 'css', route: '/css', source: 'CSS Mastery course' },
+  ].map((course) => ({ ...course, path: path.join(GENERATED, course.dir, 'index.json') }));
+  /**
+   * Java and C publish their lessons in `course.json` and their banks in sibling files; SQL publishes
+   * topics + six banks per module in one artifact. Their pages take a module PATH or a course query,
+   * not the `/numpy?module=&section=` shape, so each pass names the route that actually opens it.
+   */
+  const javaCoursePath = path.join(GENERATED, 'java-course', 'course.json');
+  const javaBankPaths = {
+    coding: path.join(GENERATED, 'java-course', 'coding.json'),
+    debugging: path.join(GENERATED, 'java-course', 'debugging.json'),
+    interview: path.join(GENERATED, 'java-course', 'interview.json'),
+    labs: path.join(GENERATED, 'java-course', 'labs.json'),
+    projects: path.join(GENERATED, 'java-course', 'projects.json'),
+    assessments: path.join(GENERATED, 'java-course', 'assessments.json'),
+  };
+  const cCoursePath = path.join(GENERATED, 'c-course', 'course.json');
+  const cBankPaths = {
+    interview: path.join(GENERATED, 'c-course', 'interview.json'),
+    labs: path.join(GENERATED, 'c-course', 'labs.json'),
+    projects: path.join(GENERATED, 'c-course', 'projects.json'),
+    assessments: path.join(GENERATED, 'c-course', 'assessments.json'),
+  };
+  const sqlCoursePath = path.join(GENERATED, 'sql-masterclass', 'index.json');
   const inputPaths = [
     sectionsPath, extrasPath, playbookPath, playbookManifestPath, coursesIndexPath, tracksIndexPath,
     notebookManifestPath, numpyCoursePath, mlCoursePath,
+    ...SECTION_COURSES.map((course) => course.path),
+    javaCoursePath, ...Object.values(javaBankPaths),
+    cCoursePath, ...Object.values(cBankPaths),
+    sqlCoursePath,
   ];
   const sectionsRaw = readJson(sectionsPath);
   const sections = Array.isArray(sectionsRaw) ? sectionsRaw : sectionsRaw.sections;
@@ -93,6 +130,24 @@ async function buildAiIndex() {
   const notebookManifest = readJson(notebookManifestPath);
   const numpyCourse = readJson(numpyCoursePath);
   const mlCourse = readJson(mlCoursePath);
+  const sectionCourses = SECTION_COURSES.map((course) => ({ ...course, data: readJson(course.path) }));
+  const javaCourse = readJson(javaCoursePath);
+  const javaBanks = {
+    coding: readJson(javaBankPaths.coding).questions ?? [],
+    debugging: readJson(javaBankPaths.debugging).challenges ?? [],
+    interview: readJson(javaBankPaths.interview).questions ?? [],
+    labs: readJson(javaBankPaths.labs).labs ?? [],
+    projects: readJson(javaBankPaths.projects).projects ?? [],
+    assessments: readJson(javaBankPaths.assessments).sets ?? [],
+  };
+  const cCourse = readJson(cCoursePath);
+  const cBanks = {
+    interview: readJson(cBankPaths.interview).questions ?? [],
+    labs: readJson(cBankPaths.labs).labs ?? [],
+    projects: readJson(cBankPaths.projects).projects ?? [],
+    assessments: readJson(cBankPaths.assessments).sets ?? [],
+  };
+  const sqlCourse = readJson(sqlCoursePath);
 
   const [roadmap, career] = await Promise.all([
     import(pathToFileURL(path.join(ROOT, 'src', 'core', 'learning', 'roadmap.ts')).href),
@@ -116,6 +171,12 @@ async function buildAiIndex() {
   // entries; their documents still need the canonical title every other course-tagged document carries.
   if (numpyCourse?.course?.title) courseTitleBySlug.set('numpy-mastery', plain(numpyCourse.course.title));
   if (mlCourse?.course?.title) courseTitleBySlug.set('ml-mastery', plain(mlCourse.course.title));
+  for (const course of sectionCourses) {
+    if (course.data?.course?.title) courseTitleBySlug.set(course.slug, plain(course.data.course.title));
+  }
+  if (javaCourse?.course?.title) courseTitleBySlug.set('java-programming', plain(javaCourse.course.title));
+  if (cCourse?.course?.title) courseTitleBySlug.set('c-programming', plain(cCourse.course.title));
+  if (sqlCourse?.course?.title) courseTitleBySlug.set('sql-masterclass', plain(sqlCourse.course.title));
   const nameOfCourse = (slug) => courseTitleBySlug.get(slug) ?? '';
 
   const courseBySection = new Map();
@@ -166,7 +227,9 @@ async function buildAiIndex() {
       } : record.course ? {
         course: record.course,
         ...(nameOfCourse(record.course) ? { courseTitle: nameOfCourse(record.course) } : {}),
-        ...(record.chapter ? { chapter: record.chapter } : {}),
+        // A module numbered 0 is a real chapter (the SQL Masterclass starts at `no: 0`), so the
+        // presence test is `!= null` rather than truthiness — `chapter: 0` used to disappear here.
+        ...(record.chapter != null ? { chapter: record.chapter } : {}),
         ...(record.chapterTitle ? { chapterTitle: limit(record.chapterTitle, 180) } : {}),
       } : {}),
       route,
@@ -457,6 +520,336 @@ async function buildAiIndex() {
         tags: [`weight:${row.weight}`, 'ml', 'capstone', 'project', 'rubric', 'rubrics'],
       });
     }
+  }
+
+  /** A multiple-choice answer is stored as the correct option's index in the Java/C banks. */
+  const mcqAnswer = (item) => (Array.isArray(item?.options) && typeof item.answer === 'number'
+    ? item.options[item.answer]
+    : item?.answer);
+
+  /**
+   * Pandas Mastery, C++ Mastery, HTML Mastery and CSS Mastery ship the NumPy-shaped artifact: one
+   * `modules[].sections` map with the same ten section keys. They get the same treatment as NumPy so
+   * every published entry is a document with an exact sourceRef and the query-string route its page
+   * opens. `type` is deliberately omitted on Learn records: `isAssessmentItem` demotes a document
+   * that carries any `type`, and a Learn passage is the teaching material, not a quiz.
+   */
+  const COURSE_SECTION_KIND = {
+    learn: 'concept', interview: 'interview', coding: 'coding', logic: 'logic', debug: 'debug',
+    practice: 'practice', miniProject: 'project', projectLab: 'project', defense: 'defense',
+    checkpoint: 'checkpoint',
+  };
+  for (const course of sectionCourses) {
+    for (const [moduleIndex, module] of (course.data.modules ?? []).entries()) {
+      for (const [sectionKey, entries] of Object.entries(module.sections ?? {})) {
+        for (const [index, entry] of (entries ?? []).entries()) {
+          const title = entry.title ?? entry.q ?? entry.task ?? entry.statement;
+          if (!title) continue;
+          const body = textOf(
+            entry.body, entry.simple, entry.pro, entry.realWorld, entry.task, entry.statement,
+            entry.code, entry.output, entry.expected, entry.error, entry.fix, entry.why,
+            entry.steps, entry.rubric, entry.options, entry.followUps?.map((item) => [item.q, item.a]),
+            entry.solution, entry.hint,
+          );
+          add({
+            id: `${course.prefix}:${module.id}:${sectionKey}:${index}`,
+            kind: COURSE_SECTION_KIND[sectionKey] ?? 'concept',
+            ...(sectionKey === 'learn' ? {} : { type: sectionKey }),
+            difficulty: entry.difficulty,
+            title,
+            answer: entry.answer,
+            body,
+            course: course.slug,
+            chapter: module.no,
+            chapterTitle: module.title,
+            route: `${course.route}?module=${encodeURIComponent(module.id)}&section=${encodeURIComponent(sectionKey)}`,
+            source: course.source,
+            sourceRef: `public/generated/${course.dir}/index.json#modules[${moduleIndex}].sections.${sectionKey}[${index}]`,
+          });
+        }
+      }
+    }
+  }
+
+  /**
+   * Java Programming: `course.json` holds the twenty module lessons, while the coding, debugging,
+   * interview, lab, project and assessment banks live beside it. The module page is `/java/:id`, and
+   * stages are a query on that path, so a citation opens the module the learner was reading (or the
+   * exact lab/bank view when the route supports one).
+   */
+  const javaModuleById = new Map((javaCourse.modules ?? []).map((module) => [module.id, module]));
+  const javaLessonBody = (module) => textOf(
+    module.goal, module.prereqs, module.objectives, module.definition, module.explain,
+    module.hinglish, module.analogy, module.why,
+    module.syntax?.map((item) => [item.code, item.note]),
+    module.topics?.map((item) => [item.title, item.body]),
+    module.examples?.map((item) => [item.title, item.code, item.output, item.lines, item.explain]),
+    module.mistakes?.map((item) => [item.wrong, item.right, item.why]),
+    module.debug ? textOf(module.debug.brief, module.debug.code, module.debug.expected, module.debug.error, module.debug.hints, module.debug.fix) : '',
+    module.best, module.tip, module.revision,
+  );
+  for (const [moduleIndex, module] of (javaCourse.modules ?? []).entries()) {
+    const route = `/java/${encodeURIComponent(module.id)}`;
+    const base = {
+      course: 'java-programming', chapter: module.no, chapterTitle: module.title,
+      source: 'Java Programming course',
+    };
+    add({
+      ...base, id: `java:${module.id}:learn`, kind: 'concept', title: module.title,
+      body: javaLessonBody(module), difficulty: module.level, route,
+      sourceRef: `public/generated/java-course/course.json#modules[${moduleIndex}]`,
+    });
+    for (const [index, item] of (module.practice ?? []).entries()) add({
+      ...base, id: `java:${module.id}:practice:${index}`, kind: 'practice', type: 'practice',
+      title: item.title ?? item.prompt, body: textOf(item.prompt, item.hint, item.starter, item.solution),
+      difficulty: item.level ?? module.level, route,
+      sourceRef: `public/generated/java-course/course.json#modules[${moduleIndex}].practice[${index}]`,
+    });
+    for (const [index, item] of (module.mcqs ?? []).entries()) add({
+      ...base, id: `java:${module.id}:mcq:${index}`, kind: 'question', type: 'mcq',
+      title: item.q, answer: mcqAnswer(item), explanation: item.explain, body: item.options,
+      difficulty: module.level, route,
+      sourceRef: `public/generated/java-course/course.json#modules[${moduleIndex}].mcqs[${index}]`,
+    });
+    for (const [index, item] of (module.interview ?? []).entries()) add({
+      ...base, id: `java:${module.id}:interview:${index}`, kind: 'interview', type: 'interview',
+      title: item.q, answer: item.a, explanation: textOf(item.followUp, item.tip),
+      difficulty: module.level, route: `${route}?stage=interview`,
+      sourceRef: `public/generated/java-course/course.json#modules[${moduleIndex}].interview[${index}]`,
+    });
+    if (module.lab?.title) add({
+      ...base, id: `java:${module.id}:lab`, kind: 'project', type: 'lab', title: module.lab.title,
+      body: textOf(module.lab.brief, module.lab.starter, module.lab.solution, module.lab.expected, module.lab.hints),
+      difficulty: module.lab.level ?? module.level, route: `${route}?stage=mini`,
+      sourceRef: `public/generated/java-course/course.json#modules[${moduleIndex}].lab`,
+    });
+    if (module.checkpoint?.title) add({
+      ...base, id: `java:${module.id}:checkpoint`, kind: 'checkpoint', title: module.checkpoint.title,
+      body: module.checkpoint.checks, route: `${route}?stage=checkpoint`,
+      sourceRef: `public/generated/java-course/course.json#modules[${moduleIndex}].checkpoint`,
+    });
+  }
+  for (const [index, item] of javaBanks.coding.entries()) add({
+    id: `java:coding:${item.id ?? index}`, kind: 'coding', type: 'coding', difficulty: item.level,
+    title: item.title ?? item.statement, answer: item.solution,
+    body: textOf(item.statement, item.input, item.output, item.constraints,
+      item.examples?.map((example) => [example.input, example.output, example.explain]),
+      item.starter, item.hints, item.mistakes, item.time, item.space),
+    course: 'java-programming',
+    chapter: javaModuleById.get(item.module)?.no, chapterTitle: javaModuleById.get(item.module)?.title,
+    route: `/java/${encodeURIComponent(item.module)}?stage=coding`,
+    source: 'Java Programming course · coding bank',
+    sourceRef: `public/generated/java-course/coding.json#questions[${index}]`,
+    tags: [item.topic].filter(Boolean),
+  });
+  for (const [index, item] of javaBanks.debugging.entries()) add({
+    id: `java:debugging:${item.id ?? index}`, kind: 'debug', type: 'debug', difficulty: item.level,
+    title: item.title, answer: item.fix,
+    body: textOf(item.brief, item.category, item.actual, item.error, item.expected, item.code, item.explain, item.hints),
+    course: 'java-programming',
+    chapter: javaModuleById.get(item.module)?.no, chapterTitle: javaModuleById.get(item.module)?.title,
+    route: `/java/${encodeURIComponent(item.module)}?stage=debug`,
+    source: 'Java Programming course · debugging bank',
+    sourceRef: `public/generated/java-course/debugging.json#challenges[${index}]`,
+  });
+  for (const [index, item] of javaBanks.interview.entries()) add({
+    id: `java:interview:${item.id ?? index}`, kind: 'interview', type: 'interview', difficulty: item.level,
+    title: item.q, answer: item.a, explanation: textOf(item.explain, item.example, item.followUp, item.tip, item.code),
+    course: 'java-programming',
+    chapter: javaModuleById.get(item.module)?.no, chapterTitle: javaModuleById.get(item.module)?.title,
+    route: `/java/${encodeURIComponent(item.module)}?stage=interview`,
+    source: 'Java Programming course · interview bank',
+    sourceRef: `public/generated/java-course/interview.json#questions[${index}]`,
+    tags: [item.topic].filter(Boolean),
+  });
+  for (const [index, item] of javaBanks.labs.entries()) add({
+    id: `java:lab:${item.id ?? index}`, kind: 'project', type: 'lab', difficulty: item.level,
+    title: item.title, answer: item.solution,
+    body: textOf(item.brief, item.objective, item.category, item.starter, item.expected, item.hints),
+    course: 'java-programming',
+    chapter: javaModuleById.get(item.module)?.no, chapterTitle: javaModuleById.get(item.module)?.title,
+    route: `/java/${encodeURIComponent(item.module)}?lab=${encodeURIComponent(item.id ?? '')}`,
+    source: 'Java Programming course · lab bank',
+    sourceRef: `public/generated/java-course/labs.json#labs[${index}]`,
+  });
+  for (const [index, item] of javaBanks.projects.entries()) add({
+    id: `java:project:${item.id ?? index}`, kind: 'project', difficulty: item.level, title: item.title,
+    body: textOf(item.summary, item.useCase, item.architecture, item.starter, item.steps, item.objectives,
+      item.prereqs, item.requirements, item.features, item.structure, item.testing, item.errors,
+      item.extensions, item.readme),
+    course: 'java-programming',
+    chapter: javaModuleById.get(item.module)?.no, chapterTitle: javaModuleById.get(item.module)?.title,
+    route: `/java/${encodeURIComponent(item.module ?? '')}?stage=project`,
+    source: 'Java Programming course · project bank',
+    sourceRef: `public/generated/java-course/projects.json#projects[${index}]`,
+  });
+  for (const set of javaBanks.assessments) {
+    for (const [index, item] of (set.questions ?? []).entries()) add({
+      id: `java:assessment:${set.id}:${index}`, kind: 'question', type: 'checkpoint',
+      title: item.q, answer: mcqAnswer(item), explanation: item.explain, body: item.options,
+      course: 'java-programming',
+      chapter: javaModuleById.get(set.module)?.no, chapterTitle: javaModuleById.get(set.module)?.title,
+      route: `/java/${encodeURIComponent(set.module ?? '')}?tab=test`,
+      source: 'Java Programming course · module checkpoint',
+      sourceRef: `public/generated/java-course/assessments.json#sets[${set.id}].questions[${index}]`,
+    });
+  }
+  for (const [index, item] of (javaCourse.final?.questions ?? []).entries()) add({
+    id: `java:final:${index}`, kind: 'question', type: 'checkpoint', title: item.q,
+    answer: mcqAnswer(item), explanation: item.explain, body: item.options,
+    course: 'java-programming', route: '/java',
+    source: 'Java Programming course · final assessment',
+    sourceRef: `public/generated/java-course/course.json#final.questions[${index}]`,
+  });
+
+  /**
+   * C Programming: one `course.json` carries the twenty lessons, with its interview/lab/project/
+   * assessment banks beside it. `/c-programming/:moduleId` renders the whole module, and a lab card
+   * deep-links its own exercise, so those citations use `?lab=`.
+   */
+  const cModuleById = new Map((cCourse.modules ?? []).map((module) => [module.id, module]));
+  const cLessonBody = (module) => textOf(
+    module.goal, module.prereqs, module.definition, module.explain, module.analogy, module.why,
+    module.syntax?.map((item) => [item.code, item.note]),
+    module.topics?.map((item) => [item.title, item.body]),
+    module.examples?.map((item) => [item.title, item.code, item.output, item.lines, item.explain]),
+    module.visual ? textOf(module.visual.title, module.visual.rows) : '',
+    module.mistakes?.map((item) => [item.wrong, item.right, item.why]),
+    module.debug ? textOf(module.debug.brief, module.debug.code, module.debug.expected, module.debug.error, module.debug.hints, module.debug.fix) : '',
+    module.best,
+  );
+  for (const [moduleIndex, module] of (cCourse.modules ?? []).entries()) {
+    const route = `/c-programming/${encodeURIComponent(module.id)}`;
+    const base = {
+      course: 'c-programming', chapter: module.no, chapterTitle: module.title,
+      source: 'C Programming course',
+    };
+    add({
+      ...base, id: `c:${module.id}:learn`, kind: 'concept', title: module.title,
+      body: cLessonBody(module), difficulty: module.level, route,
+      sourceRef: `public/generated/c-course/course.json#modules[${moduleIndex}]`,
+    });
+    for (const [index, item] of (module.practice ?? []).entries()) add({
+      ...base, id: `c:${module.id}:practice:${index}`, kind: 'practice', type: 'practice',
+      title: item.title ?? item.prompt, body: textOf(item.prompt, item.hint, item.starter, item.solution),
+      difficulty: item.level ?? module.level, route,
+      sourceRef: `public/generated/c-course/course.json#modules[${moduleIndex}].practice[${index}]`,
+    });
+    for (const [index, item] of (module.mcqs ?? []).entries()) add({
+      ...base, id: `c:${module.id}:mcq:${index}`, kind: 'question', type: 'mcq',
+      title: item.q, answer: mcqAnswer(item), explanation: item.explain, body: item.options,
+      difficulty: module.level, route,
+      sourceRef: `public/generated/c-course/course.json#modules[${moduleIndex}].mcqs[${index}]`,
+    });
+    for (const [index, item] of (module.interview ?? []).entries()) add({
+      ...base, id: `c:${module.id}:interview:${index}`, kind: 'interview', type: 'interview',
+      title: item.q, answer: item.a, explanation: item.followUp, difficulty: module.level, route,
+      sourceRef: `public/generated/c-course/course.json#modules[${moduleIndex}].interview[${index}]`,
+    });
+    if (module.lab?.title) add({
+      ...base, id: `c:${module.id}:lab`, kind: 'project', type: 'lab', title: module.lab.title,
+      body: textOf(module.lab.brief, module.lab.starter, module.lab.solution, module.lab.expected, module.lab.hints),
+      difficulty: module.lab.level ?? module.level, route,
+      sourceRef: `public/generated/c-course/course.json#modules[${moduleIndex}].lab`,
+    });
+    if (module.checkpoint?.title) add({
+      ...base, id: `c:${module.id}:checkpoint`, kind: 'checkpoint', title: module.checkpoint.title,
+      body: module.checkpoint.checks, route,
+      sourceRef: `public/generated/c-course/course.json#modules[${moduleIndex}].checkpoint`,
+    });
+  }
+  for (const [index, item] of cBanks.interview.entries()) add({
+    id: `c:interview:${item.id ?? index}`, kind: 'interview', type: 'interview', difficulty: item.level,
+    title: item.q, answer: item.a, explanation: item.followUp,
+    course: 'c-programming',
+    chapter: cModuleById.get(item.module)?.no, chapterTitle: cModuleById.get(item.module)?.title,
+    route: `/c-programming/${encodeURIComponent(item.module ?? '')}`,
+    source: 'C Programming course · interview bank',
+    sourceRef: `public/generated/c-course/interview.json#questions[${index}]`,
+    tags: [item.topic].filter(Boolean),
+  });
+  for (const [index, item] of cBanks.labs.entries()) add({
+    id: `c:lab:${item.id ?? index}`, kind: 'project', type: 'lab', difficulty: item.level,
+    title: item.title, answer: item.solution,
+    body: textOf(item.brief, item.objective, item.category, item.starter, item.expected, item.hints),
+    course: 'c-programming',
+    chapter: cModuleById.get(item.module)?.no, chapterTitle: cModuleById.get(item.module)?.title,
+    route: `/c-programming/${encodeURIComponent(item.module)}?lab=${encodeURIComponent(item.id ?? '')}`,
+    source: 'C Programming course · lab bank',
+    sourceRef: `public/generated/c-course/labs.json#labs[${index}]`,
+  });
+  for (const [index, item] of cBanks.projects.entries()) add({
+    id: `c:project:${item.id ?? index}`, kind: 'project', difficulty: item.level, title: item.title,
+    body: textOf(item.summary, item.concepts, item.features, item.milestones, item.starter),
+    course: 'c-programming',
+    chapter: cModuleById.get(item.module)?.no, chapterTitle: cModuleById.get(item.module)?.title,
+    route: '/c-programming', source: 'C Programming course · project bank',
+    sourceRef: `public/generated/c-course/projects.json#projects[${index}]`,
+  });
+  for (const set of cBanks.assessments) {
+    for (const [index, item] of (set.questions ?? []).entries()) add({
+      id: `c:assessment:${set.id}:${index}`, kind: 'question', type: 'checkpoint',
+      title: item.q, answer: mcqAnswer(item), explanation: item.explain, body: item.options,
+      course: 'c-programming',
+      chapter: cModuleById.get(set.module)?.no, chapterTitle: cModuleById.get(set.module)?.title,
+      route: `/c-programming/${encodeURIComponent(set.module ?? '')}?tab=test`,
+      source: 'C Programming course · module checkpoint',
+      sourceRef: `public/generated/c-course/assessments.json#sets[${set.id}].questions[${index}]`,
+    });
+  }
+
+  /**
+   * SQL Masterclass: 37 modules, each with topics and six banks. The course page is `/course/sql`,
+   * whose module/bank/level query is the same one the Masterclass panel links with, so a citation
+   * lands on the module (and the bank) the learner is reading.
+   */
+  for (const [moduleIndex, module] of (sqlCourse.modules ?? []).entries()) {
+    const moduleRoute = (bank) => `/course/sql?module=${encodeURIComponent(module.id)}&bank=${bank}&level=simple`;
+    const base = {
+      course: 'sql-masterclass', chapter: module.no, chapterTitle: module.title,
+      source: 'SQL Masterclass course',
+    };
+    for (const [index, topic] of (module.topics ?? []).entries()) add({
+      ...base, id: `sql:${module.id}:topic:${topic.id ?? index}`, kind: 'concept', title: topic.title,
+      body: textOf(topic.simple, topic.pro, topic.points, topic.example?.sql, topic.example?.output),
+      difficulty: module.level,
+      route: `${moduleRoute('learn')}&example=${encodeURIComponent(topic.id ?? '')}`,
+      sourceRef: `public/generated/sql-masterclass/index.json#modules[${moduleIndex}].topics[${index}]`,
+    });
+    for (const [index, item] of (module.banks?.learn ?? []).entries()) add({
+      ...base, id: `sql:${module.id}:learn:${index}`, kind: 'question', type: 'mcq',
+      title: item.q, answer: mcqAnswer(item), explanation: item.why, body: item.options,
+      difficulty: module.level, route: moduleRoute('learn'),
+      sourceRef: `public/generated/sql-masterclass/index.json#modules[${moduleIndex}].banks.learn[${index}]`,
+    });
+    for (const [index, item] of (module.banks?.interview ?? []).entries()) add({
+      ...base, id: `sql:${module.id}:interview:${index}`, kind: 'interview', type: 'interview',
+      title: item.q, answer: item.answer, difficulty: module.level, route: moduleRoute('interview'),
+      sourceRef: `public/generated/sql-masterclass/index.json#modules[${moduleIndex}].banks.interview[${index}]`,
+    });
+    for (const [index, item] of (module.banks?.labs ?? []).entries()) add({
+      ...base, id: `sql:${module.id}:lab:${index}`, kind: 'coding', type: 'coding',
+      title: item.title, answer: item.solution, body: textOf(item.task, item.expected),
+      difficulty: module.level, route: moduleRoute('labs'),
+      sourceRef: `public/generated/sql-masterclass/index.json#modules[${moduleIndex}].banks.labs[${index}]`,
+    });
+    for (const [index, item] of (module.banks?.logic ?? []).entries()) add({
+      ...base, id: `sql:${module.id}:logic:${index}`, kind: 'logic', type: 'logic',
+      title: item.q, answer: item.answer, difficulty: module.level, route: moduleRoute('logic'),
+      sourceRef: `public/generated/sql-masterclass/index.json#modules[${moduleIndex}].banks.logic[${index}]`,
+    });
+    for (const [index, item] of (module.banks?.debug ?? []).entries()) add({
+      ...base, id: `sql:${module.id}:debug:${index}`, kind: 'debug', type: 'debug',
+      title: item.title, answer: item.fix,
+      body: textOf(item.broken, item.error, item.expected), difficulty: module.level,
+      route: moduleRoute('debug'),
+      sourceRef: `public/generated/sql-masterclass/index.json#modules[${moduleIndex}].banks.debug[${index}]`,
+    });
+    for (const [index, item] of (module.banks?.revision ?? []).entries()) add({
+      ...base, id: `sql:${module.id}:revision:${index}`, kind: 'question', type: 'revision',
+      title: item.q, answer: item.answer, difficulty: module.level, route: moduleRoute('revision'),
+      sourceRef: `public/generated/sql-masterclass/index.json#modules[${moduleIndex}].banks.revision[${index}]`,
+    });
   }
 
   const bankFiles = fs.readdirSync(questionsDir).filter((name) => name.endsWith('.json') && name !== 'manifest.json').sort();
