@@ -112,7 +112,7 @@ Monaco, icons, fonts, the Python runtime, the SQL engine, datasets and the PDF a
 </div>
 
 **Runtimes:** Pyodide · sql.js · pdf.js  
-**Offline cache:** Service Worker (PWA, cache `aiml-v7`)
+**Offline cache:** Service Worker (PWA, two content-addressed caches: `aiml-shell-<digest>` and `aiml-content-<digest>`)
 
 ---
 
@@ -332,7 +332,7 @@ The V10 import (3,239 pages, 13,582 items) is a **dry run by default**, determin
 |---|---|
 | Python says "Loading…" forever | First boot is slow. Run once online so the service worker caches the runtime. |
 | SQL shows a wasm / MIME error | Ensure `public/sqljs/sql-wasm-browser.wasm` exists and is served as `application/wasm`. |
-| App won't load from cache | Load fully once online; check the SW in DevTools → Application → Service Workers; clear any old `aiml-v1` cache. |
+| App won't load from cache | Load fully once online; check the SW in DevTools → Application → Service Workers; clear any old `aiml-v*` cache (`aiml-shell-*`, `aiml-content-*`). |
 | Hard reset | Settings → reset, or delete the `aiml:state:v1` localStorage key. |
 | AI feedback says "Built-in rubric" | No `OPENAI_API_KEY` on the API server — this is the honest fallback, not a failure. |
 | Microphone button is disabled | The browser has no Speech Recognition (non-Chromium); type the answer instead. |
