@@ -49,12 +49,15 @@ test('service worker: content packs are network-first, not cache-first', () => {
   assert.match(SW, /\/notebooks/, 'notebook packs must be covered by the content rule');
 });
 
-test('service worker: cache name is versioned so a bump discards stale entries', () => {
-  const m = SW.match(/const CACHE = '([^']+)'/);
-  assert.ok(m, 'sw.js must declare a cache name');
-  assert.match(m[1], /-v\d+$/, `cache name should be versioned (got "${m[1]}")`);
-  assert.notEqual(m[1], 'aiml-v2', 'the cache that served stale curriculum must not be reused');
-  assert.match(SW, /keys\.filter\(\(k\) => k !== CACHE\)/, 'activate must delete other caches');
+test('service worker: both cache names are content-addressed, so a rebuild discards stale entries', () => {
+  const shell = SW.match(/const SHELL_CACHE = '([^']+)'/);
+  const content = SW.match(/const CONTENT_CACHE = '([^']+)'/);
+  assert.ok(shell && content, 'sw.js must declare the shell and content caches');
+  // A digest, not a number somebody has to remember: content-version.test.mjs recomputes both.
+  assert.match(shell[1], /^aiml-shell-[0-9a-f]{8}$/, `shell cache should be a digest (got "${shell[1]}")`);
+  assert.match(content[1], /^aiml-content-[0-9a-f]{12}$/, `content cache should be a digest (got "${content[1]}")`);
+  assert.match(SW, /const CACHES = \[SHELL_CACHE, CONTENT_CACHE\]/, 'only the pair survives activation');
+  assert.match(SW, /keys\.filter\(\(k\) => !CACHES\.includes\(k\)\)/, 'activate must delete other caches');
 });
 
 test('curriculum loader: content fetch revalidates instead of trusting the local cache', () => {

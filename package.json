@@ -49,6 +49,8 @@
     "sitemap:write": "node scripts/sitemap.cjs --write",
     "og": "node scripts/og.cjs",
     "brand:write": "node scripts/brand-icons.cjs",
+    "sw:version": "node scripts/content-version.cjs --write",
+    "sw:version:check": "node scripts/content-version.cjs",
     "og:write": "node scripts/og.cjs --write",
     "curriculum:guides": "node scripts/guides.cjs",
     "curriculum:guides:write": "node scripts/guides.cjs --write",

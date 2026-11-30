@@ -223,9 +223,6 @@ test('brand: the PWA manifest installs the new icon on every platform', () => {
     ...[...read('public/manifest.webmanifest').matchAll(/\?v=(\d+)/g)].map((m) => m[1]),
   ]);
   assert.equal(versions.size, 1, `branded URLs disagree on the cache version: ${[...versions].join(', ')}`);
-  const sw = /const CACHE = 'aiml-v(\d+)'/.exec(read('public/sw.js'));
-  assert.ok(sw, 'the service worker cache is versioned');
-  assert.equal(sw[1], [...versions][0], 'the SW cache and the icon URLs must bump together');
 });
 
 test('brand: every surface draws the same component, and the old bitmaps are gone', () => {
@@ -276,10 +273,11 @@ test('brand: every surface draws the same component, and the old bitmaps are gon
   assert.deepEqual(stale, [], `old logo references:\\n${stale.join('\\n')}`);
 });
 
-test('brand: the service worker purges the cached old logo', () => {
+test('brand: the service worker caches the mark without borrowing the icon version', () => {
   const sw = read('public/sw.js');
-  const version = /const CACHE = 'aiml-v(\d+)'/.exec(sw);
-  assert.ok(version, 'the cache name must stay versioned');
-  assert.ok(Number(version[1]) >= 9, 'a new icon path needs a cache bump or installs keep the old mark');
   assert.match(sw, /\(png\|svg\|ico\)\$\/i\.test\(url\.pathname\)/, 'brand bitmaps must be cached by the asset rule');
+  // The shell cache is a digest of these very files (scripts/content-version.cjs), so the art is
+  // purged by changing it — never by editing a counter here that could drift from the tab icon.
+  assert.match(sw, /const SHELL_CACHE = 'aiml-shell-[0-9a-f]{8}'/, 'the shell cache must be content-addressed');
+  assert.ok(!/aiml-v\d/.test(sw), 'the hand-typed icon version must be gone from the worker');
 });

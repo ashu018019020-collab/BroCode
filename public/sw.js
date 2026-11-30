@@ -1,20 +1,39 @@
 /* BroCode — service worker (runtime caching).
  * Strategy: precache nothing at install (content is static files under scope);
- * cache-first for immutable app assets, network-first for the JSON content packs
- * (curriculum / question banks / tracks) so a content update is never shadowed
- * by a stale cache. All app assets are local — nothing leaves the device. */
-const CACHE = 'aiml-v16'; // v16: corrected pandas outputs, so a warmed cache must refetch the generated course JSON
+ * cache-first for immutable app assets and content files, network-first for the JSON
+ * content packs (curriculum / question banks / tracks) so a content update is never
+ * shadowed by a stale cache. All app assets are local — nothing leaves the device.
+ *
+ * Both cache names are CONTENT-ADDRESSED: they are digests of the files they hold, stamped
+ * here by `npm run sw:version` (scripts/content-version.cjs), so regenerating content or art
+ * renames its cache and purges the stale one on activate. They are independent on purpose —
+ * a pandas output fix must not force every icon to refetch, and a new icon must not refetch
+ * 44 MB of generated JSON. Nothing about the tab icon's cache-buster counter reaches this file.
+ */
+const SHELL_CACHE = 'aiml-shell-9024de78'; // digest of public/brand + favicon.ico
+const CONTENT_CACHE = 'aiml-content-cc9a6e1958b0'; // digest of public/generated
+const CACHES = [SHELL_CACHE, CONTENT_CACHE];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE));
+  e.waitUntil(caches.open(SHELL_CACHE).then(() => caches.open(CONTENT_CACHE)));
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => !CACHES.includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
   );
 });
+
+/** Store an OK response for later offline use; never cache errors or HTML under an asset path. */
+const remember = (cacheName, req, res) => {
+  const type = res.headers.get('content-type') ?? '';
+  if (res.ok && !type.includes('text/html')) {
+    const copy = res.clone();
+    caches.open(cacheName).then((c) => c.put(req, copy));
+  }
+  return res;
+};
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
@@ -28,7 +47,7 @@ self.addEventListener('fetch', (e) => {
       fetch(req)
         .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
+          caches.open(SHELL_CACHE).then((c) => c.put(req, copy));
           return res;
         })
         .catch(() => caches.match(req).then((r) => r ?? caches.match(new Request('./index.html')))),
@@ -36,25 +55,25 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // JSON content packs: network-first, cache fallback when the network is unavailable. Bumping CACHE
-  // above purges the older cache on activate, so a content fix always lands.
-  const isContent = /\.json$/i.test(url.pathname)
-    && (url.pathname.includes('/generated/') || url.pathname.includes('/notebooks'));
+  // Generated content — curriculum, question banks, AI knowledge, notebooks, exported datasets.
+  // Every one of them is produced by a script, so they live in the content cache and are
+  // invalidated together by its digest.
+  const isContent = url.pathname.includes('/generated/') || url.pathname.includes('/notebooks');
   if (isContent) {
-    e.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy));
-          }
-          return res;
-        })
-        // The offline miss must stay a NON-OK response (504) with a named error body: a loader
-        // that checks response.ok routes this to its error state, and none may mistake a
-        // placeholder for real data on a device that has never cached the pack.
-        .catch(() => caches.match(req).then((r) => r ?? new Response(JSON.stringify({ error: 'offline-never-cached' }), { status: 504, headers: { 'content-type': 'application/json' } }))),
-    );
+    // JSON packs: network-first, so a content fix is visible without waiting for a cache purge.
+    if (/\.json$/i.test(url.pathname) || /\.json\.gz$/i.test(url.pathname)) {
+      e.respondWith(
+        fetch(req)
+          .then((res) => remember(CONTENT_CACHE, req, res))
+          // The offline miss must stay a NON-OK response (504) with a named error body: a loader
+          // that checks response.ok routes this to its error state, and none may mistake a
+          // placeholder for real data on a device that has never cached the pack.
+          .catch(() => caches.match(req).then((r) => r ?? new Response(JSON.stringify({ error: 'offline-never-cached' }), { status: 504, headers: { 'content-type': 'application/json' } }))),
+      );
+      return;
+    }
+    // Other generated files (CSV, Markdown, text): cache-first.
+    e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => remember(CONTENT_CACHE, req, res))));
     return;
   }
 
@@ -64,16 +83,10 @@ self.addEventListener('fetch', (e) => {
       (hit) =>
         hit ||
         fetch(req).then((res) => {
-          // Never cache HTML under asset paths — a dev-server fallback would poison the cache
-          const ct = res.headers.get('content-type') ?? '';
           // Images are the brand tile + install icons; nothing else in `public/` is a bitmap. Without
           // this, a cached load falls back to cached HTML but the sidebar logo stays broken.
-          const cacheable = res.ok && !ct.includes('text/html') && (url.pathname.startsWith('/assets') || url.pathname.includes('/pyodide') || url.pathname.includes('/generated') || url.pathname.includes('/datasets') || url.pathname.includes('/pdf') || url.pathname.includes('/sqljs') || /\.(png|svg|ico)$/i.test(url.pathname));
-          if (cacheable) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy));
-          }
-          return res;
+          const cacheable = url.pathname.startsWith('/assets') || url.pathname.includes('/pyodide') || url.pathname.includes('/datasets') || url.pathname.includes('/pdf') || url.pathname.includes('/sqljs') || /\.(png|svg|ico)$/i.test(url.pathname);
+          return cacheable ? remember(SHELL_CACHE, req, res) : res;
         }),
     ),
   );
