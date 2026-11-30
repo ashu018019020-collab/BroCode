@@ -9,6 +9,10 @@ import { bankAttempt, codeSlot } from '../../core/platform/keys';
 import { attemptPct, isAnswer, pctText, rubricFor, tally } from '../../core/assessment/accuracy';
 import { JupyterNotebook } from '../code/JupyterNotebook';
 import { AssistantCard } from '../shared/AssistantCard';
+import { TeachingLinks } from './TeachingLinks';
+import { useCourseIndex } from '../../core/data/courses';
+import { courseOfSection } from '../../core/learning/courses';
+import type { TeachingCourse, TeachingSection } from '../../core/learning/teaches';
 
 const XP_PER_CORRECT = 2;
 
@@ -41,6 +45,12 @@ export function StageQnA({ section, stage }: { section: Section; stage: string }
   const [focusId, setFocusId] = useState<string | null>(null);
 
   const sectionId = section.id;
+  /** The course step that owns this lesson's section — the published index's own sections map. */
+  const courseIndex = useCourseIndex();
+  const teachingCourse = useMemo<TeachingCourse | undefined>(() => {
+    const found = courseOfSection(courseIndex?.courses ?? [], sectionId);
+    return found ? { slug: found.card.slug, title: found.card.name, step: found.step } : undefined;
+  }, [courseIndex, sectionId]);
   // The questions this stage renders itself (its own extracted Q&A) — shown by the stage above,
   // so the panel below must not ask them a second time.
   const owns = useMemo(() => stageOwnTexts(stage, section), [stage, section]);
@@ -164,6 +174,8 @@ export function StageQnA({ section, stage }: { section: Section; stage: string }
             index={i}
             total={visible.length}
             onNav={(dir) => { const next = visible[i + dir]; if (next) setFocusId(next.id); }}
+            section={{ no: section.no, title: section.title }}
+            course={teachingCourse}
           />
         ))}
       </div>
@@ -191,10 +203,14 @@ export function StageQnA({ section, stage }: { section: Section; stage: string }
  * list.
  */
 function BankItem({
-  q, sectionId, attempt, onGrade, checked, onCheck, focused, index, total, onNav,
+  q, sectionId, attempt, onGrade, checked, onCheck, focused, index, total, onNav, section, course,
 }: {
   q: QuestionRecord;
   sectionId: string;
+  /** The lesson's own section, so the teaching link can name it rather than only its id. */
+  section?: TeachingSection;
+  /** The course step that owns that section (the pack's `course`/`chapter` tags). */
+  course?: TeachingCourse;
   attempt?: Attempt;
   onGrade: (q: QuestionRecord, correct: boolean, written: string) => void;
   checked: boolean;
@@ -332,6 +348,12 @@ function BankItem({
             <button className="btn small" onClick={() => onGrade(q, false, answer)}>✗ That was incorrect</button>
           </div>
         </div>
+      )}
+
+      {/* Same row as the Question Bank: a wrong grade points at the concept, the source page and
+          (for playbook items) the chapter, instead of leaving the solution as the only next step. */}
+      {(open || attempt?.done === false) && (
+        <TeachingLinks question={q} section={section} course={course} wrong={attempt?.done === false} />
       )}
 
       {ai && (

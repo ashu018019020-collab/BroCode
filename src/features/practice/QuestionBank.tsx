@@ -17,6 +17,10 @@ import { countDuration, countValue } from '../../core/platform/anim';
 import { bankRedo } from '../../core/ai/coach';
 import { bankPractised } from '../../core/learning/coverage';
 import { JupyterNotebook } from '../../components/code/JupyterNotebook';
+import { TeachingLinks } from '../../components/learning/TeachingLinks';
+import { useCourseIndex } from '../../core/data/courses';
+import { courseOfSection } from '../../core/learning/courses';
+import type { TeachingCourse, TeachingSection } from '../../core/learning/teaches';
 import { AssistantCard } from '../../components/shared/AssistantCard';
 import { useCAssessments, useCIndex } from '../../core/data/ccourse';
 import { useCourseBanks } from '../../core/data/course-banks';
@@ -313,6 +317,17 @@ export default function QuestionBank() {
   const activeCourseCard = moreCourses.find((c) => c.id === courseBank) ?? null;
 
   const entry = manifest?.sections.find((s) => s.sectionId === selected) ?? null;
+  /**
+   * The course step that owns the selected section — `courseOfSection` reads the published index's
+   * own `sections` map (sectionId → step), which is the same map the generator tagged the items
+   * from. The index is small; the per-course item file is not, and a wrong answer must not download
+   * 1.5 MB just to name its chapter.
+   */
+  const courseIndex = useCourseIndex();
+  const teachingCourse = useMemo<TeachingCourse | undefined>(() => {
+    const found = selected ? courseOfSection(courseIndex?.courses ?? [], selected) : null;
+    return found ? { slug: found.card.slug, title: found.card.name, step: found.step } : undefined;
+  }, [courseIndex, selected]);
   const rows = useMemo(() => {
     if (!bank) return [];
     let filtered = filterQuestions(bank.questions, filter);
@@ -725,6 +740,8 @@ export default function QuestionBank() {
                           index={posOf.get(q.id) ?? 0}
                           total={onScreen.length}
                           onNav={(dir) => move(q.id, dir)}
+                          section={{ no: entry.no, title: entry.title }}
+                          course={teachingCourse}
                         />
                       ))}
                     </div>
@@ -770,11 +787,15 @@ export default function QuestionBank() {
 }
 
 function QuestionCard({
-  q, open, graded, onToggle, onGrade, checked, onCheck, focused, index, total, onNav,
+  q, open, graded, onToggle, onGrade, checked, onCheck, focused, index, total, onNav, section, course,
 }: {
   q: QuestionRecord;
   open: boolean;
   graded?: Attempt;
+  /** The section being browsed, so a teaching link can name it instead of only its id. */
+  section?: TeachingSection;
+  /** The course step that owns that section (the pack's `course`/`chapter` tags). */
+  course?: TeachingCourse;
   onToggle: () => void;
   onGrade: (q: QuestionRecord, correct: boolean, written: string) => void;
   checked: boolean;
@@ -922,6 +943,13 @@ function QuestionCard({
             {q.verifiedAt ? ` · verified ${q.verifiedAt.slice(0, 10)}` : ''} · id: <span className="mono">{q.id}</span>
           </p>
         </div>
+      )}
+
+      {/* A wrong answer used to end at the solution. The item already carries the section that
+          teaches it, the page it came from and (for playbook imports) its chapter, so those are the
+          next thing to read — shown on a wrong self-grade even before the solution is opened. */}
+      {(open || graded?.done === false) && (
+        <TeachingLinks question={q} section={section} course={course} wrong={graded?.done === false} />
       )}
 
       {/* Provenance, finally readable: 10,890 items carry the PDF page they came from, and until now
