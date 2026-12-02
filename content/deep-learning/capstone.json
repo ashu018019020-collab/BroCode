@@ -1,0 +1,108 @@
+{
+  "title": "Capstone: ship a deep-learning product with evidence",
+  "brief": "Pick one of three tracks — computer vision, NLP/transformers, or prediction and tabular data — and build a complete, reproducible deep-learning application. The deliverable is not a notebook that reaches a number: it is a documented dataset, a leakage-safe split, a trained and evaluated model, an error analysis, a served prediction endpoint, a monitoring plan and a model card that states the limits of the result. Small data and small models are acceptable; unsupported claims are not.",
+  "dataset": "Choose a dataset you are permitted to use and record its source URL, licence or terms, retrieval date, row or image count and the exact prediction moment. For vision, a public image classification or segmentation set works. For NLP, a labelled text classification or summarisation set works. For tabular prediction, a time-stamped business dataset works. Provide a small-data subset (a few thousand examples) and a CPU-friendly configuration so the project is achievable without a large GPU.",
+  "starter": {
+    "code": "import numpy as np\n\nscores = np.array([0.93, 0.88, 0.71, 0.64, 0.55, 0.42, 0.31, 0.19])\nlabels = np.array([1, 1, 1, 1, 0, 0, 0, 0])\nfor threshold in (0.3, 0.5, 0.7):\n    flagged = scores >= threshold\n    tp = int((flagged & (labels == 1)).sum())\n    fp = int((flagged & (labels == 0)).sum())\n    fn = int(((~flagged) & (labels == 1)).sum())\n    precision = tp / (tp + fp) if tp + fp else 0.0\n    recall = tp / (tp + fn) if tp + fn else 0.0\n    print(f\"threshold {threshold:.2f} | flagged {int(flagged.sum())} | precision {precision:.2f} | recall {recall:.2f}\")",
+    "output": "threshold 0.30 | flagged 7 | precision 0.57 | recall 1.00\nthreshold 0.50 | flagged 5 | precision 0.80 | recall 1.00\nthreshold 0.70 | flagged 3 | precision 1.00 | recall 0.75"
+  },
+  "tiers": [
+    {
+      "name": "Computer Vision",
+      "goal": "Classify or segment images with a convolutional or pretrained vision model and show where it fails.",
+      "requirements": [
+        "Document the image source, licence, class balance and the exact preprocessing used at training and serving time.",
+        "Build a leakage-safe split by image group, patient, scene or time — not by random image.",
+        "Train a CNN baseline and compare it with a fine-tuned pretrained backbone on the same frozen split.",
+        "Report per-class precision, recall and a confusion matrix, then inspect at least ten real errors.",
+        "Serve the model behind an endpoint that accepts an image and returns a calibrated class or mask."
+      ],
+      "deliverables": [
+        "A reproducible training script, a saved artifact with its preprocessing spec, and a results table.",
+        "An error gallery with captions explaining the failure mode of each example.",
+        "A FastAPI endpoint with a sample request and a Dockerfile."
+      ],
+      "stretch": [
+        "Add test-time augmentation or a segmentation head and measure the change honestly."
+      ]
+    },
+    {
+      "name": "NLP and Transformers",
+      "goal": "Fine-tune a pretrained transformer for a real text task and evaluate it beyond a single accuracy number.",
+      "requirements": [
+        "Document the text source, consent or licence, label definition, language and known gaps in the data.",
+        "Establish a majority-class and a classical baseline before fine-tuning a transformer.",
+        "Fine-tune with a fixed seed, a validation-only model selection and a frozen test set.",
+        "Report macro F1, per-class metrics and calibration, and inspect the model's errors on real examples.",
+        "Expose the model through an endpoint with input length limits and no raw PII in logs."
+      ],
+      "deliverables": [
+        "A dataset card and a tokenizer/preprocessing specification.",
+        "A fine-tuning notebook or script with the training configuration and validation curve.",
+        "A model card and a served demo with a documented failure case."
+      ],
+      "stretch": [
+        "Compare full fine-tuning with a parameter-efficient method such as LoRA at equal budget."
+      ]
+    },
+    {
+      "name": "Prediction and Tabular",
+      "goal": "Build an MLP or sequence model for a time-stamped prediction problem and defend the operating threshold.",
+      "requirements": [
+        "State the decision, the unit of analysis, the prediction moment and the label window before modelling.",
+        "Split by time or entity, document every feature's availability at prediction time and check for leakage.",
+        "Compare a simple baseline with a neural network and report the metric that matches the cost of errors.",
+        "Choose a threshold from capacity and costs, with confidence intervals and subgroup evidence.",
+        "Package the pipeline with a versioned artifact, a prediction endpoint and a drift check."
+      ],
+      "deliverables": [
+        "A data card, a split diagram and a baseline-versus-model metric table.",
+        "An error analysis with concrete false positives and false negatives.",
+        "A model card, a monitoring plan and a rollback procedure."
+      ],
+      "stretch": [
+        "Add a sequence model for the same task and compare it with the tabular baseline at equal compute."
+      ]
+    }
+  ],
+  "milestones": [
+    {
+      "title": "1 · Frame the decision and the label",
+      "detail": "Write the user, the action, the unit of analysis, the prediction moment and the label window. State what a false positive and a false negative cost before choosing a metric."
+    },
+    {
+      "title": "2 · Document the data and the split",
+      "detail": "Record the source, licence, retrieval date, counts and preprocessing. Split by group or time, verify that no future or test information leaks into training, and freeze the split."
+    },
+    {
+      "title": "3 · Build the baseline and the first model",
+      "detail": "Reproduce a trivial baseline, then train a small neural model with a fixed seed. Log the configuration, the data version and the metrics so the run can be repeated."
+    },
+    {
+      "title": "4 · Evaluate and inspect errors",
+      "detail": "Report the metric that matches the decision, plus per-class or per-subgroup results. Inspect real mistakes and write down the failure modes instead of hiding them in an aggregate."
+    },
+    {
+      "title": "5 · Serve and test the model",
+      "detail": "Package the artifact with its preprocessing contract, expose a validated endpoint, and test valid, invalid and edge-case inputs. Measure p50 and p95 latency and record the model version in every response."
+    },
+    {
+      "title": "6 · Document, monitor and present",
+      "detail": "Write the model card, the monitoring plan and the rollback step. Prepare a five-minute demo and a two-minute explanation of one trade-off you made and what you would do with more data."
+    }
+  ],
+  "rubric": [
+    { "criterion": "Problem framing and success metric", "weight": 10, "evidence": "A written decision frame with the user, action, prediction moment, label window and the metric tied to the cost of errors." },
+    { "criterion": "Data documentation and leakage-safe split", "weight": 15, "evidence": "A data card with source, licence, counts and preprocessing, plus a split diagram and a leakage check." },
+    { "criterion": "Model training and reproducibility", "weight": 15, "evidence": "A pinned environment, fixed seed, logged configuration and a one-command reproduction of the reported result." },
+    { "criterion": "Evaluation and error analysis", "weight": 15, "evidence": "Held-out metrics, per-class or per-subgroup evidence, and at least five inspected errors with an explanation." },
+    { "criterion": "Serving and API correctness", "weight": 15, "evidence": "A validated endpoint, a versioned artifact, tested valid/invalid inputs and measured latency." },
+    { "criterion": "Monitoring and operations", "weight": 10, "evidence": "A drift/performance monitoring plan, prediction logging, a retraining trigger and a rollback step." },
+    { "criterion": "Model card and documentation", "weight": 10, "evidence": "Intended and out-of-scope use, training data, metrics, limitations, owner and maintenance plan." },
+    { "criterion": "Responsible AI and security", "weight": 10, "evidence": "Subgroup risks, privacy handling, no secrets or PII in the repository, and a human-review path for consequential outputs." }
+  ],
+  "assessment": {
+    "pass": "70/100 with every rubric row scoring at least half its weight.",
+    "excellent": "90/100 or more, with a reproducible result, a clear error analysis and a deployed endpoint that another person can run."
+  }
+}

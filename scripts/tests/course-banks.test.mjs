@@ -38,6 +38,7 @@ const COUNTS = [
   { id: 'numpy-mastery', modules: 20, questions: 4058 },
   { id: 'pandas-mastery', modules: 20, questions: 2200 },
   { id: 'ml-mastery', modules: 27, questions: 13500 },
+  { id: 'deep-learning', modules: 26, questions: 818 },
 ];
 
 /** The invented cards beside the subject boxes: identity and destination, never the counts. */

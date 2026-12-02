@@ -45,6 +45,7 @@ const SOURCES = [
   { file: 'numpy-course/index.json', count: publishedBank },
   { file: 'pandas-course/index.json', count: publishedBank },
   { file: 'ml-course/index.json', count: publishedBank },
+  { file: 'deep-learning-course/index.json', count: publishedBank },
 ];
 
 function readArtifact(file, cache) {

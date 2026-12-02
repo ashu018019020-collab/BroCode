@@ -518,6 +518,12 @@ function TopicCard({ entry, level }: { entry: NEntry; level: 'simple' | 'pro' })
         </ol>
       ) : null}
       {entry.code && <pre className="codeblock" style={{ margin: 0 }}>{entry.code}</pre>}
+      {entry.torch && (
+        <div style={{ marginTop: 8 }}>
+          <b className="small">Framework code — run in Colab or a local environment</b>
+          <pre className="codeblock" style={{ margin: '4px 0 0' }}>{entry.torch}</pre>
+        </div>
+      )}
       {entry.realWorld && (
         <p className="small" style={{ margin: '8px 0 0' }}>
           <b>Where it is used · </b><span className="muted">{entry.realWorld}</span>
@@ -615,7 +621,7 @@ export interface NBankBreakdown {
 
 /** Everything that differs between the courses sharing this workspace. */
 export interface NCourseWorkspace {
-  id: 'numpy' | 'ml';
+  id: 'numpy' | 'ml' | 'deep-learning';
   pageTitle: string;
   route: string;
   sectionKey: (moduleId: string, section: NSectionKey) => string;

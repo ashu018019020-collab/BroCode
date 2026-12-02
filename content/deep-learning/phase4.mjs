@@ -1,0 +1,258 @@
+import { t, q, c, d, m } from './_shared.mjs';
+
+/** Phase 4 — images, convolutions and the vision tasks that follow. */
+export default [
+  {
+    id: 'dl13',
+    no: 13,
+    phase: 'Phase 4 · Computer vision',
+    phaseNo: 4,
+    title: 'Computer Vision Fundamentals',
+    level: 'intermediate',
+    hours: 12,
+    goal: 'Read an image as a tensor, preprocess and augment it correctly, and split an image dataset without leakage.',
+    brief: 'Pixels, channels, tensors, normalization, resizing, augmentation, dataset splits and image classification.',
+    topics: [
+      t('Pixels, channels and image tensors', 'A grayscale image is a 2-D array of intensities; a colour image adds three channels, usually RGB. PyTorch expects (channels, height, width) per image and (batch, channels, height, width) per batch. Matplotlib and PIL often use (height, width, channels), so a transpose is part of the pipeline.', {
+        simple: 'Image pixels ka grid hai. Colour image me 3 channels hote hain. PyTorch ko (C, H, W) chahiye, isliye load karte waqt transpose karna padta hai.',
+        pro: 'Channel order is a convention, not a fact about the file. A model trained on RGB must receive RGB in the same order at inference; BGR input silently degrades accuracy without raising an error.',
+        code: 'import numpy as np\n\nimg = np.zeros((32, 32, 3), dtype=np.uint8)\nprint(img.shape)\nprint(img.transpose(2, 0, 1).shape)',
+        output: '(32, 32, 3)\n(3, 32, 32)',
+        mistakes: ['Feeding HWC images to a model that expects CHW', 'Swapping R and B channels between training and serving'],
+        revision: ['Batch: (N, C, H, W)', 'Single image: (C, H, W)', 'Check channel order at every boundary'],
+      }),
+      t('Normalization and resizing', 'Pixel values are usually scaled from 0–255 to 0–1, then normalized with the dataset mean and standard deviation per channel. Resizing changes the aspect ratio unless you crop or pad; the model must see the same preprocessing in training and serving.', {
+        code: 'import numpy as np\n\nx = np.array([0, 128, 255], dtype=np.float32)\nprint([round(float(v), 3) for v in x / 255])',
+        output: '[0.0, 0.502, 1.0]',
+        pro: 'ImageNet normalization uses mean [0.485, 0.456, 0.406] and std [0.229, 0.224, 0.225]. A pretrained backbone expects exactly the preprocessing it was trained with; changing it is a common cause of a mysterious accuracy drop.',
+        realWorld: 'A phone photo may be 4032×3024; the model may need 224×224. The resize/crop policy is part of the model contract.',
+        mistakes: ['Normalizing with the test set statistics', 'Resizing without preserving aspect ratio for faces'],
+        revision: ['Scale to 0–1, then normalize', 'Use the pretrained model\'s documented statistics'],
+      }),
+      t('Augmentation', 'Augmentation creates plausible variations so the model does not memorise one view: horizontal flips, small rotations, crops, colour jitter. It must preserve the label. A horizontal flip is fine for a cat, wrong for a left-turn sign; a vertical flip is usually wrong for natural scenes.', {
+        code: 'import numpy as np\n\nimg = np.arange(6).reshape(2, 3)\nprint(np.fliplr(img).tolist())',
+        output: '[[2, 1, 0], [5, 4, 3]]',
+        pro: 'Augment the training set only. Validation and test must use the deterministic resize and normalization, or the evaluation measures a different distribution.',
+        realWorld: 'Medical images need domain-specific augmentation: rotations and flips may be valid for a slide, but not for a chest X-ray where left and right have meaning.',
+        revision: ['Augment train only', 'The label must survive the transform'],
+      }),
+      t('Splitting an image dataset', 'Split by patient, scene or capture session when images from the same source could appear in both train and test. A random split of near-duplicate frames leaks the answer and inflates the score. Keep a held-out test set and a validation set that mirrors the deployment distribution.', {
+        code: 'n = 100\ntrain = int(0.7 * n)\nval = int(0.15 * n)\nprint(train, val, n - train - val)',
+        output: '70 15 15',
+        realWorld: 'A defect detector split by production line will fail if the test line has a different camera; split by line if you want to measure that generalisation.',
+        mistakes: ['Randomly splitting frames from the same video', 'Balancing the test set by oversampling'],
+        revision: ['Split by group, not by row, when duplicates exist', 'Test mirrors deployment'],
+      }),
+    ],
+    interview: [
+      q('Why does an image classifier need a fixed input size?', 'A fully connected head has a fixed number of input features; convolutional backbones can accept variable sizes but the head cannot. Resize/crop or use adaptive pooling to a fixed feature size.'),
+      q('What is the risk of augmenting the validation set?', 'It changes the evaluation distribution and makes the score noisy and incomparable across runs. Validation should measure the deterministic preprocessing used in production.'),
+    ],
+    coding: [
+      c('Center crop', 'Crop the central 2×2 region from a 4×4 array and print it.', 'import numpy as np\n\nimg = np.arange(16).reshape(4, 4)\n# TODO: center crop 2x2 and print\n', 'import numpy as np\n\nimg = np.arange(16).reshape(4, 4)\ntop = (4 - 2) // 2\ncrop = img[top:top + 2, top:top + 2]\nprint(crop.tolist())', '[[5, 6], [9, 10]]', 'The crop starts at (H-out)//2 and (W-out)//2.'),
+      c('Per-channel mean', 'For an image with shape (2, 2, 3), print the mean of each channel rounded to 2 decimals.', 'import numpy as np\n\nimg = np.array([[[1, 2, 3], [4, 5, 6]], [[7, 8, 9], [10, 11, 12]]])\n# TODO: per-channel mean\n', 'import numpy as np\n\nimg = np.array([[[1, 2, 3], [4, 5, 6]], [[7, 8, 9], [10, 11, 12]]])\nprint(np.round(img.mean(axis=(0, 1)), 2).tolist())', '[5.5, 6.5, 7.5]', 'Reduce over height and width, leaving the channel axis.'),
+    ],
+    logic: [
+      q('A 224×224 RGB image is passed as (3, 224, 224) to a model expecting (224, 224, 3). What happens?', 'The model runs on the wrong axes, treating width as channels. It may not crash, but the learned filters see scrambled data and the accuracy collapses.'),
+      q('Why is a random train/test split dangerous for video frames?', 'Adjacent frames are almost identical, so the test set contains near-copies of training images. The model appears to generalise when it has memorised the scene. Split by video or subject.'),
+    ],
+    debug: [
+      d('uint8 overflow', 'import numpy as np\n\npixel = np.uint8(200)\nprint(pixel + 100)', 'The result wraps around instead of becoming 300', 'import numpy as np\n\npixel = np.uint8(200)\nprint(int(pixel) + 100)'),
+      d('Normalising the wrong axis', 'import numpy as np\n\nimg = np.ones((2, 4, 4))\nmean = img.mean(axis=2)\nprint(mean.shape)', 'The mean is per row, not per channel; the normalization shape is wrong', 'import numpy as np\n\nimg = np.ones((3, 4, 4))\nmean = img.mean(axis=(1, 2))\nprint(mean.shape)'),
+    ],
+    practice: [
+      { title: 'Scale pixels', task: 'Print [0, 255] divided by 255 as a list.', solution: 'import numpy as np\nprint((np.array([0, 255], dtype=np.float32) / 255).tolist())', expected: '[0.0, 1.0]' },
+      { title: 'Flip an image', task: 'Horizontally flip [[1, 2], [3, 4]] and print it.', solution: 'import numpy as np\nprint(np.fliplr(np.array([[1, 2], [3, 4]])).tolist())', expected: '[[2, 1], [4, 3]]' },
+    ],
+    mini: {
+      title: 'Image preprocessing pipeline',
+      brief: 'Load a folder of images, resize, normalize and split by filename group without leakage.',
+      steps: ['List the files and group them by subject.', 'Resize to 224×224 and convert to CHW tensors.', 'Normalize with fixed mean and std.', 'Print the split sizes and assert no group appears twice.'],
+    },
+    lab: {
+      title: 'Vision data milestone',
+      brief: 'Build a deterministic training and validation transform pair.',
+      milestones: ['Write a train transform with a flip and crop.', 'Write a validation transform with resize and center crop.', 'Assert both produce (3, 224, 224).', 'Visualize one batch as a grid.'],
+    },
+    defense: [
+      q('How would you detect image leakage in a dataset?', 'Hash perceptual duplicates, check near-identical frames, and split by group. Compare a random split with a group split; a large gap is evidence that near-duplicates were leaking.'),
+      q('Why normalize with ImageNet statistics for a pretrained model?', 'The backbone learned filters on inputs with that distribution. Mismatched normalization shifts activations and degrades features, even though the architecture and weights are unchanged.'),
+    ],
+    checkpoint: [
+      m('What is the shape of a batch of 8 RGB 224×224 images in PyTorch?', ['(8, 3, 224, 224)', '(8, 224, 224, 3)', '(3, 8, 224, 224)'], '(8, 3, 224, 224)', 'Batch first, then channels, height and width.'),
+      m('Which split should receive augmentation?', ['Training set only', 'Validation and test', 'Every split equally'], 'Training set only', 'Evaluation must use the deterministic production transform.'),
+      m('Why can a random video-frame split leak?', ['Adjacent frames are near-duplicates', 'Videos are always grayscale', 'Frames have no labels'], 'Adjacent frames are near-duplicates', 'The model can memorise a scene that appears in both splits.'),
+      m('What does dividing pixels by 255 do?', ['Scales values to 0–1', 'Converts RGB to grayscale', 'Rotates the image'], 'Scales values to 0–1', 'It is the usual first normalization step.'),
+    ],
+  },
+  {
+    id: 'dl14',
+    no: 14,
+    phase: 'Phase 4 · Computer vision',
+    phaseNo: 4,
+    title: 'Convolutional Neural Networks',
+    level: 'intermediate',
+    hours: 22,
+    goal: 'Implement convolution and pooling, compute output shapes and parameters, and explain ResNet-style architecture choices.',
+    brief: 'Convolution, filters, stride, padding, pooling, receptive fields, LeNet to ResNet, skip connections and CNN training.',
+    topics: [
+      t('Convolution and feature maps', 'A convolution slides a small learnable kernel over the input, multiplying and summing at every position. The result is a feature map: one channel per filter. Early filters detect edges and colours; deeper filters compose them into parts and objects.', {
+        simple: 'Convolution ek chhota filter image par slide karta hai aur har jagah multiply-add karta hai. Isse edges, textures aur shapes ki feature map banti hai.',
+        pro: 'A 2-D convolution with C_in input channels, C_out filters and a K×K kernel has C_out × (C_in × K × K + 1) parameters. Weight sharing is why it generalises across positions with far fewer parameters than a dense layer.',
+        code: 'import numpy as np\n\nx = np.array([[1.0, 2.0, 0.0], [0.0, 1.0, 3.0], [1.0, 0.0, 2.0]])\nk = np.array([[1.0, 0.0], [0.0, -1.0]])\nout = np.zeros((2, 2))\nfor i in range(2):\n    for j in range(2):\n        out[i, j] = (x[i:i+2, j:j+2] * k).sum()\nprint(out.tolist())',
+        output: '[[0.0, -1.0], [0.0, -1.0]]',
+        visual: 'input 3×3   kernel 2×2   output 2×2\n[1 2 0]     [1  0]      [ 0 -1]\n[0 1 3]  *  [0 -1]  =   [ 0 -1]\n[1 0 2]',
+        mistakes: ['Forgetting the channel dimension in a convolution', 'Confusing a convolution with a dense layer over flattened pixels'],
+        revision: ['One filter → one feature map', 'Weights are shared across positions', 'Parameters: C_out(C_inK² + 1)'],
+      }),
+      t('Stride, padding and output size', 'Stride is the step between kernel positions. Padding adds zeros (or a border) so edge pixels contribute and the spatial size can be preserved. For input size H, kernel K, padding P and stride S, the output is floor((H + 2P − K) / S) + 1.', {
+        pro: '"Same" padding preserves the spatial size for odd kernels with stride 1. A stride of 2 halves the resolution. Dilated convolutions expand the receptive field without extra parameters.',
+        code: 'H, K, P, S = 32, 3, 1, 2\nout = (H + 2 * P - K) // S + 1\nprint(out)',
+        output: '16',
+        realWorld: 'Downsampling with stride 2 is cheaper than pooling in many modern architectures; both reduce spatial resolution.',
+        mistakes: ['Forgetting the floor in the output formula', 'Using padding that changes the output size between branches of a residual block'],
+        revision: ['out = floor((H + 2P − K)/S) + 1', 'Same padding keeps H with K odd, S=1'],
+      }),
+      t('Pooling, receptive fields and translation', 'Max pooling takes the strongest activation in a window; average pooling averages it. Pooling reduces resolution and adds small translation invariance. The receptive field is the region of the input that can affect one output unit; it grows with depth, stride and kernel size.', {
+        code: 'import numpy as np\n\nx = np.arange(16).reshape(4, 4)\nout = x.reshape(2, 2, 2, 2).max(axis=(1, 3))\nprint(out.tolist())',
+        output: '[[5, 7], [13, 15]]',
+        pro: 'Stacking two 3×3 convolutions gives a 5×5 receptive field with fewer parameters and more non-linearity than one 5×5 convolution. This is a core VGG insight.',
+        mistakes: ['Pooling before the receptive field is large enough to see the object', 'Assuming pooling makes a model fully translation invariant'],
+        revision: ['Pooling halves spatial size for a 2×2 window', 'Receptive field grows with depth'],
+      }),
+      t('LeNet to ResNet and residual learning', 'LeNet established the convolution–pool–dense pattern. AlexNet scaled it with ReLU and GPUs. VGG used repeated 3×3 blocks. GoogLeNet added multi-branch inception modules. ResNet introduced skip connections: y = F(x) + x, so gradients can flow through the identity path and very deep networks become trainable.', {
+        pro: 'A residual block learns a residual F(x) rather than the full mapping. If the identity is already optimal, F can be driven to zero, which is easier than learning an identity through several non-linear layers. Batch norm usually follows each convolution.',
+        code: 'c_in, c_out, k = 3, 16, 3\nparams = (c_in * k * k + 1) * c_out\nprint(params)',
+        output: '448',
+        framework: 'import torch\nfrom torch import nn\n\nclass Block(nn.Module):\n    def __init__(self, channels):\n        super().__init__()\n        self.conv1 = nn.Conv2d(channels, channels, 3, padding=1, bias=False)\n        self.bn1 = nn.BatchNorm2d(channels)\n        self.conv2 = nn.Conv2d(channels, channels, 3, padding=1, bias=False)\n        self.bn2 = nn.BatchNorm2d(channels)\n    def forward(self, x):\n        return torch.relu(x + self.bn2(self.conv2(torch.relu(self.bn1(self.conv1(x))))))',
+        realWorld: 'ResNet-50 is still a standard vision backbone for classification, detection and segmentation.',
+        revision: ['Skip connections make depth trainable', 'Repeated 3×3 blocks are parameter-efficient', 'Batch norm stabilises CNN training'],
+      }),
+    ],
+    interview: [
+      q('Why does a CNN need far fewer parameters than a fully connected network on the same image?', 'Weight sharing reuses one filter across all positions, and local connectivity means each output depends on a small neighbourhood. A dense layer would have one weight per input–output pair.'),
+      q('What problem did residual connections solve?', 'Very deep plain networks suffered from degradation: training error increased with depth. The identity shortcut gives gradients a direct path and lets a block learn a residual, making 50–150+ layer networks trainable.'),
+    ],
+    coding: [
+      c('Convolution output size', 'For H=64, K=5, P=2, S=1, print the output size.', 'H, K, P, S = 64, 5, 2, 1\n# TODO: print the output size\n', 'H, K, P, S = 64, 5, 2, 1\nprint((H + 2 * P - K) // S + 1)', '64', 'Same padding with an odd kernel and stride 1 preserves the size.'),
+      c('Max pool 2×2', 'Max-pool a 4×4 array with a 2×2 window and print the result.', 'import numpy as np\n\nx = np.arange(16).reshape(4, 4)\n# TODO: max pool 2x2\n', 'import numpy as np\n\nx = np.arange(16).reshape(4, 4)\nout = x.reshape(2, 2, 2, 2).max(axis=(1, 3))\nprint(out.tolist())', '[[5, 7], [13, 15]]', 'Reshape spatial axes into windows, then max over the window axes.'),
+    ],
+    logic: [
+      q('How many parameters does a Conv2d(3, 16, 3) layer have with bias?', '16 × (3×3×3 + 1) = 448.'),
+      q('Why does a 1×1 convolution matter?', 'It mixes channels at each position without changing spatial size, so it can project features up or down cheaply. It is used in bottleneck blocks and inception modules.'),
+    ],
+    debug: [
+      d('Missing batch and channel dimensions', 'import numpy as np\n\nimg = np.zeros((4, 4))\nprint(img.shape)\n# conv layer expects (N, C, H, W)', 'The convolution receives a 2-D array and cannot interpret channels', 'import numpy as np\n\nimg = np.zeros((1, 1, 4, 4))\nprint(img.shape)'),
+      d('Pooling with the wrong window', 'import numpy as np\n\nx = np.arange(9).reshape(3, 3)\nout = x.reshape(2, 2, 2, 2).max(axis=(1, 3))\nprint(out)', 'ValueError: cannot reshape array of size 9 into shape (2,2,2,2)', 'import numpy as np\n\nx = np.arange(16).reshape(4, 4)\nout = x.reshape(2, 2, 2, 2).max(axis=(1, 3))\nprint(out)'),
+    ],
+    practice: [
+      { title: 'Same-padding size', task: 'For H=32, K=3, P=1, S=1, print the output size.', solution: 'H, K, P, S = 32, 3, 1, 1\nprint((H + 2 * P - K) // S + 1)', expected: '32' },
+      { title: 'Conv parameter count', task: 'For C_in=3, C_out=8, K=3 with bias, print the parameter count.', solution: 'c_in, c_out, k = 3, 8, 3\nprint((c_in * k * k + 1) * c_out)', expected: '224' },
+    ],
+    mini: {
+      title: 'Train a CNN on Fashion-MNIST',
+      brief: 'Build a small CNN with two convolution blocks and a dense head, then train and evaluate it.',
+      steps: ['Load Fashion-MNIST and normalize it.', 'Build conv–ReLU–pool twice, then flatten and dense.', 'Train with cross-entropy and Adam.', 'Report accuracy and inspect five mistakes.'],
+    },
+    lab: {
+      title: 'Feature-map milestone',
+      brief: 'Visualize the filters and feature maps of the first two convolution layers.',
+      milestones: ['Save the first-layer kernels as images.', 'Forward one image and capture the activations.', 'Plot a grid of feature maps.', 'Explain what the early filters respond to.'],
+    },
+    defense: [
+      q('How would you reduce a CNN\'s inference cost without retraining from scratch?', 'Use a smaller backbone, reduce input resolution, prune channels, quantize to int8, or distill into a smaller student. Measure accuracy and latency on the deployment hardware before and after.'),
+      q('Why is global average pooling often preferred over a huge flatten layer?', 'It reduces each feature map to one number, so the classifier head has far fewer parameters and is less prone to overfitting. It also accepts variable spatial sizes.'),
+    ],
+    checkpoint: [
+      m('What does a convolution filter produce?', ['One feature map per filter', 'One scalar per image', 'A new dataset'], 'One feature map per filter', 'Each filter slides over the input and produces a 2-D activation map.'),
+      m('What is the output size for H=32, K=3, P=1, S=2?', ['16', '32', '15'], '16', '(32 + 2 − 3)//2 + 1 = 16.'),
+      m('What does a residual connection add?', ['The block input to its output', 'A second loss', 'A larger batch'], 'The block input to its output', 'The identity path helps gradients flow through deep networks.'),
+      m('Why is weight sharing useful in a CNN?', ['The same feature detector works at every position', 'It removes the need for data', 'It makes the model linear'], 'The same feature detector works at every position', 'Translation of a pattern should not require a new set of weights.'),
+    ],
+  },
+  {
+    id: 'dl15',
+    no: 15,
+    phase: 'Phase 4 · Computer vision',
+    phaseNo: 4,
+    title: 'Advanced Computer Vision',
+    level: 'advanced',
+    hours: 20,
+    goal: 'Fine-tune a pretrained backbone, evaluate detection with IoU and NMS, and choose a segmentation architecture.',
+    brief: 'Transfer learning, EfficientNet/MobileNet, ViT, object detection, IoU, NMS, U-Net, Mask R-CNN, similarity and face recognition.',
+    topics: [
+      t('Transfer learning and fine-tuning', 'A pretrained backbone has already learned edges, textures and object parts. Replace the classifier head, freeze the backbone, train the head, then unfreeze the last block at a low learning rate. This is the default recipe for small vision datasets.', {
+        simple: 'Pretrained model pehle se features jaanta hai. Naya head train karo, phir backbone ko chhote learning rate se fine-tune karo. Chhote dataset par ye sabse fast aur reliable tarika hai.',
+        pro: 'Freeze batch-norm statistics during the first phase. Use a discriminative learning rate (small for the backbone, larger for the head) and monitor overfitting as the backbone unfreezes.',
+        code: 'total = 11_177_856\nfrozen = 10_000_000\ntrainable = total - frozen\nprint(trainable)',
+        output: '1177856',
+        framework: 'import torch\nfrom torch import nn\nfrom torchvision import models\n\nmodel = models.resnet18(weights=models.ResNet18_Weights.DEFAULT)\nfor p in model.parameters():\n    p.requires_grad = False\nmodel.fc = nn.Linear(model.fc.in_features, 5)\noptimizer = torch.optim.AdamW(model.fc.parameters(), lr=1e-3)',
+        realWorld: 'Plant-disease and medical-imaging projects with a few thousand images almost always start from a pretrained backbone.',
+        mistakes: ['Fine-tuning the whole backbone on 200 images', 'Forgetting to switch batch norm to eval while frozen'],
+        revision: ['Freeze, train head, then unfreeze', 'Small learning rate for pretrained layers'],
+      }),
+      t('Object detection: boxes, IoU and NMS', 'Detection predicts a box and a class for each object. Intersection over Union (IoU) measures box overlap: area of intersection divided by area of union. Non-maximum suppression removes duplicate boxes by keeping the highest-scoring box and deleting neighbours with high IoU.', {
+        code: 'def iou(a, b):\n    x1, y1 = max(a[0], b[0]), max(a[1], b[1])\n    x2, y2 = min(a[2], b[2]), min(a[3], b[3])\n    inter = max(0, x2 - x1) * max(0, y2 - y1)\n    area = lambda r: (r[2] - r[0]) * (r[3] - r[1])\n    return inter / (area(a) + area(b) - inter)\n\nprint(round(iou([0, 0, 2, 2], [1, 1, 3, 3]), 3))',
+        output: '0.143',
+        pro: 'IoU thresholds define a true positive (commonly 0.5 or 0.5:0.95 for COCO). NMS is class-wise and its threshold controls the precision/recall trade-off.',
+        realWorld: 'A crowded-scene detector needs NMS tuned per class; too aggressive and overlapping people disappear, too loose and the same person is counted twice.',
+        mistakes: ['Comparing boxes in different coordinate systems', 'Dividing by the intersection instead of the union'],
+        revision: ['IoU = intersection / union', 'NMS keeps the best box and suppresses overlaps'],
+      }),
+      t('Segmentation: semantic, instance and U-Net', 'Semantic segmentation labels every pixel with a class; instance segmentation separates individual objects; panoptic combines both. U-Net uses an encoder that downsamples and a decoder with skip connections that restores spatial detail, which is why it is strong on medical and satellite masks.', {
+        code: 'import numpy as np\n\npred = np.array([1, 1, 0, 0])\ntrue = np.array([1, 0, 1, 0])\ndice = 2 * (pred * true).sum() / (pred.sum() + true.sum())\nprint(round(float(dice), 3))',
+        output: '0.5',
+        pro: 'Dice and IoU are the standard segmentation metrics. Cross-entropy is the usual training loss; Dice loss helps with severe class imbalance such as a tiny tumour mask.',
+        visual: 'encoder: 224 → 112 → 56 → 28\nskip connections preserve detail\ndecoder: 28 → 56 → 112 → 224 → mask',
+        mistakes: ['Using pixel accuracy when the background dominates', 'Forgetting to align masks after augmentation'],
+        revision: ['U-Net = encoder + decoder + skips', 'Dice is robust to class imbalance'],
+      }),
+      t('Vision Transformers, similarity and face recognition', 'A Vision Transformer splits an image into patches, embeds each patch, adds positional information and applies self-attention. It needs more data or strong augmentation than a CNN, but scales well. Face recognition uses an embedding and a distance threshold; image similarity uses cosine similarity between embeddings.', {
+        pro: 'ViTs lack the inductive bias of convolution, so they rely on large-scale pretraining or distillation. For retrieval, normalize embeddings and use cosine similarity; calibrate the threshold on a validation set.',
+        realWorld: 'A face-unlock system must calibrate a threshold for false accepts versus false rejects, and test across lighting, age and demographics.',
+        mistakes: ['Using raw dot products without normalizing embeddings', 'Evaluating a face model only on one demographic group'],
+        revision: ['ViT = patch embedding + self-attention', 'Cosine similarity for normalized embeddings', 'Calibrate the threshold on real data'],
+      }),
+    ],
+    interview: [
+      q('What is the difference between semantic and instance segmentation?', 'Semantic segmentation assigns a class to every pixel but does not separate two objects of the same class. Instance segmentation assigns a distinct mask to each object, so two people get two masks.'),
+      q('Why is mAP used for object detection instead of accuracy?', 'Detection must match boxes and classes at several IoU thresholds, and the number of predictions varies. Mean average precision summarises the precision–recall curve across classes and thresholds.'),
+    ],
+    coding: [
+      c('Intersection over Union', 'For boxes [0,0,4,4] and [2,2,6,6], print IoU rounded to 3 decimals.', 'def iou(a, b):\n    # TODO: compute IoU\n    return 0.0\n\nprint(round(iou([0, 0, 4, 4], [2, 2, 6, 6]), 3))', 'def iou(a, b):\n    x1, y1 = max(a[0], b[0]), max(a[1], b[1])\n    x2, y2 = min(a[2], b[2]), min(a[3], b[3])\n    inter = max(0, x2 - x1) * max(0, y2 - y1)\n    area = lambda r: (r[2] - r[0]) * (r[3] - r[1])\n    return inter / (area(a) + area(b) - inter)\n\nprint(round(iou([0, 0, 4, 4], [2, 2, 6, 6]), 3))', '0.143', 'The intersection is 2×2; the union is 16 + 16 − 4.'),
+      c('Dice score', 'For prediction [1,1,0,0] and truth [1,0,1,0], print Dice rounded to 3 decimals.', 'import numpy as np\n\npred = np.array([1, 1, 0, 0])\ntrue = np.array([1, 0, 1, 0])\n# TODO: print Dice\n', 'import numpy as np\n\npred = np.array([1, 1, 0, 0])\ntrue = np.array([1, 0, 1, 0])\ndice = 2 * (pred * true).sum() / (pred.sum() + true.sum())\nprint(round(float(dice), 3))', '0.5', 'Dice = 2·TP / (predicted positives + actual positives).'),
+    ],
+    logic: [
+      q('Two boxes have IoU 0.9. What does NMS probably do?', 'If they are the same class, it suppresses the lower-scoring box and keeps the higher one. If they are different classes, class-wise NMS keeps both.'),
+      q('Why does a U-Net need skip connections?', 'Downsampling loses spatial detail. The skips pass high-resolution features from the encoder to the decoder so the output mask can localise boundaries precisely.'),
+    ],
+    debug: [
+      d('IoU divides by zero', 'def iou(a, b):\n    inter = 0\n    area = lambda r: (r[2] - r[0]) * (r[3] - r[1])\n    return inter / (area(a) + area(b) - inter)\n\nprint(iou([0, 0, 0, 0], [0, 0, 0, 0]))', 'ZeroDivisionError: division by zero', 'def iou(a, b):\n    inter = 0\n    area = lambda r: (r[2] - r[0]) * (r[3] - r[1])\n    union = area(a) + area(b) - inter\n    return inter / union if union else 0.0\n\nprint(iou([0, 0, 0, 0], [0, 0, 0, 0]))'),
+      d('Mask and image shapes disagree', 'import numpy as np\n\nimage = np.zeros((3, 64, 64))\nmask = np.zeros((1, 32, 32))\nprint(image.shape, mask.shape)', 'The loss cannot compare a 64×64 prediction with a 32×32 mask', 'import numpy as np\n\nimage = np.zeros((3, 64, 64))\nmask = np.zeros((1, 64, 64))\nprint(image.shape, mask.shape)'),
+    ],
+    practice: [
+      { title: 'NMS threshold', task: 'If IoU is 0.7 and the NMS threshold is 0.5, print "suppress" or "keep".', solution: 'iou, threshold = 0.7, 0.5\nprint("suppress" if iou > threshold else "keep")', expected: 'suppress' },
+      { title: 'Dice from counts', task: 'For TP=4, FP=2, FN=2, print Dice rounded to 3 decimals.', solution: 'tp, fp, fn = 4, 2, 2\nprint(round(2 * tp / (2 * tp + fp + fn), 3))', expected: '0.667' },
+    ],
+    mini: {
+      title: 'Transfer-learning classifier',
+      brief: 'Fine-tune a pretrained ResNet on a five-class flower dataset and report per-class recall.',
+      steps: ['Split by image group and build transforms.', 'Freeze the backbone and train a new head.', 'Unfreeze the last block and fine-tune at 1e-4.', 'Report the confusion matrix and inspect the weakest class.'],
+    },
+    lab: {
+      title: 'Detection milestone',
+      brief: 'Implement IoU, class-wise NMS and a precision–recall curve on a tiny detection output.',
+      milestones: ['Compute IoU for all prediction–target pairs.', 'Apply class-wise NMS at threshold 0.5.', 'Match predictions to targets at IoU 0.5.', 'Print precision and recall for the chosen confidence threshold.'],
+    },
+    defense: [
+      q('How would you decide whether to use a CNN or a ViT?', 'With limited data and compute, a pretrained CNN is usually stronger and cheaper. With large datasets or a need for global context, a pretrained ViT is competitive. Compare both on the same validation split and latency budget.'),
+      q('What does a segmentation model output, and how is it trained?', 'A tensor of per-pixel class scores (or probabilities) at the input resolution. It is trained with per-pixel cross-entropy, often combined with Dice loss for class imbalance.'),
+    ],
+    checkpoint: [
+      m('What does IoU measure?', ['Overlap between two boxes', 'The number of objects', 'The model size'], 'Overlap between two boxes', 'Intersection area divided by union area.'),
+      m('What does NMS remove?', ['Duplicate overlapping detections', 'Low-resolution images', 'The background class'], 'Duplicate overlapping detections', 'It keeps the best box and suppresses overlapping ones.'),
+      m('Which architecture is common for medical segmentation?', ['U-Net', 'LeNet', 'A plain MLP'], 'U-Net', 'Its encoder–decoder with skips preserves detail.'),
+      m('What does a frozen backbone mean?', ['Its weights are not updated', 'It has no weights', 'It runs on CPU only'], 'Its weights are not updated', 'Only the new head (and later selected blocks) train.'),
+    ],
+  },
+];

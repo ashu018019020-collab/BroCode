@@ -18,6 +18,7 @@ import { CLogo } from '../c-programming/CLogo';
 import { JLogo } from '../java-programming/JLogo';
 import { NLogo } from '../numpy-mastery/NLogo';
 import { MLogo } from '../ml-mastery/MLogo';
+import { DLogo } from '../deep-learning/DLogo';
 import { PLogo } from '../pandas-mastery/PLogo';
 import { CppLogo } from '../cpp-mastery/CppLogo';
 import { HtmlLogo } from '../html-mastery/HtmlLogo';
@@ -301,6 +302,19 @@ export default function CoursesHome() {
     );
   };
 
+  const renderDL = () => (
+    <Link
+      to="/deep-learning"
+      className="course-card cc-simple tone-cyan"
+      data-agent-action="course:deep-learning"
+      data-agent-label="Deep Learning"
+      title="Deep Learning — Zero to Production"
+    >
+      <span className="cc-logo"><DLogo size={88} /></span>
+      <b className="cc-name">Deep Learning</b>
+    </Link>
+  );
+
   const renderN = () => {
     if (!publishedBanks.has('numpy-mastery')) return null;
     return (
@@ -333,7 +347,7 @@ export default function CoursesHome() {
               {/* Java and the five mastery banks are real cards below, so they are counted here
                   too — the header must agree with the grid. */}
               <span className="chip">
-                {visible.length + (cHidden ? 0 : 1) + 1 + 1
+                {visible.length + (cHidden ? 0 : 1) + 1 + 1 + 1
                   + ['numpy-mastery', 'pandas-mastery', 'cpp-mastery', 'html-mastery', 'css-mastery', 'mysql-masterclass', 'sqlite-masterclass']
                     .filter((id) => publishedBanks.has(id)).length
                   + ownerVisible.length} {t('courses.coursesUnit')}
@@ -379,6 +393,7 @@ export default function CoursesHome() {
           {renderN()}
           {renderP()}
           {renderML()}
+          {renderDL()}
           {renderCpp()}
           {renderMysql()}
           {renderSqlite()}

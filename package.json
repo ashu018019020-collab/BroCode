@@ -109,7 +109,9 @@
     "numpy-course:outputs": "node scripts/numpy-fill-outputs.cjs",
     "java:verify": "node scripts/java-verify.cjs",
     "numpy:audit": "node scripts/numpy-audit.cjs",
-    "numpy:coverage": "node scripts/numpy-coverage.cjs"
+    "numpy:coverage": "node scripts/numpy-coverage.cjs",
+    "deep-learning-course": "node scripts/deep-learning-course.cjs",
+    "deep-learning-course:write": "node scripts/deep-learning-course.cjs --write"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",

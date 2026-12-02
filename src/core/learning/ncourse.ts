@@ -77,6 +77,8 @@ export interface NEntry {
   simple?: string;
   /** The same Learn topic explained professionally, in English. */
   pro?: string;
+  /** Framework (PyTorch/TensorFlow) version of a runnable sample, shown for reference. */
+  torch?: string;
   /** Lesson structure: the call signature, in one line. */
   syntax?: string;
   /** Lesson structure: the ordered steps a reader follows. */
@@ -152,6 +154,9 @@ export interface NModule {
   id: string;
   no: number;
   title: string;
+  phase?: string;
+  phaseNo?: number;
+  brief?: string;
   level: NCourseLevel;
   hours: number;
   goal: string;
