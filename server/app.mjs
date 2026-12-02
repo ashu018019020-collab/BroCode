@@ -200,6 +200,11 @@ const ML_SYNC_EXACT = ['mcap'];
 const ML_MAX_DRAFT = 20_000;
 const ML_MAX_BYTES = 64 * 1024;
 
+const DL_SYNC_PREFIX = 'dmod:';
+const DL_SYNC_EXACT = ['dlcap'];
+const DL_MAX_DRAFT = 20_000;
+const DL_MAX_BYTES = 64 * 1024;
+
 function validateNumpyPayload(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new HttpError(400, 'NumPy progress must be an object.');
@@ -256,6 +261,39 @@ function validateMlPayload(input) {
   }
   if (JSON.stringify(clean).length > ML_MAX_BYTES) {
     throw new HttpError(413, 'ML progress exceeds the payload limit.');
+  }
+  return clean;
+}
+
+/**
+ * The Deep Learning payload, validated independently from NumPy and ML. `dmod:` section records and
+ * the exact `dlcap` evidence checklist may travel; every other course's key is rejected before it
+ * can reach storage.
+ */
+function validateDlPayload(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new HttpError(400, 'Deep Learning progress must be an object.');
+  }
+  const entries = Object.entries(input);
+  if (entries.length > 600) throw new HttpError(413, 'Deep Learning progress holds too many records.');
+  const clean = {};
+  for (const [key, value] of entries) {
+    if (!DL_SYNC_EXACT.includes(key) && !key.startsWith(DL_SYNC_PREFIX)) {
+      throw new HttpError(400, `Deep Learning progress key ${key} is not allowed.`);
+    }
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      throw new HttpError(400, `Deep Learning progress record ${key} must be an object.`);
+    }
+    if (value.answer !== undefined && typeof value.answer !== 'string') {
+      throw new HttpError(400, `Deep Learning progress record ${key} has a non-string answer.`);
+    }
+    if (typeof value.answer === 'string' && value.answer.length > DL_MAX_DRAFT) {
+      throw new HttpError(413, `Deep Learning progress record ${key} exceeds the draft limit.`);
+    }
+    clean[key] = value;
+  }
+  if (JSON.stringify(clean).length > DL_MAX_BYTES) {
+    throw new HttpError(413, 'Deep Learning progress exceeds the payload limit.');
   }
   return clean;
 }
@@ -753,6 +791,30 @@ export function createAuthServer({
         if (action === 'save') {
           const payload = validateMlPayload(input.payload);
           await store.saveMlProgress(user.profile.id, payload, new Date(now()));
+          json(response, 200, { ok: true, saved: Object.keys(payload).length }, headers);
+          return;
+        }
+        throw new HttpError(400, 'action must be load or save.');
+      }
+
+      /**
+       * Per-course Deep Learning progress. Same shape as ML but its own route, column and key
+       * family: a DL save can never replace NumPy or ML records, and their keys are rejected. A
+       * static deployment has no API here; the client falls back to save_my_dl_progress.
+       */
+      if (request.method === 'POST' && url.pathname === '/api/dl/progress') {
+        ensureSameOrigin(request, allowedOrigin);
+        const user = await requireUser(request);
+        const input = await readJson(request);
+        const action = input?.action;
+        if (action === 'load') {
+          const payload = await store.getDlProgress(user.profile.id);
+          json(response, 200, { ok: true, payload: payload ?? {} }, headers);
+          return;
+        }
+        if (action === 'save') {
+          const payload = validateDlPayload(input.payload);
+          await store.saveDlProgress(user.profile.id, payload, new Date(now()));
           json(response, 200, { ok: true, saved: Object.keys(payload).length }, headers);
           return;
         }

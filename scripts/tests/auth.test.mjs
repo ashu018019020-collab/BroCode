@@ -45,6 +45,7 @@ const tokens = new Map([
 let lastProgress;
 const signInEvents = [];
 let lastMlProgress;
+let lastDlProgress;
 let server;
 let baseUrl;
 let secureServer;
@@ -97,6 +98,12 @@ const store = {
   },
   async saveMlProgress(id, payload) {
     lastMlProgress = { id, payload };
+  },
+  async getDlProgress() {
+    return lastDlProgress?.payload ?? {};
+  },
+  async saveDlProgress(id, payload) {
+    lastDlProgress = { id, payload };
   },
   async listAdminUsers() {
     return [...profiles.values()];
@@ -353,6 +360,74 @@ test('the ML route accepts mmod records and mcap, and never mixes in NumPy keys'
     body: { action: 'save', payload: { 'nans:e-1': { answer: 'must not travel' } } },
   });
   assert.equal(draft.status, 400);
+});
+
+test('the Deep Learning route accepts dmod records and dlcap, and rejects every other course', async () => {
+  const guest = await call('/api/dl/progress', {
+    method: 'POST',
+    body: { action: 'load' },
+  });
+  assert.equal(guest.status, 401);
+
+  const foreign = await call('/api/dl/progress', {
+    method: 'POST',
+    token: 'learner-token',
+    origin: 'https://attacker.example',
+    body: { action: 'load' },
+  });
+  assert.equal(foreign.status, 403);
+
+  const saved = await call('/api/dl/progress', {
+    method: 'POST',
+    token: 'learner-token',
+    body: {
+      action: 'save',
+      payload: {
+        'dmod:dl01:learn': { done: true, tries: 2 },
+        dlcap: { answer: '["Problem framing"]' },
+      },
+    },
+  });
+  assert.equal(saved.status, 200);
+  assert.deepEqual(lastDlProgress, {
+    id: ids.learner,
+    payload: {
+      'dmod:dl01:learn': { done: true, tries: 2 },
+      dlcap: { answer: '["Problem framing"]' },
+    },
+  });
+
+  const loaded = await call('/api/dl/progress', {
+    method: 'POST',
+    token: 'learner-token',
+    body: { action: 'load' },
+  });
+  assert.equal(loaded.status, 200);
+  assert.deepEqual(await loaded.json(), {
+    ok: true,
+    payload: {
+      'dmod:dl01:learn': { done: true, tries: 2 },
+      dlcap: { answer: '["Problem framing"]' },
+    },
+  });
+
+  for (const payload of [
+    { 'nmod:n01:learn': { done: true } },
+    { 'mmod:ml01:learn': { done: true } },
+    { mcap: { answer: '["Decision frame"]' } },
+    { ncap: { answer: '["axis"]' } },
+  ]) {
+    const rejected = await call('/api/dl/progress', {
+      method: 'POST',
+      token: 'learner-token',
+      body: { action: 'save', payload },
+    });
+    assert.equal(rejected.status, 400);
+  }
+  assert.deepEqual(lastDlProgress.payload, {
+    'dmod:dl01:learn': { done: true, tries: 2 },
+    dlcap: { answer: '["Problem framing"]' },
+  }, 'a rejected key must not reach the Deep Learning column');
 });
 
 test('the resume position is validated, stored with the snapshot, and returned by the session', async () => {

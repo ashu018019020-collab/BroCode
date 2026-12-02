@@ -4,6 +4,7 @@ import { PUBLIC_SUPABASE_CONFIG } from './public-config';
 import type { ProgressSummary } from './progress';
 import type { NumpySyncPayload } from '../learning/numpy-sync';
 import type { MlSyncPayload } from '../learning/ml-sync';
+import type { DlSyncPayload } from '../learning/dl-sync';
 
 export type AccountRole = 'user' | 'admin';
 export type AccountStatus = 'active' | 'disabled';
@@ -504,6 +505,46 @@ export async function saveOwnMlProgress(payload: MlSyncPayload): Promise<boolean
     return true;
   } catch (error) {
     console.warn('[BroCode] Could not save ML progress directly to Supabase.', error);
+    return false;
+  }
+}
+
+/**
+ * The Deep Learning payload on the caller's OWN snapshot row.
+ *
+ * This reads `dl_per_course`, never NumPy's `per_course` or ML's `ml_per_course`; the existing SELECT
+ * policy already limits the row to `auth.uid() = user_id`, so no new table grant or policy is needed.
+ * A missing row is `{}` (nothing synced yet); a failed read is null, so the caller can say
+ * "unavailable" instead of "empty" and overwrite a real remote payload.
+ */
+export async function loadOwnDlProgress(): Promise<DlSyncPayload | null> {
+  try {
+    const { data, error } = await getSupabaseClient()
+      .from('progress_snapshots')
+      .select('dl_per_course')
+      .maybeSingle();
+    if (error) throw authError(error);
+    const raw = data?.dl_per_course;
+    if (raw === undefined || raw === null) return {};
+    return typeof raw === 'object' && !Array.isArray(raw) ? (raw as DlSyncPayload) : null;
+  } catch (error) {
+    console.warn('[BroCode] Could not read Deep Learning progress directly from Supabase.', error);
+    return null;
+  }
+}
+
+/**
+ * Course-only write for deployments without the account API.
+ * `save_my_dl_progress` touches only `dl_per_course`, so it cannot overwrite XP, the resume
+ * position, NumPy's `per_course`, ML's `ml_per_course`, or any other course's records.
+ */
+export async function saveOwnDlProgress(payload: DlSyncPayload): Promise<boolean> {
+  try {
+    const { error } = await getSupabaseClient().rpc('save_my_dl_progress', { per_course: payload });
+    if (error) throw authError(error);
+    return true;
+  } catch (error) {
+    console.warn('[BroCode] Could not save Deep Learning progress directly to Supabase.', error);
     return false;
   }
 }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   BookOpen, ChevronLeft, ChevronRight, FlaskConical, GraduationCap, Play, Search,
@@ -10,7 +10,10 @@ import { N_SECTION_LABEL, searchCourse } from '../../core/learning/ncourse';
 import {
   D_CAPSTONE_KEY, dIsModuleComplete, dNextPlace, dProgress, dSectionsDone, dlCertificate,
 } from '../../core/learning/dcourse';
-import { saveAnswer, useStore } from '../../core/storage/store';
+import { saveAnswer, setState, useStore } from '../../core/storage/store';
+import { useAuth } from '../../core/auth/AuthProvider';
+import { collectDlProgress, mergeDlProgress, dlSyncSummary } from '../../core/learning/dl-sync';
+import { loadDlProgress, saveDlProgress } from '../../core/data/dl-progress';
 import { NModuleWorkspace, type NCourseWorkspace } from '../numpy-mastery/NWorkspace';
 import { DLogo } from './DLogo';
 
@@ -56,6 +59,67 @@ export default function DCoursePage() {
     saveAnswer(D_CAPSTONE_KEY, JSON.stringify(nextList));
   };
   const learnerName = (state.profile.name || 'Learner').trim();
+  const { user } = useAuth();
+  /*
+   * Dedicated Deep Learning sync. Only `dmod:` section records and the exact `dlcap` checklist are
+   * collected, sent to `/api/dl/progress`, or written through `save_my_dl_progress`; NumPy's
+   * `nmod:` / `nans:` / `ntick:` / `ncap` and ML's `mmod:` / `mcap` keys never enter this path.
+   * Pull once on account arrival, merge local-first, then push a debounced copy after changes.
+   */
+  const [syncState, setSyncState] = useState<'idle' | 'pulling' | 'synced' | 'local' | 'saving' | 'rejected'>('idle');
+  const [syncEpoch, setSyncEpoch] = useState(0);
+  const pushed = useRef('');
+  const pulled = useRef(false);
+  const syncPayload = useMemo(() => collectDlProgress(state.attempts), [state.attempts]);
+  const syncSignature = useMemo(() => JSON.stringify(syncPayload), [syncPayload]);
+
+  useEffect(() => { pulled.current = false; setSyncState('idle'); }, [user?.id]);
+
+  useEffect(() => {
+    if (!user || pulled.current) return;
+    pulled.current = true;
+    setSyncState('pulling');
+    let alive = true;
+    loadDlProgress().then((result) => {
+      if (!alive) return;
+      if (!result.ok) {
+        setSyncState(result.reason === 'rejected' || result.reason === 'invalid' ? 'rejected' : 'local');
+        return;
+      }
+      const merged = mergeDlProgress(syncPayload, result.payload);
+      if (merged.added.length) {
+        // Apply only the keys the merge added. For `dlcap`, the added value is the UNION of this
+        // device's ticks and the account's, so spreading the old local attempts over it would undo
+        // the very merge that made the certificate portable.
+        const patch = Object.fromEntries(merged.added.map((key) => [key, merged.payload[key]]));
+        setState((s) => ({ ...s, attempts: { ...s.attempts, ...patch } }));
+      }
+      // The remote copy is the baseline we just observed. If this device has a record the remote
+      // does not, the save effect still needs one run to upload the local-first merge instead of
+      // waiting for the learner to complete another section.
+      pushed.current = JSON.stringify(result.payload);
+      setSyncState('synced');
+      setSyncEpoch((epoch) => epoch + 1);
+    });
+    return () => { alive = false; };
+  }, [user, syncPayload]);
+
+  useEffect(() => {
+    if (!user || !pulled.current) return;
+    if (!Object.keys(syncPayload).length || syncSignature === pushed.current) return;
+    const timer = window.setTimeout(() => {
+      setSyncState('saving');
+      saveDlProgress(syncPayload).then((result) => {
+        if (result.ok) {
+          pushed.current = syncSignature;
+          setSyncState('synced');
+        } else {
+          setSyncState(result.reason === 'rejected' ? 'rejected' : 'local');
+        }
+      });
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [user, syncPayload, syncSignature, syncEpoch]);
 
   /** Phase grouping keeps the 26-card grid readable without inventing a second curriculum tree. */
   const phases = useMemo(() => {
@@ -234,8 +298,18 @@ export default function DCoursePage() {
       </div>
 
       <p className="small muted" style={{ margin: '8px 0 0' }}>
-        <b>Progress · </b>saved through BroCode&apos;s local learner store in this browser profile. This course does not
-        yet have a dedicated cross-device sync endpoint like ML and NumPy, so section records stay on this device.
+        <b>Account sync · </b>
+        {syncState === 'synced'
+          ? `saved to your account (${dlSyncSummary(syncPayload)})`
+          : syncState === 'saving'
+            ? `saving ${dlSyncSummary(syncPayload)}…`
+            : syncState === 'pulling'
+              ? 'loading this account\u2019s Deep Learning section records…'
+              : syncState === 'rejected'
+                ? 'the account API rejected this payload; progress stays on this device'
+                : syncState === 'local'
+                  ? 'no account API on this deployment — progress stays on this device'
+                  : 'sign in to sync dmod section records across devices'}
       </p>
 
       <details className="card" style={{ marginTop: 10 }}>

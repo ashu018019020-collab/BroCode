@@ -57,6 +57,9 @@ model ProgressSnapshot {
   /// The ML course's own `mmod:` section records. A dedicated column keeps an ML save from
   /// replacing NumPy's `per_course` payload (and vice versa).
   mlPerCourse      Json     @default("{}") @map("ml_per_course")
+  /// The Deep Learning course's own `dmod:` section records and `dlcap` checklist. A third
+  /// dedicated column keeps each course save independent from the other two.
+  dlPerCourse      Json     @default("{}") @map("dl_per_course")
   updatedAt        DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
   user             Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
 

@@ -146,6 +146,29 @@ export function createSupabaseStore(prisma = new PrismaClient()) {
       });
     },
 
+    /**
+     * The caller's own Deep Learning payload, stored on the snapshot row beside — never inside —
+     * NumPy's `per_course` or ML's `ml_per_course`. A missing row is null; malformed JSON is null.
+     */
+    async getDlProgress(userId) {
+      const row = await prisma.progressSnapshot.findUnique({
+        where: { userId },
+        select: { dlPerCourse: true },
+      });
+      if (!row) return null;
+      const parsed = row.dlPerCourse;
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+    },
+
+    /** Course-only Deep Learning write: no counters, no resume position, no other course payload. */
+    async saveDlProgress(userId, payload, now = new Date()) {
+      return prisma.progressSnapshot.upsert({
+        where: { userId },
+        create: { userId, dlPerCourse: payload, updatedAt: now },
+        update: { dlPerCourse: payload, updatedAt: now },
+      });
+    },
+
     async listAdminUsers() {
       const profiles = await prisma.profile.findMany({
         include: { progress: true },
