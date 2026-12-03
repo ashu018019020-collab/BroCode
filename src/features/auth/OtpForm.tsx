@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { authApi, type AuthUser } from '../../core/auth/client';
-import { authErrorCopy, isEmail } from '../../core/auth/messages';
+import { authErrorFrom, isEmail } from '../../core/auth/messages';
 
 /**
  * Sign in with a one-time code instead of a password.
@@ -49,7 +49,7 @@ export default function OtpForm({ onSuccess }: { onSuccess?: (user: AuthUser) =>
       setClock(Date.now());
       setNotice(`A 6-digit code is on its way to ${email.trim()}. It expires shortly — enter it below.`);
     } catch (cause) {
-      setError(authErrorCopy(cause instanceof Error ? cause.message : 'The code could not be sent.'));
+      setError(authErrorFrom(cause, 'The code could not be sent.'));
     } finally {
       setBusy(false);
     }
@@ -63,7 +63,7 @@ export default function OtpForm({ onSuccess }: { onSuccess?: (user: AuthUser) =>
       const account = await authApi.verifyEmailCode(email, code);
       onSuccess?.(account);
     } catch (cause) {
-      setError(authErrorCopy(cause instanceof Error ? cause.message : 'That code was not accepted.'));
+      setError(authErrorFrom(cause, 'That code was not accepted.'));
     } finally {
       setBusy(false);
     }

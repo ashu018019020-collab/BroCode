@@ -86,7 +86,12 @@ function digestOf(roots, length) {
   for (const file of walkFiles(roots)) {
     hash.update(path.relative(path.join(ROOT, 'public'), file).split(path.sep).join('/'));
     hash.update('\0');
-    hash.update(fs.readFileSync(file));
+    const bytes = fs.readFileSync(file);
+    // Git checks out LF on Linux/Vercel and CRLF on a Windows working tree. The same source file
+    // must produce the same cache name on both, or every deploy fails `sw:version` before Vite runs.
+    // Binary assets (a NUL byte in the sample) keep their exact bytes.
+    const sample = bytes.subarray(0, 4096);
+    hash.update(sample.includes(0) ? bytes : Buffer.from(bytes.toString('utf8').replace(/\r\n/g, '\n'), 'utf8'));
     hash.update('\0');
   }
   return hash.digest('hex').slice(0, length);

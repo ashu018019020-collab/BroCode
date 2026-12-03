@@ -81,7 +81,8 @@ export default function CNotebook({ initialSource, lab = null, storageKey, sourc
         recordAttempt(cLabDone(lab.module), { done: true, score: 100 });
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Compilation could not be started.');
+      console.error('[BroCode] The C compiler could not be reached.', err);
+      setError('The C compiler could not be reached. Please try again.');
     } finally { setBusy(false); }
   }, [args, file, files, index, lab, stdin]);
 

@@ -406,7 +406,8 @@ export function MockInterviewPanel({ initialPhase = 'setup' }: { initialPhase?: 
       });
       setCodingOutput([result.output, result.error].filter(Boolean).join('\n') || '(no output)');
     } catch (cause) {
-      const message = String(cause);
+      console.error('[BroCode] The mock-interview code could not run.', cause);
+      const message = 'The code could not run. Please try again.';
       setCoding({ ran: true, ok: false, output: message });
       setCodingOutput(message);
     } finally {

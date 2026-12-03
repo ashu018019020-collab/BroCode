@@ -310,7 +310,8 @@ function CodePanel({
       setOut({ run: r, graded });
       if (graded === 'pass') onDone();
     } catch (error) {
-      setOut({ run: { ok: false, output: '', error: String((error as Error)?.message ?? error), ms: 0 }, graded: null });
+      console.error('[BroCode] The Python runtime could not start.', error);
+      setOut({ run: { ok: false, output: '', error: 'The Python runtime could not start. Reload the page and try again.', ms: 0 }, graded: null });
     } finally {
       setBusy(false);
     }

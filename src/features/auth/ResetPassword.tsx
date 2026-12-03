@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../core/auth/AuthProvider';
 import { authApi } from '../../core/auth/client';
-import { authErrorCopy, isEmail, MIN_PASSWORD, passwordProblem } from '../../core/auth/messages';
+import { authErrorFrom, isEmail, MIN_PASSWORD, passwordProblem } from '../../core/auth/messages';
 import { passwordResetError, passwordResetRequested, withoutResetParams } from '../../core/auth/reset';
 
 /**
@@ -93,7 +93,7 @@ export default function ResetPassword() {
         setSentTo(email.trim());
       }
     } catch (cause) {
-      setError(authErrorCopy(cause instanceof Error ? cause.message : 'The request could not be completed.'));
+      setError(authErrorFrom(cause, 'The request could not be completed.'));
     } finally {
       setBusy(false);
     }

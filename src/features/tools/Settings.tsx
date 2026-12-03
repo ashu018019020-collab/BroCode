@@ -109,7 +109,10 @@ export default function SettingsPage() {
             <input type="file" accept="application/json" style={{ display: 'none' }} onChange={(e) => {
               e.target.value = '';
               const f = e.target.files?.[0];
-              if (f) importProgress(f).then(() => alert('Progress imported.')).catch((err) => alert('Import failed: progress NOT changed. ' + err.message));
+              if (f) importProgress(f).then(() => alert('Progress imported.')).catch((err) => {
+                console.error('[BroCode] Progress import failed.', err);
+                alert('Import failed: progress was not changed. Please choose a BroCode progress export.');
+              });
             }} />
           </label>
           <button

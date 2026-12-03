@@ -7,22 +7,41 @@
  *
  * The screen it renders is the product's RECOVERY MODE surface — the BroCode
  * badge, a plain-language title, a promise that progress is safe and three
- * labelled exits. Raw error text and component stacks are deliberately NOT
- * rendered: they expose implementation details to every learner. It is
- * bilingual like every other surface — the boundary sits inside `I18nProvider`,
- * so it reads the same packs as the rest of the app.
+ * labelled exits. The exception is deliberately NOT kept in state and NOT
+ * rendered: raw messages and component stacks expose implementation details to
+ * every learner. `componentDidCatch` sends both to the console for production
+ * diagnosis instead. It is bilingual like every other surface — the boundary
+ * sits inside `I18nProvider`, so it reads the same packs as the rest of the app.
  */
-import { Component, type ReactNode } from 'react';
+import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { CheckCircle2, Home, RefreshCw, RotateCcw } from 'lucide-react';
 import { useI18n } from '../../app/i18n';
 import { BrandMark } from '../shared/BrandMark';
 
 interface Props { children: ReactNode }
-interface State { error: Error | null }
+
+/**
+ * Only two booleans survive a crash. Keeping the `Error` object in state made it
+ * too easy for a later edit to print `error.message` or `error.stack`; a retry
+ * flag is all the UI actually needs, and the full error goes to the console.
+ */
+interface State {
+  failed: boolean;
+  reloadOnRetry: boolean;
+}
+
+/**
+ * A lazy route chunk can fail to download after a deployment (the old hashed
+ * filename is gone). Clearing the boundary would retry the same rejected import,
+ * so that one failure reloads the document instead.
+ */
+const LAZY_IMPORT_FAILURE =
+  /failed to fetch dynamically imported module|importing a module script failed|loading (?:css )?chunk .+ failed/i;
 
 /**
  * The three exits, as one component so the class boundary can render them
- * with hooks (a class cannot call `useI18n` itself).
+ * with hooks (a class cannot call `useI18n` itself). It receives no error data:
+ * the recovery surface is intentionally unable to print technical details.
  */
 function RecoveryScreen({ onRetry }: { onRetry: () => void }) {
   const { t } = useI18n();
@@ -76,24 +95,32 @@ function RecoveryScreen({ onRetry }: { onRetry: () => void }) {
 }
 
 export class ErrorBoundary extends Component<Props, State> {
-  state: State = { error: null };
+  state: State = { failed: false, reloadOnRetry: false };
 
-  static getDerivedStateFromError(error: Error): Partial<State> {
-    return { error };
+  static getDerivedStateFromError(error: Error): State {
+    return {
+      failed: true,
+      reloadOnRetry: LAZY_IMPORT_FAILURE.test(error?.message ?? ''),
+    };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    // Console-only: the complete exception and component stack are for the
+    // operator, never for the DOM.
+    console.error('[BroCode] A route crashed and recovery mode was shown.', error);
+    if (info.componentStack) console.error('[BroCode] Component stack:', info.componentStack);
   }
 
   private retry = () => {
-    const message = this.state.error?.message ?? '';
-    if (/failed to fetch dynamically imported module|importing a module script failed|loading (?:css )?chunk .+ failed/i.test(message)) {
+    if (this.state.reloadOnRetry) {
       window.location.reload();
       return;
     }
-    this.setState({ error: null });
+    this.setState({ failed: false, reloadOnRetry: false });
   };
 
   render() {
-    const { error } = this.state;
-    if (!error) return this.props.children;
+    if (!this.state.failed) return this.props.children;
     return <RecoveryScreen onRetry={this.retry} />;
   }
 }

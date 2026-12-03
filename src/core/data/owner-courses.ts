@@ -53,9 +53,13 @@ export async function loadOwnerCourses(): Promise<OwnerCourseRow[] | null> {
       .select(COLUMNS)
       .order('level', { ascending: true })
       .order('sort_order', { ascending: true });
-    if (error) return null;
+    if (error) {
+      console.error('[BroCode] Owner courses could not be loaded.', error);
+      return null;
+    }
     return ((data ?? []) as OwnerCourseDbRow[]).map(toRow);
-  } catch {
+  } catch (error) {
+    console.error('[BroCode] Owner courses could not be loaded.', error);
     return null;
   }
 }
@@ -78,9 +82,14 @@ export async function createOwnerCourse(draft: OwnerCourseDraft): Promise<string
       updated_at: stamp(),
     });
     if (error?.code === '23505') return 'A course with that slug already exists — pick another one.';
-    return error ? error.message : null;
+    if (error) {
+      console.error('[BroCode] The course could not be created.', error);
+      return 'The course could not be created. Please try again.';
+    }
+    return null;
   } catch (error) {
-    return error instanceof Error ? error.message : 'The course could not be created.';
+    console.error('[BroCode] The course could not be created.', error);
+    return 'The course could not be created. Please try again.';
   }
 }
 
@@ -102,9 +111,14 @@ export async function updateOwnerCourse(
   if (patch.order !== undefined) payload.sort_order = Math.round(patch.order);
   try {
     const { error } = await getSupabaseClient().from('owner_course').update(payload).eq('slug', slug);
-    return error ? error.message : null;
+    if (error) {
+      console.error('[BroCode] The course could not be updated.', error);
+      return 'The course could not be updated. Please try again.';
+    }
+    return null;
   } catch (error) {
-    return error instanceof Error ? error.message : 'The course could not be updated.';
+    console.error('[BroCode] The course could not be updated.', error);
+    return 'The course could not be updated. Please try again.';
   }
 }
 
@@ -122,9 +136,14 @@ export async function archiveOwnerCourse(slug: string): Promise<string | null> {
       .from('owner_course')
       .update({ deleted_at: stamp(), updated_at: stamp() })
       .eq('slug', slug);
-    return error ? error.message : null;
+    if (error) {
+      console.error('[BroCode] The course could not be archived.', error);
+      return 'The course could not be archived. Please try again.';
+    }
+    return null;
   } catch (error) {
-    return error instanceof Error ? error.message : 'The course could not be archived.';
+    console.error('[BroCode] The course could not be archived.', error);
+    return 'The course could not be archived. Please try again.';
   }
 }
 
@@ -136,9 +155,14 @@ export async function restoreOwnerCourse(slug: string): Promise<string | null> {
       .from('owner_course')
       .update({ deleted_at: null, updated_at: stamp() })
       .eq('slug', slug);
-    return error ? error.message : null;
+    if (error) {
+      console.error('[BroCode] The course could not be restored.', error);
+      return 'The course could not be restored. Please try again.';
+    }
+    return null;
   } catch (error) {
-    return error instanceof Error ? error.message : 'The course could not be restored.';
+    console.error('[BroCode] The course could not be restored.', error);
+    return 'The course could not be restored. Please try again.';
   }
 }
 
@@ -153,9 +177,14 @@ export async function deleteOwnerCourse(slug: string): Promise<string | null> {
   if (!browserSupabaseConfig()) return 'The account service is not configured on this device.';
   try {
     const { error } = await getSupabaseClient().from('owner_course').delete().eq('slug', slug);
-    return error ? error.message : null;
+    if (error) {
+      console.error('[BroCode] The course could not be deleted.', error);
+      return 'The course could not be deleted. Please try again.';
+    }
+    return null;
   } catch (error) {
-    return error instanceof Error ? error.message : 'The course could not be deleted.';
+    console.error('[BroCode] The course could not be deleted.', error);
+    return 'The course could not be deleted. Please try again.';
   }
 }
 

@@ -61,6 +61,12 @@ export const EXPIRED_LINK_COPY =
  */
 const INTERNAL_DETAIL_RE = /VITE_[A-Z0-9_]+|SUPABASE_[A-Z0-9_]+|\.env\b|process\.env|publishable key|secret key|service[_ ]role|api server is running|without json|invalid response|http status|request failed \(\d/i;
 
+/**
+ * A thrown exception wearing a message: network failures, stack frames, file paths, SQL errors and
+ * parser output. These are console material, never account copy, even when the message is unknown.
+ */
+const TECHNICAL_DETAIL_RE = /(?:^|\n)\s*at\s+\S+|\b(?:TypeError|ReferenceError|SyntaxError|RangeError|DOMException|NetworkError)\b|failed to fetch|network request failed|load failed|cannot read propert|is not a function|stack trace|component stack|SQLSTATE|postgrest|pgrst\d|relation "[^"]+" does not exist|duplicate key value|violates .* constraint|node_modules|(?:[A-Za-z]:\\|\.\/)[^\n]*\.(?:ts|tsx|js|mjs|cjs)(?::\d+)?|https?:\/\//i;
+
 /** Deliberately forgiving: something@something.tld, not an RFC 5322 parser. */
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -90,12 +96,13 @@ export function passwordProblem(value: string): string {
 }
 
 /**
- * An unknown message passes through untouched — never swallowed, never replaced by a shrug. It is
- * the only thing that can tell a learner (or their administrator) what actually happened.
+ * An unknown, learner-readable sentence passes through untouched — never swallowed, never replaced
+ * by a shrug. Raw exceptions, stack frames and infrastructure detail do not: those become the one
+ * calm service sentence, and the caller logs the real cause to the console.
  */
 export function authErrorCopy(message: string): string {
   const text = message.toLowerCase();
-  if (INTERNAL_DETAIL_RE.test(message)) return SERVICE_UNAVAILABLE_COPY;
+  if (INTERNAL_DETAIL_RE.test(message) || TECHNICAL_DETAIL_RE.test(message)) return SERVICE_UNAVAILABLE_COPY;
   if (text.includes('invalid login credentials')) {
     return 'Email or password is incorrect. Check it again, or use the "Create account" tab to create an account.';
   }
@@ -133,4 +140,13 @@ export function authErrorCopy(message: string): string {
     return 'New sign-ups are disabled for this project. Contact your administrator.';
   }
   return message;
+}
+
+/**
+ * The one funnel for a caught account failure: log the full exception to the console, and return
+ * copy that is safe to render. Callers must never pass `cause.message` to the UI directly.
+ */
+export function authErrorFrom(cause: unknown, fallback: string): string {
+  console.error('[BroCode] Account request failed.', cause);
+  return authErrorCopy(cause instanceof Error && cause.message ? cause.message : fallback);
 }

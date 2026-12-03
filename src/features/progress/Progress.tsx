@@ -203,7 +203,8 @@ export default function ProgressPage() {
       // silently leaving the previous one in place with no explanation.
       setAvatarError(takeAvatarNotice());
     } catch (e) {
-      setAvatarError(e instanceof Error ? e.message : 'the photo could not be loaded');
+      console.error('[BroCode] The profile photo could not be loaded.', e);
+      setAvatarError('The photo could not be loaded. Try a PNG, JPEG, WebP or GIF image.');
     }
   }
 

@@ -109,8 +109,9 @@ export default function SQLLab() {
       const r = await runSQL(sql, seedsFor(shadowed));
       if (r.error) setErr(r.error); else setRes(r);
       setState((s) => ({ ...s, savedCode: { ...s.savedCode, [codeSlot.sqlLab]: q } }));
-    } catch (e: any) {
-      setErr(String(e?.message ?? e));
+    } catch (e) {
+      console.error('[BroCode] The SQL engine could not run the query.', e);
+      setErr('The SQL engine could not run that query. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -139,8 +140,9 @@ export default function SQLLab() {
       }
       setRes(mine);
       setGrade(gradeSqlResult(mine, reference));
-    } catch (e: any) {
-      setErr(String(e?.message ?? e));
+    } catch (e) {
+      console.error('[BroCode] The SQL engine could not grade the answer.', e);
+      setErr('The SQL engine could not check that answer. Please try again.');
     } finally {
       setBusy(false);
     }

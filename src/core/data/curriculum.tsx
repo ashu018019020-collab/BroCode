@@ -25,7 +25,8 @@ export const useCurriculumData = () => {
         if (alive) { setSections(s); setExtras(e); }
       })
       .catch((cause: unknown) => {
-        if (alive) setError(cause instanceof Error ? cause.message : 'Unknown curriculum loading error.');
+        console.error('[BroCode] The curriculum could not be loaded.', cause);
+        if (alive) setError('The course content could not be loaded. Check your connection and try again.');
       });
     loadSectionsOverlay().then((value) => { if (alive) setOverlay(value); });
     return () => { alive = false; };

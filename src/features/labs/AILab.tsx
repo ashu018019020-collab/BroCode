@@ -48,8 +48,8 @@ export default function AILab() {
     const parsed = JSON.parse(jsonOut);
     if (!('answer' in parsed)) throw new Error('missing "answer" key');
     jsonStatus = { ok: true, msg: `Valid JSON · keys: ${Object.keys(parsed).join(', ')}` };
-  } catch (e: any) {
-    jsonStatus = { ok: false, msg: String(e.message) };
+  } catch {
+    jsonStatus = { ok: false, msg: 'Not valid JSON — check the quotes, commas and braces.' };
   }
 
   const tokens = groundedPrompt.split(/\s+/).filter(Boolean).length;

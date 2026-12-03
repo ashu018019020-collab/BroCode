@@ -152,7 +152,8 @@ export function CodingCoachPanel() {
       setRun({ code: runningCode, ok: result.ok, output: result.output, error: result.error, ms: result.ms });
       if (!result.ok) setMode('debug');
     } catch (cause) {
-      setRun({ code: runningCode, ok: false, output: '', error: String(cause), ms: 0 });
+      console.error('[BroCode] The coding coach could not run the snippet.', cause);
+      setRun({ code: runningCode, ok: false, output: '', error: 'The code could not run. Please try again.', ms: 0 });
     } finally {
       setBusy(false);
     }

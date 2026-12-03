@@ -183,10 +183,8 @@ export function useRealtimeVoice(): RealtimeVoice {
       return;
     }
     if (type === 'error') {
-      const message = (event.error as { message?: unknown } | undefined)?.message;
-      setError(typeof message === 'string' && message.trim()
-        ? message
-        : 'The realtime voice reported an error. Disconnect and use the browser voice.');
+      console.error('[BroCode] The realtime voice reported an error.', event.error);
+      setError('The realtime voice reported an error. Disconnect and use the browser voice.');
     }
   }, [pushTurn]);
 
@@ -222,8 +220,9 @@ export function useRealtimeVoice(): RealtimeVoice {
     try {
       session = await authApi.voiceRealtime(lang, true);
     } catch (cause) {
+      console.error('[BroCode] The realtime voice session could not start.', cause);
       setStatus('error');
-      setError(cause instanceof Error ? cause.message : 'Could not start the realtime voice session.');
+      setError('Could not start the realtime voice session. Please try again.');
       return false;
     }
     if (!alive.current) return false;
@@ -309,9 +308,10 @@ export function useRealtimeVoice(): RealtimeVoice {
       });
       return true;
     } catch (cause) {
+      console.error('[BroCode] The realtime voice could not connect.', cause);
       disconnect();
       setStatus('error');
-      setError(cause instanceof Error ? cause.message : 'Could not connect the realtime voice.');
+      setError('Could not connect the realtime voice. Reconnect, or keep using the browser voice.');
       return false;
     }
   }, [disconnect, handleEvent, supported]);

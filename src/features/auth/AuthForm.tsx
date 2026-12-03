@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../core/auth/AuthProvider';
 import { authApi, type AuthUser } from '../../core/auth/client';
 import {
-  authErrorCopy,
+  authErrorFrom,
   isEmail,
   MIN_PASSWORD,
   needsNewConfirmationLink,
@@ -168,7 +168,7 @@ export default function AuthForm({
         }
       }
     } catch (cause) {
-      setError(authErrorCopy(cause instanceof Error ? cause.message : 'Sign-in failed. Please try again.'));
+      setError(authErrorFrom(cause, 'Sign-in failed. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -188,7 +188,7 @@ export default function AuthForm({
       setClock(Date.now());
       setNotice(`Confirmation email sent — check ${address}.`);
     } catch (cause) {
-      setError(authErrorCopy(cause instanceof Error ? cause.message : 'Could not resend the confirmation email.'));
+      setError(authErrorFrom(cause, 'Could not resend the confirmation email.'));
     } finally {
       setResending(false);
     }

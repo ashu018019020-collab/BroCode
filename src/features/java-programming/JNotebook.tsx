@@ -155,8 +155,9 @@ export default function JNotebook({
       if (!failed) recordPass(response);
       return !failed;
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'The Java compiler is unreachable right now.';
       const stopped = controller.signal.aborted;
+      if (!stopped) console.error('[BroCode] The Java compiler could not be reached.', error);
+      const message = 'The Java compiler could not be reached. Please try again.';
       patchCell(index, {
         status: stopped ? 'stopped' : 'error',
         compile: stopped ? '' : message,

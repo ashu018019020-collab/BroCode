@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../../core/auth/AuthProvider';
 import { authApi, type AccountStatus, type AdminUserResult, type ManagedUser, type SignInProvider } from '../../core/auth/client';
-import { authErrorCopy } from '../../core/auth/messages';
+import { authErrorFrom } from '../../core/auth/messages';
 import CourseOrderEditor from './CourseOrderEditor';
 import OwnerCourseStudio from './OwnerCourseStudio';
 import { onlineOf, watchLive, type LiveStatus } from '../../core/auth/realtime';
@@ -91,7 +91,7 @@ export default function AdminUsersPage() {
     } catch (cause) {
       // Through the same funnel as the form: this page is the one place an operator could otherwise
       // read a raw HTTP status or "verify the API server is running" straight off the screen.
-      setError(cause instanceof Error ? authErrorCopy(cause.message) : 'Could not load accounts.');
+      setError(authErrorFrom(cause, 'Could not load accounts.'));
     } finally {
       setLoadingUsers(false);
     }
@@ -169,7 +169,7 @@ export default function AdminUsersPage() {
       await authApi.updateStatus(account.id, status);
       await loadUsers();
     } catch (cause) {
-      setError(cause instanceof Error ? authErrorCopy(cause.message) : 'Could not update account status.');
+      setError(authErrorFrom(cause, 'Could not update account status.'));
     } finally {
       setBusyId(null);
     }

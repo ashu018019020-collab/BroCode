@@ -569,7 +569,8 @@ export function useVoiceTutor(thinking = false): VoiceTutor {
             fail('The server voice is not configured. Press “Use device voice” to hear answers in this browser’s voice.');
             return;
           }
-          fail(cause instanceof Error && cause.message ? cause.message : 'The voice could not be generated.');
+          console.error('[BroCode] The generated voice could not be loaded.', cause);
+          fail('The voice could not be generated. Press Replay, or switch to the device voice.');
         });
       };
 

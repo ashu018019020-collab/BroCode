@@ -49,6 +49,18 @@ test('auth messages: a developer error becomes an instruction, in the product vo
   assert.match(authErrorCopy('Signups not allowed for this instance'), /sign-ups are disabled/);
 });
 
+test('auth messages: a raw exception is console detail, not account copy', () => {
+  for (const leaked of [
+    'TypeError: Failed to fetch',
+    'Error: Cannot read properties of undefined (reading \'user\')',
+    'Error: relation "interview" does not exist',
+    'Error: connect ECONNREFUSED 127.0.0.1:5432\n    at TCPConnectWrap.afterConnect',
+  ]) {
+    assert.equal(authErrorCopy(leaked), SERVICE_UNAVAILABLE_COPY,
+      `a raw exception must never reach the account UI: ${leaked}`);
+  }
+});
+
 test('auth messages: a spent link is its own failure, and it asks for a new one', () => {
   assert.equal(authErrorCopy('Email link is invalid or has expired'), EXPIRED_LINK_COPY);
   assert.equal(authErrorCopy('otp_expired'), EXPIRED_LINK_COPY);

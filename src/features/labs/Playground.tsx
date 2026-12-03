@@ -184,8 +184,9 @@ function PlaygroundWorkspace({ workspaceKey }: { workspaceKey: string }) {
         setState((s) => ({ ...s, attempts: { ...s.attempts, [playgroundRun]: { done: true, ts: Date.now() } } }));
         addXp(5, 'coding', 'First playground run');
       }
-    } catch (e: any) {
-      setOut({ ok: false, text: String(e?.message ?? e) });
+    } catch (e) {
+      console.error('[BroCode] The Python runtime could not start.', e);
+      setOut({ ok: false, text: 'The Python runtime could not start. Reload the page and try again.' });
       // A run that cannot reach the runtime is the SAME failure the chip must report, not a
       // silently "booting" state after the fact.
       if (isPy && !isPythonReady()) setPyState('failed');

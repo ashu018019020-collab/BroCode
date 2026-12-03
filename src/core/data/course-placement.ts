@@ -38,7 +38,8 @@ export async function loadPlacementOverrides(): Promise<PlacementOverride[] | nu
       optional: Boolean(row.optional),
       hidden: Boolean(row.hidden),
     }));
-  } catch {
+  } catch (error) {
+    console.error('[BroCode] Course placement overrides could not be read.', error);
     return null;
   }
 }
@@ -60,9 +61,14 @@ export async function savePlacementOverrides(rows: readonly PlacementOverride[])
         })),
         { onConflict: 'slug' },
       );
-    return error ? error.message : null;
+    if (error) {
+      console.error('[BroCode] The course order could not be saved.', error);
+      return 'The course order could not be saved. Please try again.';
+    }
+    return null;
   } catch (error) {
-    return error instanceof Error ? error.message : 'The order could not be saved.';
+    console.error('[BroCode] The course order could not be saved.', error);
+    return 'The course order could not be saved. Please try again.';
   }
 }
 
@@ -71,9 +77,14 @@ export async function clearPlacementOverrides(): Promise<string | null> {
   if (!browserSupabaseConfig()) return 'The account service is not configured on this device.';
   try {
     const { error } = await getSupabaseClient().from('course_placement').delete().neq('slug', '');
-    return error ? error.message : null;
+    if (error) {
+      console.error('[BroCode] The course order could not be cleared.', error);
+      return 'The course order could not be cleared. Please try again.';
+    }
+    return null;
   } catch (error) {
-    return error instanceof Error ? error.message : 'The overrides could not be cleared.';
+    console.error('[BroCode] The course order could not be cleared.', error);
+    return 'The course order could not be cleared. Please try again.';
   }
 }
 

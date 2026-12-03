@@ -78,6 +78,29 @@ test('a stale stamp is reported per cache, so art and content bump separately', 
   assert.deepEqual(mismatches({ shell: 'aiml-shell-00000000', content: expected.content }, expected), ['shell']);
 });
 
+test('the digest is line-ending independent for text and still byte-exact for binary', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'brocode-digest-eol-'));
+  try {
+    const lf = '{\n  "a": 1\n}\n';
+    fs.writeFileSync(path.join(dir, 'data.json'), lf);
+    const lfDigest = digestOf([dir], 12);
+
+    fs.writeFileSync(path.join(dir, 'data.json'), lf.replace(/\n/g, '\r\n'));
+    assert.equal(digestOf([dir], 12), lfDigest,
+      'a CRLF checkout must produce the same cache name as LF, or Vercel fails before the build');
+
+    const binary = Buffer.from([0, 1, 2, 3, 0, 255]);
+    fs.writeFileSync(path.join(dir, 'asset.bin'), binary);
+    const binaryDigest = digestOf([dir], 12);
+    binary[1] = 9;
+    fs.writeFileSync(path.join(dir, 'asset.bin'), binary);
+    assert.notEqual(digestOf([dir], 12), binaryDigest,
+      'a binary asset must still be hashed byte-for-byte');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('the digest tracks bytes, names and membership, and ignores no-op rewrites', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'brocode-digest-'));
   try {
