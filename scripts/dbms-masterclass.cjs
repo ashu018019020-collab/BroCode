@@ -110,7 +110,7 @@ function expandSections(m) {
   return [
     section('introduction', '1. Introduction', [
       m.goal,
-      `This is module ${String(m.no).padStart(2, '0')} of 26 in the DBMS Masterclass, phase ${m.phaseId.replace('phase-', '')}.`,
+      `This is chapter ${String(m.no).padStart(2, '0')} of 26 in the DBMS Masterclass, phase ${m.phaseId.replace('phase-', '')}.`,
       `Estimated study time: ${m.hours} hour${m.hours === 1 ? '' : 's'}.`,
     ]),
     section('concepts', '2. Concepts', m.topics.map((t) => `${t.title}: ${t.pro}`)),

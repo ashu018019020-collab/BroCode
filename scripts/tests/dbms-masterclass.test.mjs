@@ -68,6 +68,24 @@ test('dbms: question text is unique across every bank', () => {
   }
 });
 
+test('dbms: learner units are chapters and every chapter is open', () => {
+  const page = read('src/features/dbms-mastery/DbmsCoursePage.tsx');
+  const panel = read('src/features/labs/SqlMasterclass.tsx');
+
+  // The generated deep dive uses the learner-facing noun, not the internal data name.
+  assert.match(artifact.modules[0].sections[0].items[1], /^This is chapter 01 of 26/);
+  assert.match(artifact.course.description, /26 chapters/);
+  assert.match(page, /unit="chapter"/);
+  assert.match(page, /unlockAll/);
+  assert.match(page, /function ChapterPractice/);
+  assert.match(page, /SANDBOX_SETUP/);
+  assert.match(page, /SANDBOX_STARTER/);
+  assert.match(page, /runSQL\(/);
+  assert.match(page, /sqliteSchema\(/);
+  assert.match(panel, /unit\?: 'module' \| 'chapter'/);
+  assert.match(panel, /unlockAll \?\?|unlockAll \|\||unlockAll/);
+});
+
 test('dbms: the generator is current and the native route/card are registered', () => {
   const run = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'dbms-masterclass.cjs')], {
     cwd: ROOT,

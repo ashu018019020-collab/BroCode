@@ -67,7 +67,13 @@ function LoadingBank({ title, href, onClose }: PanelProps) {
  * What stays per course is only the lazy load: opening a card fetches that course's artifact and
  * nothing else, which is what keeps the Question Bank from downloading six course files on mount.
  */
-function MasterclassCourse({ file, href, onClose }: { file: SqlMasterclassFile; href: string; onClose: () => void }) {
+function MasterclassCourse({ file, href, onClose, unit = 'module', unlockAll = false }: {
+  file: SqlMasterclassFile;
+  href: string;
+  onClose: () => void;
+  unit?: 'module' | 'chapter';
+  unlockAll?: boolean;
+}) {
   return (
     <div>
       <div className="row spread" style={{ gap: 10, flexWrap: 'wrap' }}>
@@ -77,7 +83,7 @@ function MasterclassCourse({ file, href, onClose }: { file: SqlMasterclassFile; 
           <button type="button" className="btn small" onClick={onClose}>Close bank</button>
         </span>
       </div>
-      <MasterclassPanel file={file} label="COURSE BANK" defaultOpen />
+      <MasterclassPanel file={file} label="COURSE BANK" defaultOpen unit={unit} unlockAll={unlockAll} />
     </div>
   );
 }
@@ -103,7 +109,7 @@ function SqliteBank({ title, href, onClose }: PanelProps) {
 function DbmsBank({ title, href, onClose }: PanelProps) {
   const file = useDbmsMasterclass();
   if (!file) return <LoadingBank title={title} href={href} onClose={onClose} />;
-  return <MasterclassCourse file={file} href={href} onClose={onClose} />;
+  return <MasterclassCourse file={file} href={href} onClose={onClose} unit="chapter" unlockAll />;
 }
 
 /* ----------------------------- HTML / CSS / C++ ------------------------------ */

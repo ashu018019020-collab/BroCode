@@ -225,6 +225,8 @@ export function MasterclassPanel({
   file,
   label = 'SQL MASTERCLASS',
   defaultOpen = false,
+  unit = 'module',
+  unlockAll = false,
   moduleId: selectedModuleId,
   bank: selectedBank,
   level: selectedLevel,
@@ -235,6 +237,10 @@ export function MasterclassPanel({
   file: SqlMasterclassFile;
   label?: string;
   defaultOpen?: boolean;
+  /** Learner-facing noun for this course's units. DBMS calls them chapters. */
+  unit?: 'module' | 'chapter';
+  /** Open every unit from the start; progress still records completion. */
+  unlockAll?: boolean;
   /** The open module, when the page keeps it in the URL. */
   moduleId?: string;
   /** The open bank, when the page keeps it in the URL. */
@@ -268,6 +274,11 @@ export function MasterclassPanel({
     onBankChange?.(key);
   };
   const [notice, setNotice] = useState<string | null>(null);
+  const noun = {
+    one: unit === 'chapter' ? 'chapter' : 'module',
+    many: unit === 'chapter' ? 'chapters' : 'modules',
+    One: unit === 'chapter' ? 'Chapter' : 'Module',
+  };
   const modules = file?.modules ?? [];
   const module = useMemo(() => modules.find((m) => m.id === moduleId) ?? modules[0], [modules, moduleId]);
   const completed = useMemo(
@@ -316,7 +327,8 @@ export function MasterclassPanel({
   const moduleIndex = module ? modules.findIndex((m) => m.id === module.id) : -1;
   const nextModule = moduleIndex >= 0 ? modules[moduleIndex + 1] : undefined;
   const currentDone = module ? completed.has(module.id) : false;
-  const unlocked = (index: number) => index === 0 || index === moduleIndex || completed.has(modules[index - 1].id);
+  const unlocked = (index: number) =>
+    unlockAll || index === 0 || index === moduleIndex || completed.has(modules[index - 1].id);
 
   if (!module) {
     return <div className="card"><div className="skeleton" style={{ height: 90 }} /></div>;
@@ -324,19 +336,22 @@ export function MasterclassPanel({
 
   /** The authored DDL these examples assume — shown, copyable, and what the Lab runs first. */
   const schemaText = [
-    file.course.schema?.length ? `-- shared school tables, every module\n${file.course.schema.join('\n')}` : '',
-    module.setup?.length ? `-- module ${String(module.no).padStart(2, '0')} setup\n${module.setup.join('\n')}` : '',
+    file.course.schema?.length ? `-- shared school tables, every ${noun.one}\n${file.course.schema.join('\n')}` : '',
+    module.setup?.length ? `-- ${noun.one} ${String(module.no).padStart(2, '0')} setup\n${module.setup.join('\n')}` : '',
   ].filter(Boolean).join('\n\n');
 
   const openNext = () => {
     if (!nextModule) {
-      setNotice('Course complete — every published module is finished.');
+      setNotice(`Course complete — every published ${noun.one} is finished.`);
       return;
     }
     openModule(nextModule.id);
     pickBank('learn');
     pickLevel('simple');
-    setNotice(`Module ${String(module.no).padStart(2, '0')} complete (+${MASTERCLASS_MODULE_XP} XP). Module ${String(nextModule.no).padStart(2, '0')} unlocked and opened.`);
+    setNotice(
+      `${noun.One} ${String(module.no).padStart(2, '0')} complete (+${MASTERCLASS_MODULE_XP} XP). ` +
+      `${noun.One} ${String(nextModule.no).padStart(2, '0')} ${unlockAll ? 'opened' : 'unlocked and opened'}.`,
+    );
     requestAnimationFrame(() => panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
 
@@ -388,7 +403,7 @@ export function MasterclassPanel({
         <div className="row" style={{ gap: 8 }}>
           <span className="chip"><GraduationCap size={12} /> {label}</span>
           <b>{file.course.title}</b>
-          <span className="chip">{modules.length} modules</span>
+          <span className="chip">{modules.length} {noun.many}</span>
           <span className="chip">{file.stats.topics} topics</span>
           <span className="chip">{bankItems} bank items</span>
         </div>
@@ -397,7 +412,8 @@ export function MasterclassPanel({
         </button>
       </div>
       <p className="small muted" style={{ margin: '6px 0 0' }}>
-        Module {String(module.no).padStart(2, '0')} — {module.title}. Check every topic to complete it{nextModule ? '; the last check unlocks and opens the next module' : ''}. {file.course.tagline}
+        {noun.One} {String(module.no).padStart(2, '0')} — {module.title}. Check every topic to complete it
+        {nextModule ? (unlockAll ? `; the next ${noun.one} opens when this one is complete` : `; the last check unlocks and opens the next ${noun.one}`) : ''}. {file.course.tagline}
       </p>
 
       {open && (
@@ -407,7 +423,7 @@ export function MasterclassPanel({
               <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
                 {labRoute && (
                   <Link to={`${labRoute}?module=${module.id}&bank=${bank}&level=${level}`} className="btn small primary">
-                    <Code2 size={13} /> Run this module in SQL Lab
+                    <Code2 size={13} /> {noun.one === 'module' ? 'Run this module in SQL Lab' : `Run this ${noun.one} in SQL Lab`}
                   </Link>
                 )}
                 <button
@@ -438,11 +454,11 @@ export function MasterclassPanel({
               <span className="ic" aria-hidden="true"><CheckCircle2 size={16} /></span>
               <div className="kpi-body">
                 <div className="n">{completed.size} / {modules.length}</div>
-                <div className="l">Completed modules</div>
+                <div className="l">Completed {noun.many}</div>
                 <div className="kpi-sub">
                   {remainingModules === 0
-                    ? 'All published modules finished'
-                    : `${remainingModules} module${remainingModules === 1 ? '' : 's'} remaining`}
+                    ? `All published ${noun.many} finished`
+                    : `${remainingModules} ${noun.one}${remainingModules === 1 ? '' : 's'} remaining`}
                 </div>
               </div>
             </div>
@@ -459,12 +475,12 @@ export function MasterclassPanel({
               <div className="kpi-body">
                 <div className="n">
                   {firstUnfinished
-                    ? `Module ${String(firstUnfinished.no).padStart(2, '0')}`
+                    ? `${noun.One} ${String(firstUnfinished.no).padStart(2, '0')}`
                     : 'Course complete'}
                 </div>
-                <div className="l">Next unfinished module</div>
+                <div className="l">Next unfinished {noun.one}</div>
                 <div className="kpi-sub">
-                  {firstUnfinished ? firstUnfinished.title : 'All published modules finished'}
+                  {firstUnfinished ? firstUnfinished.title : `All published ${noun.many} finished`}
                 </div>
               </div>
             </div>
@@ -493,11 +509,11 @@ export function MasterclassPanel({
                   className={`chip ${m.id === module.id ? 'easy' : ''}`}
                   onClick={() => { if (!isOpen) return; openModule(m.id); pickBank('learn'); setNotice(null); }}
                   disabled={!isOpen}
-                  title={isOpen ? m.title : `Finish Module ${String(modules[index - 1].no).padStart(2, '0')} to unlock this module`}
+                  title={isOpen ? m.title : `Finish ${noun.One} ${String(modules[index - 1].no).padStart(2, '0')} to unlock this ${noun.one}`}
                   style={{ cursor: isOpen ? 'pointer' : 'not-allowed', opacity: isOpen ? 1 : 0.55 }}
                 >
                   {isDone ? <CheckCircle2 size={11} /> : !isOpen ? <Lock size={11} /> : null}
-                  Module {String(m.no).padStart(2, '0')} · {m.title}
+                  {noun.One} {String(m.no).padStart(2, '0')} · {m.title}
                 </button>
               );
             })}
@@ -508,7 +524,7 @@ export function MasterclassPanel({
           </div>
 
           <div className="row spread" style={{ gap: 8, marginTop: 10 }}>
-            <span className="small muted"><CheckCircle2 size={12} /> {completed.size} of {modules.length} modules complete</span>
+            <span className="small muted"><CheckCircle2 size={12} /> {completed.size} of {modules.length} {noun.many} complete</span>
             {courseDone && <span className="chip easy"><CheckCircle2 size={11} /> Course complete</span>}
           </div>
           <div style={{ height: 6, marginTop: 6, borderRadius: 999, background: 'var(--line, #e5e7eb)', overflow: 'hidden' }}>
@@ -569,7 +585,7 @@ export function MasterclassPanel({
                       >
                         <Code2 size={12} /> Run this example in SQL Lab
                       </Link>
-                      <span className="small muted">Opens the Lab with this module’s schema and this example loaded.</span>
+                      <span className="small muted">Opens the Lab with this {noun.one}’s schema and this example loaded.</span>
                     </div>
                   )}
                   <p className="small muted" style={{ margin: '6px 0 0', whiteSpace: 'pre-wrap' }}><b>Output</b>{'\n'}{topic.example.output}</p>
@@ -582,10 +598,10 @@ export function MasterclassPanel({
             <details className="card" style={{ marginTop: 10 }}>
               <summary className="small" style={{ cursor: 'pointer' }}>
                 <b>{module.sections.length}-section deep dive</b>{' '}
-                <span className="muted">— the full guided lesson for this module</span>
+                <span className="muted">— the full guided lesson for this {noun.one}</span>
               </summary>
               <p className="small muted" style={{ margin: '6px 0 0' }}>
-                Every module publishes the same 16 sections: introduction, concepts, rules, visual model,
+                Every {noun.one} publishes the same 16 sections: introduction, concepts, rules, visual model,
                 examples, worked solutions, interview questions, five-level practice, SQL/coding tasks,
                 debugging, challenges, projects, V1–V4 improvements, practical interview tasks and revision.
               </p>
@@ -636,13 +652,13 @@ export function MasterclassPanel({
             <div className="card" style={{ marginTop: 10, borderColor: currentDone ? 'var(--ok, #2e7d32)' : undefined }}>
               <div className="row spread" style={{ gap: 10, flexWrap: 'wrap' }}>
                 <div style={{ flex: 1, minWidth: 220 }}>
-                  <b className="small">{currentDone ? 'Module complete' : 'Topic checklist'}</b>
+                  <b className="small">{currentDone ? `${noun.One} complete` : 'Topic checklist'}</b>
                   <p className="small muted" style={{ margin: '4px 0 0' }}>
                     {currentDone
                       ? nextModule
-                        ? `All ${module.topics.length} topics checked. Module ${String(nextModule.no).padStart(2, '0')} is unlocked.`
-                        : `All ${module.topics.length} topics checked. You have finished every published module.`
-                      : `${doneTopics.size} of ${module.topics.length} topics checked. ${nextModule ? 'Check every topic to complete this module and unlock the next one.' : 'Check every topic to complete the course.'}`}
+                        ? `All ${module.topics.length} topics checked. ${noun.One} ${String(nextModule.no).padStart(2, '0')} is ${unlockAll ? 'ready' : 'unlocked'}.`
+                        : `All ${module.topics.length} topics checked. You have finished every published ${noun.one}.`
+                      : `${doneTopics.size} of ${module.topics.length} topics checked. ${nextModule ? (unlockAll ? `Check every topic to complete this ${noun.one}; every ${noun.one} is already open.` : `Check every topic to complete this ${noun.one} and unlock the next one.`) : 'Check every topic to complete the course.'}`}
                   </p>
                   <div style={{ height: 6, marginTop: 8, borderRadius: 999, background: 'var(--line, #e5e7eb)', overflow: 'hidden' }}>
                     <div
@@ -658,7 +674,7 @@ export function MasterclassPanel({
                 </div>
                 {currentDone && nextModule && (
                   <button type="button" className="btn small primary" onClick={openNext}>
-                    Open Module {String(nextModule.no).padStart(2, '0')} <ArrowRight size={13} />
+                    Open {noun.One} {String(nextModule.no).padStart(2, '0')} <ArrowRight size={13} />
                   </button>
                 )}
               </div>
@@ -671,10 +687,10 @@ export function MasterclassPanel({
                 <div style={{ flex: 1, minWidth: 230 }}>
                   <span className="chip easy"><CheckCircle2 size={11} /> Course complete</span>
                   <b className="small" style={{ display: 'block', marginTop: 8 }}>
-                    {file.course.title} — every published module finished
+                    {file.course.title} — every published {noun.one} finished
                   </b>
                   <p className="small muted" style={{ margin: '4px 0 0' }}>
-                    {modules.length} modules · {file.stats.topics} topics read · {practice.answered} of {bankItems} questions answered.
+                    {modules.length} {noun.many} · {file.stats.topics} topics read · {practice.answered} of {bankItems} questions answered.
                   </p>
                 </div>
                 <div style={{ textAlign: 'right' }}>
@@ -693,7 +709,7 @@ export function MasterclassPanel({
           )}
 
           <details className="card" style={{ marginTop: 10 }}>
-            <summary className="small" style={{ cursor: 'pointer' }}><b>Module outcomes and dialect note</b></summary>
+            <summary className="small" style={{ cursor: 'pointer' }}><b>{noun.One} outcomes and dialect note</b></summary>
             <ul className="small muted" style={{ margin: '8px 0 0', paddingLeft: 18 }}>
               {file.course.outcomes.map((outcome) => <li key={outcome}>{outcome}</li>)}
             </ul>

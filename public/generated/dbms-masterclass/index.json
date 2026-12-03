@@ -10,7 +10,7 @@
    "No mandatory prerequisite",
    "Recommended: the existing SQL Masterclass for extra query practice"
   ],
-  "description": "A beginner-to-advanced DBMS masterclass: 8 phases and 26 modules covering data and DBMS fundamentals, relational modelling, ER design, relational algebra, functional dependencies, normalization, storage, indexing, query optimization, transactions, concurrency, recovery, distributed databases, NoSQL, security, administration, warehousing and a production design capstone.",
+  "description": "A beginner-to-advanced DBMS masterclass: 8 phases and 26 chapters covering data and DBMS fundamentals, relational modelling, ER design, relational algebra, functional dependencies, normalization, storage, indexing, query optimization, transactions, concurrency, recovery, distributed databases, NoSQL, security, administration, warehousing and a production design capstone.",
   "outcomes": [
    "Explain what a DBMS is and why organisations use database systems",
    "Understand database architecture and different data models",
@@ -438,7 +438,7 @@
      "title": "1. Introduction",
      "items": [
       "Explain what data, a database, a DBMS and an RDBMS are, and why a file system is not a database.",
-      "This is module 01 of 26 in the DBMS Masterclass, phase 01.",
+      "This is chapter 01 of 26 in the DBMS Masterclass, phase 01.",
       "Estimated study time: 3 hours."
      ]
     },
@@ -794,7 +794,7 @@
      "title": "1. Introduction",
      "items": [
       "Trace a query from a client through the schema layers, query processor, storage manager and transaction manager.",
-      "This is module 02 of 26 in the DBMS Masterclass, phase 01.",
+      "This is chapter 02 of 26 in the DBMS Masterclass, phase 01.",
       "Estimated study time: 3 hours."
      ]
     },
@@ -1150,7 +1150,7 @@
      "title": "1. Introduction",
      "items": [
       "Compare hierarchical, network, relational, object and NoSQL models, and choose one for a real workload.",
-      "This is module 03 of 26 in the DBMS Masterclass, phase 01.",
+      "This is chapter 03 of 26 in the DBMS Masterclass, phase 01.",
       "Estimated study time: 3 hours."
      ]
     },
@@ -1505,7 +1505,7 @@
      "title": "1. Introduction",
      "items": [
       "Use relations, tuples, domains, keys and integrity constraints precisely.",
-      "This is module 04 of 26 in the DBMS Masterclass, phase 02.",
+      "This is chapter 04 of 26 in the DBMS Masterclass, phase 02.",
       "Estimated study time: 3 hours."
      ]
     },
@@ -1845,7 +1845,7 @@
      "title": "1. Introduction",
      "items": [
       "Model entities, attributes and relationships with correct cardinality and participation.",
-      "This is module 05 of 26 in the DBMS Masterclass, phase 02.",
+      "This is chapter 05 of 26 in the DBMS Masterclass, phase 02.",
       "Estimated study time: 3 hours."
      ]
     },
@@ -2178,7 +2178,7 @@
      "title": "1. Introduction",
      "items": [
       "Convert entities and relationships into tables with correct keys and foreign-key placement.",
-      "This is module 06 of 26 in the DBMS Masterclass, phase 02.",
+      "This is chapter 06 of 26 in the DBMS Masterclass, phase 02.",
       "Estimated study time: 3 hours."
      ]
     },
@@ -2511,7 +2511,7 @@
      "title": "1. Introduction",
      "items": [
       "Express queries as relational algebra and read tuple/domain calculus without confusing them with SQL syntax.",
-      "This is module 07 of 26 in the DBMS Masterclass, phase 02.",
+      "This is chapter 07 of 26 in the DBMS Masterclass, phase 02.",
       "Estimated study time: 3 hours."
      ]
     },
@@ -2845,7 +2845,7 @@
      "title": "1. Introduction",
      "items": [
       "Use the SQL subset that implements relational design, constraints and transactions without duplicating the separate SQL Masterclass.",
-      "This is module 08 of 26 in the DBMS Masterclass, phase 02.",
+      "This is chapter 08 of 26 in the DBMS Masterclass, phase 02.",
       "Estimated study time: 3 hours."
      ]
     },
@@ -3154,7 +3154,7 @@
      "title": "1. Introduction",
      "items": [
       "Compute attribute closures, discover candidate keys and reduce a dependency set to a minimal cover.",
-      "This is module 09 of 26 in the DBMS Masterclass, phase 03.",
+      "This is chapter 09 of 26 in the DBMS Masterclass, phase 03.",
       "Estimated study time: 3 hours."
      ]
     },
@@ -3458,7 +3458,7 @@
      "title": "1. Introduction",
      "items": [
       "Remove insertion, update and deletion anomalies with 1NF through BCNF, and understand 4NF/5NF and lossless decomposition.",
-      "This is module 10 of 26 in the DBMS Masterclass, phase 03.",
+      "This is chapter 10 of 26 in the DBMS Masterclass, phase 03.",
       "Estimated study time: 4 hours."
      ]
     },
@@ -3763,7 +3763,7 @@
      "title": "1. Introduction",
      "items": [
       "Run conceptual, logical and physical design, and denormalize deliberately for a measured workload.",
-      "This is module 11 of 26 in the DBMS Masterclass, phase 03.",
+      "This is chapter 11 of 26 in the DBMS Masterclass, phase 03.",
       "Estimated study time: 3 hours."
      ]
     },
@@ -4068,7 +4068,7 @@
      "title": "1. Introduction",
      "items": [
       "Explain pages, records, heap/sequential/hash files, buffer pools and disk I/O.",
-      "This is module 12 of 26 in the DBMS Masterclass, phase 04.",
+      "This is chapter 12 of 26 in the DBMS Masterclass, phase 04.",
       "Estimated study time: 3 hours."
      ]
     },
@@ -4372,7 +4372,7 @@
      "title": "1. Introduction",
      "items": [
       "Choose indexes, explain B+ Tree search/insert/delete and distinguish a conceptual tree from an engine implementation.",
-      "This is module 13 of 26 in the DBMS Masterclass, phase 04.",
+      "This is chapter 13 of 26 in the DBMS Masterclass, phase 04.",
       "Estimated study time: 4 hours."
      ]
     },
@@ -4676,7 +4676,7 @@
      "title": "1. Introduction",
      "items": [
       "Read a plan, compare join strategies and use EXPLAIN without inventing measurements.",
-      "This is module 14 of 26 in the DBMS Masterclass, phase 04.",
+      "This is chapter 14 of 26 in the DBMS Masterclass, phase 04.",
       "Estimated study time: 3 hours."
      ]
     },
@@ -4980,7 +4980,7 @@
      "title": "1. Introduction",
      "items": [
       "Explain transaction states, ACID and the anomalies isolation must prevent.",
-      "This is module 15 of 26 in the DBMS Masterclass, phase 05.",
+      "This is chapter 15 of 26 in the DBMS Masterclass, phase 05.",
       "Estimated study time: 3 hours."
      ]
     },
@@ -5284,7 +5284,7 @@
      "title": "1. Introduction",
      "items": [
       "Build a precedence graph, test conflict serializability and distinguish recoverable schedules.",
-      "This is module 16 of 26 in the DBMS Masterclass, phase 05.",
+      "This is chapter 16 of 26 in the DBMS Masterclass, phase 05.",
       "Estimated study time: 3 hours."
      ]
     },
@@ -5588,7 +5588,7 @@
      "title": "1. Introduction",
      "items": [
       "Compare two-phase locking, timestamp ordering, optimistic control and MVCC.",
-      "This is module 17 of 26 in the DBMS Masterclass, phase 05.",
+      "This is chapter 17 of 26 in the DBMS Masterclass, phase 05.",
       "Estimated study time: 3 hours."
      ]
     },
@@ -5893,7 +5893,7 @@
      "title": "1. Introduction",
      "items": [
       "Detect deadlocks with a wait-for graph and choose prevention, avoidance or recovery.",
-      "This is module 18 of 26 in the DBMS Masterclass, phase 05.",
+      "This is chapter 18 of 26 in the DBMS Masterclass, phase 05.",
       "Estimated study time: 2 hours."
      ]
     },
@@ -6198,7 +6198,7 @@
      "title": "1. Introduction",
      "items": [
       "Explain WAL, undo/redo, checkpoints, shadow paging and crash recovery.",
-      "This is module 19 of 26 in the DBMS Masterclass, phase 05.",
+      "This is chapter 19 of 26 in the DBMS Masterclass, phase 05.",
       "Estimated study time: 3 hours."
      ]
     },
@@ -6502,7 +6502,7 @@
      "title": "1. Introduction",
      "items": [
       "Explain fragmentation, replication, sharding, distributed transactions and consistency trade-offs.",
-      "This is module 20 of 26 in the DBMS Masterclass, phase 06.",
+      "This is chapter 20 of 26 in the DBMS Masterclass, phase 06.",
       "Estimated study time: 3 hours."
      ]
     },
@@ -6806,7 +6806,7 @@
      "title": "1. Introduction",
      "items": [
       "Match document, key-value, wide-column and graph stores to real access patterns.",
-      "This is module 21 of 26 in the DBMS Masterclass, phase 06.",
+      "This is chapter 21 of 26 in the DBMS Masterclass, phase 06.",
       "Estimated study time: 3 hours."
      ]
     },
@@ -7110,7 +7110,7 @@
      "title": "1. Introduction",
      "items": [
       "Apply authentication, authorization, least privilege, injection defence, encryption and auditing.",
-      "This is module 22 of 26 in the DBMS Masterclass, phase 07.",
+      "This is chapter 22 of 26 in the DBMS Masterclass, phase 07.",
       "Estimated study time: 3 hours."
      ]
     },
@@ -7415,7 +7415,7 @@
      "title": "1. Introduction",
      "items": [
       "Plan backups, restores, migrations, monitoring, availability and capacity.",
-      "This is module 23 of 26 in the DBMS Masterclass, phase 07.",
+      "This is chapter 23 of 26 in the DBMS Masterclass, phase 07.",
       "Estimated study time: 3 hours."
      ]
     },
@@ -7721,7 +7721,7 @@
      "title": "1. Introduction",
      "items": [
       "Separate transactional and analytical workloads and model star/snowflake warehouses.",
-      "This is module 24 of 26 in the DBMS Masterclass, phase 07.",
+      "This is chapter 24 of 26 in the DBMS Masterclass, phase 07.",
       "Estimated study time: 3 hours."
      ]
     },
@@ -8027,7 +8027,7 @@
      "title": "1. Introduction",
      "items": [
       "Gather requirements, choose a DBMS, and design schema, indexes, transactions, scaling and recovery together.",
-      "This is module 25 of 26 in the DBMS Masterclass, phase 08.",
+      "This is chapter 25 of 26 in the DBMS Masterclass, phase 08.",
       "Estimated study time: 4 hours."
      ]
     },
@@ -8332,7 +8332,7 @@
      "title": "1. Introduction",
      "items": [
       "Deliver and defend a complete database design from requirements through recovery and security.",
-      "This is module 26 of 26 in the DBMS Masterclass, phase 08.",
+      "This is chapter 26 of 26 in the DBMS Masterclass, phase 08.",
       "Estimated study time: 5 hours."
      ]
     },
