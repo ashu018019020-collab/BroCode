@@ -160,6 +160,16 @@ export interface NModule {
   level: NCourseLevel;
   hours: number;
   goal: string;
+  /** Downloadable Colab/Jupyter pack for framework-only material; never offered to the offline kernel. */
+  colab?: {
+    file: string;
+    title: string;
+    description: string;
+    framework: string;
+    modules: string[];
+    requirements: string[];
+    datasets: string[];
+  };
   counts: Record<NSectionKey, number>;
   entries: number;
   sections: Record<NSectionKey, NEntry[]>;

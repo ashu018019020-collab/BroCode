@@ -1,0 +1,521 @@
+{
+  "phase": {
+    "id": "phase-01",
+    "no": 1,
+    "title": "Database Fundamentals",
+    "goal": "Build the vocabulary and mental model of a database system before touching schemas, indexes or transactions."
+  },
+  "modules": [
+    {
+      "id": "dbms01",
+      "no": 1,
+      "title": "Introduction to Database Management Systems",
+      "goal": "Explain what data, a database, a DBMS and an RDBMS are, and why a file system is not a database.",
+      "level": "beginner",
+      "hours": 3,
+      "topics": [
+        {
+          "id": "t01",
+          "title": "Data, Information and a Database",
+          "simple": "Data ek raw fact hai, jaise 'Aarav' ya '82'. Information tab banti hai jab data ko context milta hai: 'Aarav ke 82 marks hain'. Database in facts ko organised form me store karta hai.",
+          "pro": "Data is a recorded fact or value. Information is data interpreted in context. A database is an organised collection of related, persisted data with a schema, constraints and controlled access.",
+          "points": [
+            "A value alone is data; a query plus context turns it into information.",
+            "A database stores related facts, not one unrelated file per question.",
+            "A schema names the fields and types before rows are inserted."
+          ],
+          "example": {
+            "sql": "SELECT 'Aarav' AS student, 82 AS marks;",
+            "output": "student | marks\nAarav   | 82"
+          }
+        },
+        {
+          "id": "t02",
+          "title": "DBMS, RDBMS and SQL",
+          "simple": "DBMS wo software hai jo database ko manage karta hai. RDBMS tables aur keys ke saath manage karta hai. SQL wo language hai jisse hum RDBMS se baat karte hain.",
+          "pro": "A DBMS defines, stores, queries, secures and recovers databases. An RDBMS is a DBMS built on the relational model: data lives in relations, keys declare relationships and SQL is the declarative query language.",
+          "points": [
+            "Every RDBMS is a DBMS, but not every DBMS is relational.",
+            "SQL is a language; PostgreSQL, MySQL and SQLite are products.",
+            "The DBMS owns storage, concurrency, permissions and recovery."
+          ],
+          "example": {
+            "sql": "CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT NOT NULL);\nINSERT INTO students (name) VALUES ('Aarav');\nSELECT id, name FROM students;",
+            "output": "id | name\n1  | Aarav"
+          }
+        },
+        {
+          "id": "t03",
+          "title": "File System vs DBMS",
+          "simple": "File system me har program apni file sambhalta hai, isliye duplicate data aur inconsistency aati hai. DBMS ek jagah rules ke saath data rakhta hai.",
+          "pro": "A file-processing system gives programs direct file access, so redundancy, inconsistent copies, weak concurrency and ad-hoc recovery are the application's problem. A DBMS centralises definition, integrity, concurrent access, indexing, transactions and recovery.",
+          "points": [
+            "A DBMS enforces constraints at write time; a file system usually does not.",
+            "A DBMS coordinates concurrent writers; two programs editing one file can overwrite each other.",
+            "A DBMS provides crash recovery, backup primitives and query optimisation."
+          ],
+          "example": {
+            "sql": "-- The same fact in two files can drift.\n-- The DBMS version has one row and one constraint:\nCREATE TABLE students (id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL);",
+            "output": "One source of truth; duplicate email is rejected."
+          }
+        },
+        {
+          "id": "t04",
+          "title": "Users, Administrators and Real Applications",
+          "simple": "Database ke different users hote hain: application developer, data analyst, DBA aur end user. DBA security, backup aur performance sambhalta hai.",
+          "pro": "Database users include application developers, analysts, end users and database administrators. The DBA owns availability, security, backup and recovery, capacity and performance; application code owns correct transactions and access patterns.",
+          "points": [
+            "A DBA does not replace application-level validation.",
+            "Least privilege means each role gets only the access it needs.",
+            "A production database has monitoring, backups and an owner, not just a schema."
+          ],
+          "example": {
+            "sql": "CREATE TABLE courses (id INTEGER PRIMARY KEY, title TEXT NOT NULL);\nCREATE TABLE enrollments (\n  student_id INTEGER REFERENCES students(id),\n  course_id INTEGER REFERENCES courses(id),\n  PRIMARY KEY (student_id, course_id)\n);",
+            "output": "A college database with students, courses and enrolments."
+          }
+        }
+      ],
+      "visual": "Application -> DBMS -> Database files\n                       |\n             query processor + storage manager + transaction manager\n\nA college stores students, teachers, courses, enrolments and examinations.\nExcel files duplicate the student name in every sheet; a DBMS stores it once and references it by key.",
+      "realWorld": [
+        "A college replaces separate Excel sheets for attendance, marks and fees with one student record referenced by every department.",
+        "An e-commerce checkout reads a product row, writes an order and reserves stock in one transaction."
+      ],
+      "worked": {
+        "problem": "A college keeps student names in an admissions sheet, a marks sheet and a fees sheet. Explain two failures this design creates.",
+        "steps": [
+          "Compare the three copies: the same student can have different spellings or email addresses.",
+          "Imagine a name correction: two sheets are updated and one is missed.",
+          "Ask what happens when two clerks edit the same row at once in a shared file."
+        ],
+        "answer": "The copies can disagree (update anomaly), the same student can be inserted twice (redundancy) and concurrent edits can overwrite each other. A DBMS stores one student row, enforces a key and coordinates writers."
+      },
+      "challenges": [
+        "List five facts a college database must store and one rule that protects each fact.",
+        "Explain why adding a second spreadsheet is not the same as adding a second table with a foreign key."
+      ],
+      "project": {
+        "tier": "Beginner",
+        "title": "College Data Model Audit",
+        "brief": "Take a college's existing Excel sheets, list duplicated facts, propose tables and keys, and explain which anomalies the DBMS removes."
+      },
+      "banks": {
+        "learn": [
+          {
+            "q": "Which statement best distinguishes data from information?",
+            "options": ["Data is a recorded fact; information is data interpreted in context", "Data is always numeric; information is always text", "Information is stored; data is only displayed", "They are exact synonyms in a database"],
+            "answer": "Data is a recorded fact; information is data interpreted in context",
+            "why": "The raw value is data; meaning comes from context and interpretation."
+          },
+          {
+            "q": "What is an RDBMS?",
+            "options": ["A DBMS built on the relational model with relations, keys and SQL", "A file system with one folder per table", "A NoSQL document store", "A query language"],
+            "answer": "A DBMS built on the relational model with relations, keys and SQL",
+            "why": "An RDBMS is a DBMS whose data model is relational."
+          },
+          {
+            "q": "Which problem is a DBMS specifically designed to solve?",
+            "options": ["Coordinated integrity, concurrency and recovery over shared data", "Writing application user-interface code", "Replacing every programming language", "Making all queries run in constant time"],
+            "answer": "Coordinated integrity, concurrency and recovery over shared data",
+            "why": "Central management is the DBMS's reason to exist."
+          },
+          {
+            "q": "Who normally owns backup, recovery and access policy in a production database?",
+            "options": ["The database administrator", "Every end user independently", "The CSS designer", "The browser cache"],
+            "answer": "The database administrator",
+            "why": "The DBA owns availability, security and operational recovery."
+          }
+        ],
+        "interview": [
+          {
+            "q": "Why not store all application data in JSON files?",
+            "answer": "Files can work for small local state, but they lack declarative constraints, multi-row transactions, concurrent-writer coordination, indexes and recovery. A DBMS centralises those concerns and gives one queryable source of truth."
+          },
+          {
+            "q": "What does SQL do, and what does it not do?",
+            "answer": "SQL declares the result you want and the changes you want to make. It does not by itself guarantee a good physical plan, a safe application transaction or a backup strategy; the DBMS and the application still own those."
+          }
+        ],
+        "labs": [
+          {
+            "title": "Create the college core",
+            "task": "Create students, courses and enrolments with a composite primary key on enrolments.",
+            "solution": "CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT NOT NULL);\nCREATE TABLE courses (id INTEGER PRIMARY KEY, title TEXT NOT NULL);\nCREATE TABLE enrollments (\n  student_id INTEGER NOT NULL REFERENCES students(id),\n  course_id INTEGER NOT NULL REFERENCES courses(id),\n  PRIMARY KEY (student_id, course_id)\n);",
+            "expected": "Three tables; an enrolment cannot reference a missing student or course."
+          },
+          {
+            "title": "Find one source of truth",
+            "task": "Rewrite a duplicated college spreadsheet as two related tables and name the foreign key.",
+            "solution": "students(id, name, email)\ncourses(id, title)\nenrollments(student_id, course_id)\nenrollments.student_id REFERENCES students(id)",
+            "expected": "The student's name appears once; enrolments reference the student key."
+          }
+        ],
+        "logic": [
+          {
+            "q": "If every RDBMS is a DBMS, why can a statement about DBMSs be false for RDBMSs?",
+            "answer": "A DBMS is the broader category. A statement may allow non-relational models that an RDBMS does not support, so the implication only runs one way."
+          }
+        ],
+        "debug": [
+          {
+            "title": "Two sources of truth",
+            "broken": "The app updates students.name in one table but prints a cached name from a second table.",
+            "fix": "Store the name once and join to it, or make the second copy a deliberate denormalization with a refresh rule.",
+            "error": "The two copies drift after an update.",
+            "expected": "One authoritative student row and a documented read model."
+          }
+        ],
+        "revision": [
+          {
+            "q": "Define data, information, database, DBMS and RDBMS in one line each.",
+            "answer": "Data is a recorded fact; information is interpreted data; a database is organised related data; a DBMS manages it; an RDBMS is a relational DBMS."
+          },
+          {
+            "q": "Name three jobs a DBMS does beyond storing bytes.",
+            "answer": "Constraint enforcement, concurrent access control and crash recovery (also indexing, query planning, security and backup)."
+          }
+        ]
+      }
+    },
+    {
+      "id": "dbms02",
+      "no": 2,
+      "title": "DBMS Architecture and Components",
+      "goal": "Trace a query from a client through the schema layers, query processor, storage manager and transaction manager.",
+      "level": "beginner",
+      "hours": 3,
+      "topics": [
+        {
+          "id": "t01",
+          "title": "One-, Two- and Three-Tier Architecture",
+          "simple": "One-tier me sab ek machine par hota hai. Two-tier me client directly server se baat karta hai. Three-tier me client, application server aur database server alag hote hain.",
+          "pro": "Tiering describes where presentation, application logic and data management execute. Three-tier separates the client, the application server and the database server, which improves security and scalability but adds network hops.",
+          "points": [
+            "Tiers are deployment boundaries, not necessarily physical machines.",
+            "A three-tier design keeps database credentials out of the client.",
+            "More tiers add latency and operational surface."
+          ],
+          "example": {
+            "sql": "Client (browser) -> API server -> DBMS -> storage\nA browser sends a request; the API validates it; the DBMS plans and executes the query.",
+            "output": "The client never needs the database password."
+          }
+        },
+        {
+          "id": "t02",
+          "title": "Three-Schema Architecture",
+          "simple": "External schema batata hai user ko kya dikhta hai, conceptual schema poora logical design hai, aur internal schema batata hai data disk par kaise stored hai.",
+          "pro": "The three-schema architecture separates the external (view) level, conceptual (logical) level and internal (physical) level. This separation enables logical and physical data independence.",
+          "points": [
+            "External schemas tailor access for different users.",
+            "The conceptual schema owns entities, relationships and constraints.",
+            "The internal schema owns files, pages, indexes and access paths."
+          ],
+          "example": {
+            "sql": "CREATE VIEW student_marks AS\nSELECT s.name, e.course_id, e.marks\nFROM students s JOIN enrollments e ON e.student_id = s.id;",
+            "output": "A view exposes only the columns the user needs."
+          }
+        },
+        {
+          "id": "t03",
+          "title": "Query Processor, Storage Manager and Transaction Manager",
+          "simple": "Query processor SQL ko parse, plan aur execute karta hai. Storage manager pages aur indexes sambhalta hai. Transaction manager ACID aur concurrency sambhalta hai.",
+          "pro": "The query processor parses, validates and optimises statements; the storage manager owns buffer pools, files, pages and indexes; the transaction manager coordinates atomicity, isolation, logging and recovery.",
+          "points": [
+            "The parser checks syntax and names before execution.",
+            "The optimiser chooses an access path and join order.",
+            "The buffer manager decides which pages stay in memory."
+          ],
+          "example": {
+            "sql": "EXPLAIN QUERY PLAN\nSELECT s.name FROM students s WHERE s.id = 1;",
+            "output": "SEARCH students USING INTEGER PRIMARY KEY (rowid=?)"
+          }
+        },
+        {
+          "id": "t04",
+          "title": "Metadata and the Database Catalog",
+          "simple": "Catalog ek dictionary hai jisme table names, columns, types, keys, indexes aur permissions stored hote hain.",
+          "pro": "The database catalog is system metadata describing schemas, tables, columns, constraints, indexes, users and statistics. The optimiser and access-control layer read it on every query.",
+          "points": [
+            "Catalog statistics help the optimiser estimate row counts.",
+            "Schema changes update the catalog, not only the user tables.",
+            "A stale catalog can produce a poor plan even when the query is correct."
+          ],
+          "example": {
+            "sql": "SELECT name, type FROM sqlite_master WHERE type = 'table';",
+            "output": "students | table\ncourses  | table"
+          }
+        }
+      ],
+      "visual": "external schema (views)  ->  conceptual schema (tables + relationships)  ->  internal schema (files, pages, indexes)\n\nClient -> query processor -> optimiser -> executor -> buffer manager -> storage\n                                      transaction manager -> log + locks",
+      "realWorld": [
+        "A banking API is a three-tier system: the browser cannot connect directly to the ledger database.",
+        "A reporting view hides salary columns while the underlying employee table still stores them."
+      ],
+      "worked": {
+        "problem": "A query selects one student by id. Which components touch it?",
+        "steps": [
+          "The client sends SQL to the server.",
+          "The parser validates the table and column names against the catalog.",
+          "The optimiser sees the primary-key predicate and chooses a key lookup.",
+          "The executor asks the buffer manager for the page, then returns the row."
+        ],
+        "answer": "Parser, catalog, optimiser, executor, buffer/storage manager and the connection layer all participate; the transaction manager participates if the statement is inside a transaction."
+      },
+      "challenges": [
+        "Draw a three-tier architecture for a college portal and mark where authentication happens.",
+        "Explain why a view can improve security without changing the base table."
+      ],
+      "project": {
+        "tier": "Beginner",
+        "title": "Architecture Trace",
+        "brief": "Trace one read and one write request through a three-tier DBMS diagram, naming the component and failure mode at each hop."
+      },
+      "banks": {
+        "learn": [
+          {
+            "q": "What does a three-tier database architecture separate?",
+            "options": ["Client presentation, application logic and data management", "Tables, rows and columns", "Primary, alternate and foreign keys", "Insert, update and delete"],
+            "answer": "Client presentation, application logic and data management",
+            "why": "The tiers are deployment and trust boundaries."
+          },
+          {
+            "q": "Which schema level describes tables, relationships and constraints?",
+            "options": ["Conceptual schema", "Internal schema", "External schema", "Buffer pool"],
+            "answer": "Conceptual schema",
+            "why": "It is the logical design shared by the database."
+          },
+          {
+            "q": "What is the main job of the query optimiser?",
+            "options": ["Choose an execution plan and access path", "Store rows on disk", "Authenticate users", "Create backups"],
+            "answer": "Choose an execution plan and access path",
+            "why": "The optimiser compares plans using rules and statistics."
+          },
+          {
+            "q": "Where are table definitions and index metadata stored?",
+            "options": ["In the database catalog", "In the browser's CSS", "Only in application comments", "In the query result"],
+            "answer": "In the database catalog",
+            "why": "The catalog is the system's own metadata store."
+          }
+        ],
+        "interview": [
+          {
+            "q": "What is physical data independence?",
+            "answer": "It is the ability to change storage structures such as files, indexes or page layout without changing the conceptual schema or application queries."
+          },
+          {
+            "q": "Why does a three-tier architecture improve database security?",
+            "answer": "The client never receives database credentials or a direct database connection; the application server enforces authentication, authorization and parameterized queries at the trust boundary."
+          }
+        ],
+        "labs": [
+          {
+            "title": "Inspect the catalog",
+            "task": "List the tables in a SQLite database and explain where the result comes from.",
+            "solution": "SELECT name, type FROM sqlite_master WHERE type = 'table' ORDER BY name;",
+            "expected": "One row per user table, read from SQLite's catalog."
+          },
+          {
+            "title": "Expose a safe view",
+            "task": "Create a view that shows student names and marks but not email addresses.",
+            "solution": "CREATE VIEW student_marks AS\nSELECT s.id, s.name, e.course_id, e.marks\nFROM students s JOIN enrollments e ON e.student_id = s.id;",
+            "expected": "The view exposes only the selected columns."
+          }
+        ],
+        "logic": [
+          {
+            "q": "Why can a logically correct query still be slow?",
+            "answer": "The result is correct, but the chosen physical plan may scan too many rows or pages; statistics, indexes, join order and data distribution decide the cost."
+          }
+        ],
+        "debug": [
+          {
+            "title": "Client talks to the database directly",
+            "broken": "A browser bundle contains the production database password and connects directly.",
+            "fix": "Move the connection behind an authenticated API and use a least-privilege database user.",
+            "error": "The credential is public and the client bypasses application checks.",
+            "expected": "A three-tier boundary with no database secret in the client."
+          }
+        ],
+        "revision": [
+          {
+            "q": "Name the three schema levels.",
+            "answer": "External (views), conceptual (logical tables) and internal (physical storage)."
+          },
+          {
+            "q": "Which component keeps frequently used pages in memory?",
+            "answer": "The buffer manager, using a buffer pool."
+          }
+        ]
+      }
+    },
+    {
+      "id": "dbms03",
+      "no": 3,
+      "title": "Database Models and Types",
+      "goal": "Compare hierarchical, network, relational, object and NoSQL models, and choose one for a real workload.",
+      "level": "beginner",
+      "hours": 3,
+      "topics": [
+        {
+          "id": "t01",
+          "title": "Hierarchical and Network Models",
+          "simple": "Hierarchical model tree jaisa hota hai: ek parent, kai children. Network model records ko graph ki tarah jodta hai.",
+          "pro": "The hierarchical model represents data as a tree with one parent per record; the network model uses sets and pointers to represent many-to-many relationships. Both predate the relational model and are tied closely to physical navigation.",
+          "points": [
+            "Hierarchical access is fast along a known path but awkward for new relationships.",
+            "Network models can represent many-to-many links but expose navigational complexity.",
+            "Relational systems replaced pointer navigation with declarative keys and joins."
+          ],
+          "example": {
+            "sql": "-- Hierarchical: department -> employee -> dependant\n-- Network: employee can belong to multiple project sets",
+            "output": "The old models encode paths; the relational model asks for a result."
+          }
+        },
+        {
+          "id": "t02",
+          "title": "Relational, Object and Object-Relational Models",
+          "simple": "Relational model tables use karta hai. Object model data ko objects me rakhta hai. Object-relational model tables me complex objects bhi allow karta hai.",
+          "pro": "The relational model uses relations, keys and SQL; the object model stores typed objects with identity and inheritance; object-relational systems extend relations with complex types, methods and inheritance while retaining SQL.",
+          "points": [
+            "Relational systems are strong for ad-hoc queries and integrity.",
+            "Object models fit complex typed structures but complicate ad-hoc querying.",
+            "Object-relational features vary widely by vendor."
+          ],
+          "example": {
+            "sql": "CREATE TABLE products (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  attributes TEXT -- JSON/document-like payload when needed\n);",
+            "output": "A relational core with an optional flexible attribute column."
+          }
+        },
+        {
+          "id": "t03",
+          "title": "Document, Key-Value, Wide-Column and Graph Models",
+          "simple": "Document model JSON documents rakhta hai. Key-value model key se value deta hai. Wide-column model rows ko columns ke families me rakhta hai. Graph model nodes aur edges par kaam karta hai.",
+          "pro": "Document databases store nested documents; key-value stores map keys to opaque values; wide-column stores organise sparse rows by column families; graph databases make relationships first-class and traverse them efficiently.",
+          "points": [
+            "Choose a model by access pattern, not by popularity.",
+            "Document stores fit aggregate reads; graph stores fit deep relationship traversal.",
+            "Denormalized documents trade joins for duplicated data and update rules."
+          ],
+          "example": {
+            "sql": "-- Relational order + items\n-- Document order: {id, customer, items:[{sku, qty, price}], total}\n-- Graph: (customer)-[:PLACED]->(order)-[:CONTAINS]->(product)",
+            "output": "Three models for the same business fact."
+          }
+        },
+        {
+          "id": "t04",
+          "title": "Choosing a Database Model",
+          "simple": "Agar data fixed tables aur joins me fit hai to relational. Agar documents self-contained hain to document. Agar relationships deep hain to graph. Agar simple key lookup chahiye to key-value.",
+          "pro": "Database selection starts from access patterns, consistency needs, transaction boundaries, query shapes, growth and operational constraints. Relational is the default for transactional integrity; alternatives win on a specific shape such as aggregate documents, cache lookups or graph traversal.",
+          "points": [
+            "Do not choose NoSQL merely to avoid schema design.",
+            "A mixed system can use a relational source of truth and specialized read stores.",
+            "Write the top five queries before choosing the model."
+          ],
+          "example": {
+            "sql": "E-commerce: relational orders + payments; document product catalogue; graph recommendations.\nBanking: relational ledger with strict transactions.\nSocial graph: graph traversal plus a document feed cache.",
+            "output": "Different models for different access patterns."
+          }
+        }
+      ],
+      "visual": "hierarchical:   root -> child -> child\nnetwork:        node <-> node <-> node\nrelational:     table + key -> table + key\ndocument:       { id, nested: [ ... ] }\ngraph:          (node)-[edge]->(node)",
+      "realWorld": [
+        "A bank ledger stays relational because every transfer needs an auditable transaction and joins.",
+        "A product catalogue may store variants as documents while orders remain relational."
+      ],
+      "worked": {
+        "problem": "Choose a model for an e-commerce catalogue, a bank ledger and a social network.",
+        "steps": [
+          "List the dominant reads: catalogue variants, account balances, friend recommendations.",
+          "List the integrity rules: product data can be flexible; money and orders cannot be inconsistent.",
+          "Match the model: document for variants, relational for ledger, graph for relationships."
+        ],
+        "answer": "Catalogue: document or relational with JSON attributes. Ledger: relational with ACID. Social graph: graph database or relational edges plus a graph index."
+      },
+      "challenges": [
+        "Write five queries for a food-delivery app, then choose a model for each query.",
+        "Name one integrity rule a document store makes harder to enforce than a relational schema."
+      ],
+      "project": {
+        "tier": "Beginner",
+        "title": "Model Selection Brief",
+        "brief": "For three domains, compare two database models, state the access pattern each optimises and name the consistency trade-off."
+      },
+      "banks": {
+        "learn": [
+          {
+            "q": "Which model stores records in a tree with one parent path?",
+            "options": ["Hierarchical", "Relational", "Graph", "Document"],
+            "answer": "Hierarchical",
+            "why": "The hierarchy is a tree; each child has one parent path."
+          },
+          {
+            "q": "Which model makes relationships first-class and traversal cheap?",
+            "options": ["Graph", "Flat file", "Key-value", "Hierarchical"],
+            "answer": "Graph",
+            "why": "Graph stores vertices and edges directly."
+          },
+          {
+            "q": "What is the usual default for transactional integrity and ad-hoc joins?",
+            "options": ["Relational", "Key-value", "Document", "Wide-column"],
+            "answer": "Relational",
+            "why": "Relational systems combine constraints, joins and transactions."
+          },
+          {
+            "q": "What should drive database-model selection first?",
+            "options": ["Access patterns and consistency requirements", "The latest social-media trend", "The colour of the admin dashboard", "The number of columns in a spreadsheet"],
+            "answer": "Access patterns and consistency requirements",
+            "why": "A model is a fit for reads, writes and integrity needs."
+          }
+        ],
+        "interview": [
+          {
+            "q": "When would you choose a document database over a relational one?",
+            "answer": "When the dominant unit is a self-contained aggregate with variable shape, fetched and updated as a document, and the application can tolerate weaker cross-document joins or enforces them at the service layer. Orders and payments still often need a relational or transactional core."
+          },
+          {
+            "q": "Why is 'NoSQL is faster' an incomplete claim?",
+            "answer": "Speed depends on the query, data model, indexes and consistency level. A key lookup can be fast in a key-value store, while an ad-hoc join or multi-entity transaction may be much slower or unavailable."
+          }
+        ],
+        "labs": [
+          {
+            "title": "Model one order three ways",
+            "task": "Sketch the same order in relational, document and graph models.",
+            "solution": "Relational: customers, orders, order_items, products.\nDocument: { orderId, customer, items:[{sku, qty, price}] }\nGraph: (customer)-[:PLACED]->(order)-[:CONTAINS]->(product)",
+            "expected": "Each sketch names the unit of read and the relationship representation."
+          },
+          {
+            "title": "Pick a model with a reason",
+            "task": "Choose a model for a banking ledger and justify it in two sentences.",
+            "solution": "Relational: transfers need atomic multi-row updates, foreign keys, audit queries and mature recovery. A document model would duplicate balances and make cross-account integrity harder.",
+            "expected": "A justified choice tied to transactions and integrity."
+          }
+        ],
+        "logic": [
+          {
+            "q": "Why can denormalizing a document reduce read cost but increase write risk?",
+            "answer": "The read needs fewer joins, but duplicated fields must be updated in every copy; a missed update creates inconsistent documents."
+          }
+        ],
+        "debug": [
+          {
+            "title": "NoSQL for the wrong reason",
+            "broken": "A team chooses a document store because 'schema design is hard', then needs weekly cross-document reconciliation.",
+            "fix": "Model the transactional entities relationally or add a clear aggregate boundary and consistency process.",
+            "error": "The chosen model does not fit the query and integrity shape.",
+            "expected": "A model choice backed by access patterns and consistency rules."
+          }
+        ],
+        "revision": [
+          {
+            "q": "Name four non-relational model families.",
+            "answer": "Document, key-value, wide-column and graph."
+          },
+          {
+            "q": "Which model would you start with for a bank transfer ledger?",
+            "answer": "Relational, because it needs multi-row atomicity, constraints and auditable joins."
+          }
+        ]
+      }
+    }
+  ]
+}

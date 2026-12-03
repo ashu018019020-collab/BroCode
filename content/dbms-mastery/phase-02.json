@@ -1,0 +1,801 @@
+{
+  "phase": {
+    "id": "phase-02",
+    "no": 2,
+    "title": "Relational Database Design",
+    "goal": "Turn a real-world problem into relations, keys, ER diagrams and relational algebra."
+  },
+  "modules": [
+    {
+      "id": "dbms04",
+      "no": 4,
+      "title": "Relational Data Model",
+      "goal": "Use relations, tuples, domains, keys and integrity constraints precisely.",
+      "level": "beginner",
+      "hours": 3,
+      "topics": [
+        {
+          "id": "t01",
+          "title": "Relation, Tuple, Attribute and Domain",
+          "simple": "Table ek relation hai, row tuple, column attribute aur column ka allowed type domain. Degree columns ki count hai, cardinality rows ki.",
+          "pro": "A relation is a named set of tuples over a fixed set of attributes. Each attribute draws values from a domain; degree is the number of attributes and cardinality is the number of tuples. A relation has no duplicate rows and no ordering.",
+          "points": [
+            "A relation is a set: duplicate tuples are not allowed.",
+            "Column order and row order are not semantically meaningful.",
+            "A domain defines legal values and operations."
+          ],
+          "example": {
+            "sql": "CREATE TABLE students (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  marks INTEGER CHECK (marks BETWEEN 0 AND 100)\n);",
+            "output": "Degree 3; each row is one student tuple."
+          }
+        },
+        {
+          "id": "t02",
+          "title": "Super, Candidate, Primary and Alternate Keys",
+          "simple": "Super key koi bhi set jo row unique kare. Candidate key minimal unique set hai. Primary key chosen candidate hai; baaki alternate keys hain.",
+          "pro": "A superkey uniquely identifies a tuple; a candidate key is a minimal superkey; the primary key is the selected candidate key and cannot be NULL; alternate keys are the remaining candidate keys. A composite key uses multiple attributes.",
+          "points": [
+            "Minimal means no attribute can be removed while preserving uniqueness.",
+            "A primary key may be natural or surrogate, but must be stable.",
+            "A foreign key references a candidate key, usually the primary key."
+          ],
+          "example": {
+            "sql": "CREATE TABLE enrollments (\n  student_id INTEGER,\n  course_id INTEGER,\n  PRIMARY KEY (student_id, course_id)\n);",
+            "output": "The pair is unique; each column alone is not."
+          }
+        },
+        {
+          "id": "t03",
+          "title": "Foreign Keys and Referential Integrity",
+          "simple": "Foreign key ek table ke column ko doosri table ke key se jodta hai. Isse orphan row nahi banti.",
+          "pro": "A foreign key is an attribute set whose values must match a candidate key in the referenced relation, or be NULL when allowed. Referential integrity prevents dangling references and defines ON DELETE/ON UPDATE actions.",
+          "points": [
+            "The referenced key must be unique in the parent table.",
+            "CASCADE is a policy, not a default you should apply blindly.",
+            "A nullable foreign key can represent an optional relationship."
+          ],
+          "example": {
+            "sql": "CREATE TABLE courses (id INTEGER PRIMARY KEY, title TEXT NOT NULL);\nCREATE TABLE enrollments (\n  student_id INTEGER NOT NULL REFERENCES students(id),\n  course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,\n  PRIMARY KEY (student_id, course_id)\n);",
+            "output": "An enrolment cannot name a missing course."
+          }
+        },
+        {
+          "id": "t04",
+          "title": "Integrity, NULL and Constraints",
+          "simple": "Entity integrity primary key ko NULL hone se rokta hai. Domain constraint type/range check karta hai. NULL ka matlab unknown ya missing hai, zero nahi.",
+          "pro": "Entity integrity requires primary-key attributes to be non-NULL; domain constraints restrict values; referential integrity protects relationships. NULL represents an unknown or absent value and follows three-valued logic, so `NULL = NULL` is not true.",
+          "points": [
+            "Use NOT NULL when a value is genuinely required.",
+            "CHECK and UNIQUE are declarative guards at write time.",
+            "Test NULL with IS NULL, not equality."
+          ],
+          "example": {
+            "sql": "SELECT name FROM students WHERE email IS NULL;\n-- never: WHERE email = NULL",
+            "output": "Rows whose email is missing."
+          }
+        }
+      ],
+      "visual": "relation = set of tuples\nstudents(id, name, marks)\n         key  |     |  domain/check\n               foreign key -> courses(id)\n\nsuperkey ⊇ candidate key ⊇ primary key\n(alternate keys are the other minimal candidates)",
+      "realWorld": [
+        "A hospital patient id is a stable key; the patient's phone number is not.",
+        "A food-delivery order item references an order and a menu item, never a copied product name only."
+      ],
+      "worked": {
+        "problem": "A table enrollment(student_id, course_id, student_email, course_title) stores everything. Identify keys and redundancy.",
+        "steps": [
+          "The pair (student_id, course_id) identifies one enrolment if a student takes a course once.",
+          "Student email depends on student_id alone; course title depends on course_id alone.",
+          "Those partial dependencies indicate separate student and course relations."
+        ],
+        "answer": "Keep enrollments(student_id, course_id); move email to students and title to courses. The pair is the primary key of the enrolment relation."
+      },
+      "challenges": [
+        "Find two candidate keys in a relation and explain which one is a better primary key.",
+        "Design a schema where a nullable foreign key represents an optional manager."
+      ],
+      "project": {
+        "tier": "Beginner",
+        "title": "Keys and Constraints Card",
+        "brief": "For a library schema, list every key, domain constraint and referential action, and explain one failure each prevents."
+      },
+      "banks": {
+        "learn": [
+          {
+            "q": "What is a candidate key?",
+            "options": ["A minimal superkey", "Any column with duplicates", "A foreign key only", "A nullable index"],
+            "answer": "A minimal superkey",
+            "why": "A candidate key uniquely identifies tuples and has no removable attribute."
+          },
+          {
+            "q": "Which constraint stops a primary key from being NULL?",
+            "options": ["Entity integrity", "Referential integrity", "Domain independence", "Query optimisation"],
+            "answer": "Entity integrity",
+            "why": "The primary key must identify every tuple."
+          },
+          {
+            "q": "What does a foreign key reference?",
+            "options": ["A candidate key in another relation", "Any text column", "Only a view", "A query plan"],
+            "answer": "A candidate key in another relation",
+            "why": "The referenced key must uniquely identify parent rows."
+          },
+          {
+            "q": "How should you test for a missing value?",
+            "options": ["IS NULL", "= NULL", "== NULL", "LIKE NULL"],
+            "answer": "IS NULL",
+            "why": "NULL follows three-valued logic and never equals itself."
+          }
+        ],
+        "interview": [
+          {
+            "q": "Why is a phone number usually a poor primary key?",
+            "answer": "It can change, be shared, be missing or be reformatted; a stable surrogate key keeps foreign keys and history intact."
+          },
+          {
+            "q": "What is the difference between a primary key and a unique constraint?",
+            "answer": "A primary key identifies the row, rejects NULL and is usually the clustered/primary index; a unique constraint enforces uniqueness but may allow NULL depending on the DBMS."
+          }
+        ],
+        "labs": [
+          {
+            "title": "Build a composite key",
+            "task": "Create an enrolment table with a composite primary key and two foreign keys.",
+            "solution": "CREATE TABLE enrollments (\n  student_id INTEGER NOT NULL REFERENCES students(id),\n  course_id INTEGER NOT NULL REFERENCES courses(id),\n  PRIMARY KEY (student_id, course_id)\n);",
+            "expected": "The pair is unique and both references are enforced."
+          },
+          {
+            "title": "Add a range rule",
+            "task": "Add a marks column that only accepts 0–100.",
+            "solution": "ALTER TABLE enrollments ADD COLUMN marks INTEGER CHECK (marks BETWEEN 0 AND 100);",
+            "expected": "Out-of-range marks are rejected."
+          }
+        ],
+        "logic": [
+          {
+            "q": "Why can a table with a surrogate id still need a UNIQUE constraint on email?",
+            "answer": "The surrogate identifies the row, but the business rule 'one account per email' is separate and must be declared."
+          }
+        ],
+        "debug": [
+          {
+            "title": "Foreign key to a non-key",
+            "broken": "CREATE TABLE orders (customer_id INTEGER REFERENCES customers(phone));",
+            "fix": "Reference customers(id) or add a UNIQUE constraint to phone first.",
+            "error": "The referenced column is not guaranteed unique.",
+            "expected": "A valid candidate key is referenced."
+          }
+        ],
+        "revision": [
+          {
+            "q": "Define degree and cardinality.",
+            "answer": "Degree is the number of attributes; cardinality is the number of tuples."
+          },
+          {
+            "q": "Name the four integrity families in this module.",
+            "answer": "Entity, referential, domain and general/business constraints."
+          }
+        ]
+      }
+    },
+    {
+      "id": "dbms05",
+      "no": 5,
+      "title": "Entity Relationship Model",
+      "goal": "Model entities, attributes and relationships with correct cardinality and participation.",
+      "level": "beginner",
+      "hours": 3,
+      "topics": [
+        {
+          "id": "t01",
+          "title": "Entities, Attributes and Keys",
+          "simple": "Entity ek real thing hai, jaise Student. Attribute uski property hai, jaise name. Key attribute entity ko unique karta hai.",
+          "pro": "An entity is a distinguishable object; an entity set groups entities of one type. Attributes describe properties and may be simple, composite, multivalued, derived or key attributes. A key attribute identifies an entity within its set.",
+          "points": [
+            "Use a noun for an entity and a property for an attribute.",
+            "Do not store a calculated value as a base attribute unless there is a reason.",
+            "A weak entity cannot be identified without its owner."
+          ],
+          "example": {
+            "sql": "Student(id, name, email, date_of_birth)\nCourse(code, title, credits)\nEnrollment(student_id, course_code, grade)",
+            "output": "Three entity sets; Enrollment is the relationship record."
+          }
+        },
+        {
+          "id": "t02",
+          "title": "Relationships, Cardinality and Participation",
+          "simple": "Relationship batata hai entities kaise judi hain: one-to-one, one-to-many ya many-to-many. Participation total ya partial ho sakti hai.",
+          "pro": "A relationship associates entity instances. Cardinality constrains how many instances can participate; participation (total or partial) says whether every entity must participate. Recursive relationships connect an entity set to itself.",
+          "points": [
+            "Many-to-many needs an associative relation in the relational model.",
+            "Total participation is a business rule, not just a drawing style.",
+            "Recursive relationships need a role name such as manager."
+          ],
+          "example": {
+            "sql": "Student 1 --- N Enrollment N --- 1 Course\nA student may have many enrolments; each enrolment belongs to one student.",
+            "output": "The relationship becomes an enrollments table with two foreign keys."
+          }
+        },
+        {
+          "id": "t03",
+          "title": "Weak Entities and Enhanced ER",
+          "simple": "Weak entity owner ke bina identify nahi hoti, jaise order item bina order. EER me inheritance aur specialization add hoti hai.",
+          "pro": "A weak entity has a partial key and depends on an identifying owner; its primary key combines the owner key and partial key. Enhanced ER adds specialization, generalization, categories and attribute inheritance.",
+          "points": [
+            "A weak entity usually has total participation in its identifying relationship.",
+            "Generalization factors common attributes upward; specialization adds subtype-specific ones.",
+            "Do not create a subtype for a temporary flag."
+          ],
+          "example": {
+            "sql": "Order(order_id, customer_id, placed_at)\nOrderItem(order_id, line_no, product_id, qty, price)\nPRIMARY KEY (order_id, line_no)",
+            "output": "OrderItem is weak: order_id plus line_no identifies it."
+          }
+        }
+      ],
+      "visual": "[Student] --places--> (Order) --contains--> [OrderItem]\n    1                 N                  N\n\nStudent = strong entity; OrderItem = weak entity;\nline_no = partial key; order_id = identifying owner key.",
+      "realWorld": [
+        "An order item cannot exist without an order; its line number is only unique inside that order.",
+        "A hospital doctor and patient have a many-to-many relationship through appointments."
+      ],
+      "worked": {
+        "problem": "Draw the ER model for a college with students, courses, teachers and departments.",
+        "steps": [
+          "Identify entity sets: Student, Teacher, Course, Department.",
+          "Add relationships: Department employs Teacher; Teacher teaches Course; Student enrolls in Course.",
+          "Set cardinalities and participation: a course has one department; enrolment is many-to-many."
+        ],
+        "answer": "Entities plus relationship diamonds with cardinalities; Enrollment carries grade and becomes an associative table."
+      },
+      "challenges": [
+        "Model a hospital with patients, doctors, appointments and prescriptions.",
+        "Decide whether a payment is an entity or an attribute of an order, and defend the choice."
+      ],
+      "project": {
+        "tier": "Beginner",
+        "title": "College ER Diagram",
+        "brief": "Create entities, attributes, keys, relationships and cardinalities for a college, then mark weak entities and total participation."
+      },
+      "banks": {
+        "learn": [
+          {
+            "q": "What is a weak entity?",
+            "options": ["An entity that needs an owner key plus a partial key to be identified", "An entity with no attributes", "A table with no rows", "A foreign key"],
+            "answer": "An entity that needs an owner key plus a partial key to be identified",
+            "why": "Its identity depends on an identifying relationship."
+          },
+          {
+            "q": "How is a many-to-many relationship represented relationally?",
+            "options": ["As an associative table with foreign keys to both sides", "As one nullable column", "By deleting one entity", "As a view only"],
+            "answer": "As an associative table with foreign keys to both sides",
+            "why": "The associative relation stores each pair once."
+          },
+          {
+            "q": "What does total participation mean?",
+            "options": ["Every entity in the set must participate", "Only some entities participate", "The relationship has no cardinality", "The table has no key"],
+            "answer": "Every entity in the set must participate",
+            "why": "Total participation is an existence constraint."
+          },
+          {
+            "q": "What is a recursive relationship?",
+            "options": ["A relationship between an entity set and itself", "A relationship with no attributes", "A table copied twice", "A foreign key that is always NULL"],
+            "answer": "A relationship between an entity set and itself",
+            "why": "Roles such as manager and employee distinguish the two sides."
+          }
+        ],
+        "interview": [
+          {
+            "q": "How do you decide between an entity and an attribute?",
+            "answer": "If the thing has its own identity, life cycle, relationships or multiple values, model it as an entity; if it is a single scalar property of one entity, keep it as an attribute."
+          },
+          {
+            "q": "Why is an ER diagram not the final schema?",
+            "answer": "An ER model represents concepts and constraints; the relational schema must choose keys, resolve many-to-many relationships, place foreign keys and decide normalization and physical details."
+          }
+        ],
+        "labs": [
+          {
+            "title": "Model a library loan",
+            "task": "Draw entities and cardinalities for Member, BookCopy and Loan.",
+            "solution": "Member 1 --- N Loan N --- 1 BookCopy; Loan has borrowed_at and returned_at; a copy can have many historical loans.",
+            "expected": "Loan is the relationship entity with two foreign keys and dates."
+          },
+          {
+            "title": "Find the weak entity",
+            "task": "Explain why OrderItem is weak and write its primary key.",
+            "solution": "OrderItem depends on Order; line_no is only unique within an order. PRIMARY KEY (order_id, line_no).",
+            "expected": "The owner key plus partial key identifies the row."
+          }
+        ],
+        "logic": [
+          {
+            "q": "Why can a one-to-one relationship be merged into one table, but a many-to-many cannot?",
+            "answer": "A one-to-one pair can share a row without duplicating facts; a many-to-many pair needs a separate row per pairing, so it needs an associative relation."
+          }
+        ],
+        "debug": [
+          {
+            "title": "Missing cardinality",
+            "broken": "A team draws Student --- Course with no cardinality and creates a course_id column on Student.",
+            "fix": "Mark the relationship many-to-many and add an Enrollment associative table.",
+            "error": "A student can take only one course under the implemented schema.",
+            "expected": "The diagram and schema both allow many enrolments per student."
+          }
+        ],
+        "revision": [
+          {
+            "q": "Name the three common relationship cardinalities.",
+            "answer": "One-to-one, one-to-many and many-to-many."
+          },
+          {
+            "q": "What is an identifying relationship?",
+            "answer": "The relationship through which a weak entity depends on its owner and gets part of its key."
+          }
+        ]
+      }
+    },
+    {
+      "id": "dbms06",
+      "no": 6,
+      "title": "ER Diagram to Relational Schema",
+      "goal": "Convert entities and relationships into tables with correct keys and foreign-key placement.",
+      "level": "intermediate",
+      "hours": 3,
+      "topics": [
+        {
+          "id": "t01",
+          "title": "Mapping Strong and Weak Entities",
+          "simple": "Strong entity ki apni table banti hai. Weak entity ki table me owner ka key plus partial key primary key banta hai.",
+          "pro": "Each strong entity becomes a relation with its key attributes. A weak entity becomes a relation containing its attributes plus the owner's primary key; the primary key is the owner key combined with the partial key.",
+          "points": [
+            "Map every simple attribute to a column.",
+            "Composite attributes may be flattened or kept as a structured type.",
+            "Weak entities keep total participation through NOT NULL foreign keys."
+          ],
+          "example": {
+            "sql": "CREATE TABLE orders (order_id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL);\nCREATE TABLE order_items (\n  order_id INTEGER NOT NULL REFERENCES orders(order_id),\n  line_no INTEGER NOT NULL,\n  product_id INTEGER NOT NULL,\n  PRIMARY KEY (order_id, line_no)\n);",
+            "output": "OrderItem keeps its owner key and partial key."
+          }
+        },
+        {
+          "id": "t02",
+          "title": "Mapping 1:1, 1:N and M:N Relationships",
+          "simple": "1:N me foreign key many side par rakho. M:N ke liye alag table banao. 1:1 me foreign key kisi bhi side, preferably total participation side par.",
+          "pro": "For 1:N, place the parent key as a foreign key on the many side. For M:N, create an associative relation whose composite key is the pair of parent keys. For 1:1, place a unique foreign key on the side with total participation, or merge when appropriate.",
+          "points": [
+            "Foreign keys go on the many side, not the one side.",
+            "Add relationship attributes to the associative table.",
+            "A unique foreign key enforces one-to-one."
+          ],
+          "example": {
+            "sql": "CREATE TABLE departments (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE employees (\n  id INTEGER PRIMARY KEY,\n  department_id INTEGER REFERENCES departments(id)\n);",
+            "output": "One department has many employees; the key sits on employees."
+          }
+        },
+        {
+          "id": "t03",
+          "title": "Multivalued and Composite Attributes",
+          "simple": "Multivalued attribute ke liye alag table banao. Composite attribute ko columns me tod do ya JSON me rakho, depending on query needs.",
+          "pro": "A multivalued attribute becomes its own relation with the owner key and the value. A composite attribute can be flattened into separate columns or stored as a structured/JSON value when the database supports it; flattening preserves queryability and constraints.",
+          "points": [
+            "A multivalued attribute cannot be a single scalar column if duplicates matter.",
+            "The value table's key includes the owner key and the value.",
+            "Do not use comma-separated strings for relational data."
+          ],
+          "example": {
+            "sql": "CREATE TABLE student_phones (\n  student_id INTEGER NOT NULL REFERENCES students(id),\n  phone TEXT NOT NULL,\n  PRIMARY KEY (student_id, phone)\n);",
+            "output": "A student can have many phones without repeating the student row."
+          }
+        }
+      ],
+      "visual": "Entity -> table\n1:N -> parent key on the many side\nM:N -> new table with two foreign keys\nweak -> owner key + partial key\nmultivalued -> new table with owner key + value\ncomposite -> columns (or supported structured type)",
+      "realWorld": [
+        "A customer address may be composite (street, city, postal code) and should be queryable by city.",
+        "A product can have many images; a product_images table prevents comma-separated URLs."
+      ],
+      "worked": {
+        "problem": "Convert: Student(id, name), Course(code, title), Student takes many Courses with grade.",
+        "steps": [
+          "Create students and courses relations.",
+          "The M:N relationship needs its own table.",
+          "The associative key is (student_id, course_code); grade is an attribute of the pairing."
+        ],
+        "answer": "students(id, name); courses(code, title); enrollments(student_id, course_code, grade) with both foreign keys and a composite primary key."
+      },
+      "challenges": [
+        "Map a weak entity with a partial key and prove its primary key is unique.",
+        "Choose between a 1:1 merge and a separate table for a user profile."
+      ],
+      "project": {
+        "tier": "Beginner",
+        "title": "ER to Schema Workbook",
+        "brief": "Convert a six-entity college ER diagram into DDL, marking every foreign key and explaining each cardinality choice."
+      },
+      "banks": {
+        "learn": [
+          {
+            "q": "Where does the foreign key go in a one-to-many relationship?",
+            "options": ["On the many side", "On the one side", "In a separate table always", "Nowhere"],
+            "answer": "On the many side",
+            "why": "Each many-side row references its one parent."
+          },
+          {
+            "q": "How is a many-to-many relationship mapped?",
+            "options": ["A new associative table with two foreign keys", "A nullable column on one table", "A view", "A CHECK constraint"],
+            "answer": "A new associative table with two foreign keys",
+            "why": "The pairing itself needs a row."
+          },
+          {
+            "q": "What is the primary key of a weak entity's table?",
+            "options": ["Owner key plus partial key", "Only the partial key", "Only a surrogate key with no owner", "No key"],
+            "answer": "Owner key plus partial key",
+            "why": "The weak entity is only unique inside its owner."
+          },
+          {
+            "q": "How should a multivalued attribute be stored relationally?",
+            "options": ["In its own table with the owner key", "As a comma-separated string", "As a single NULL", "As a primary key only"],
+            "answer": "In its own table with the owner key",
+            "why": "A separate relation supports multiple values and queries."
+          }
+        ],
+        "interview": [
+          {
+            "q": "How do you enforce a one-to-one relationship?",
+            "answer": "Put the foreign key on one side plus a UNIQUE constraint, or merge the two entities into one table when the lifecycles and access patterns are truly one-to-one."
+          },
+          {
+            "q": "What do you do with a relationship that has attributes?",
+            "answer": "If it is many-to-many, make it an associative table and place the attributes there; if 1:N, the attributes may belong on the many side if they describe that participation."
+          }
+        ],
+        "labs": [
+          {
+            "title": "Map a weak order item",
+            "task": "Write DDL for orders and order_items with a composite key.",
+            "solution": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL);\nCREATE TABLE order_items (\n  order_id INTEGER NOT NULL REFERENCES orders(id),\n  line_no INTEGER NOT NULL,\n  product_id INTEGER NOT NULL,\n  qty INTEGER NOT NULL CHECK (qty > 0),\n  PRIMARY KEY (order_id, line_no)\n);",
+            "expected": "An item is unique only within its order."
+          },
+          {
+            "title": "Convert a 1:N",
+            "task": "Map Department 1—N Employee.",
+            "solution": "CREATE TABLE departments (id INTEGER PRIMARY KEY, name TEXT NOT NULL);\nCREATE TABLE employees (id INTEGER PRIMARY KEY, name TEXT NOT NULL, department_id INTEGER REFERENCES departments(id));",
+            "expected": "The foreign key is on employees."
+          }
+        ],
+        "logic": [
+          {
+            "q": "Why is a comma-separated list of phone numbers a poor relational design?",
+            "answer": "It cannot be uniquely keyed, indexed or constrained per value, and querying one phone requires parsing text."
+          }
+        ],
+        "debug": [
+          {
+            "title": "Foreign key on the wrong side",
+            "broken": "departments has employee_id, but one department can have many employees.",
+            "fix": "Move department_id to employees and reference departments(id).",
+            "error": "The schema allows only one employee per department.",
+            "expected": "Many employees can reference one department."
+          }
+        ],
+        "revision": [
+          {
+            "q": "Give the mapping rule for 1:N, M:N and 1:1.",
+            "answer": "1:N foreign key on the many side; M:N associative table; 1:1 unique foreign key or merge."
+          },
+          {
+            "q": "How is a multivalued attribute mapped?",
+            "answer": "To its own table keyed by the owner key plus the value."
+          }
+        ]
+      }
+    },
+    {
+      "id": "dbms07",
+      "no": 7,
+      "title": "Relational Algebra and Relational Calculus",
+      "goal": "Express queries as relational algebra and read tuple/domain calculus without confusing them with SQL syntax.",
+      "level": "intermediate",
+      "hours": 3,
+      "topics": [
+        {
+          "id": "t01",
+          "title": "Selection, Projection and Set Operations",
+          "simple": "Selection rows filter karta hai, projection columns choose karta hai. Union, intersection aur difference set operations hain.",
+          "pro": "Selection (σ) filters tuples by a predicate; projection (π) chooses attributes and removes duplicates; union, intersection and difference combine union-compatible relations. These operators are the algebra the optimiser reasons about.",
+          "points": [
+            "Selection is horizontal; projection is vertical.",
+            "Set operations require the same degree and compatible domains.",
+            "Projection can reduce duplicate rows because a relation is a set."
+          ],
+          "example": {
+            "sql": "π_name(σ_marks > 80 (Students))\n-- SQL equivalent:\nSELECT DISTINCT name FROM students WHERE marks > 80;",
+            "output": "Names of students above 80, without duplicates."
+          }
+        },
+        {
+          "id": "t02",
+          "title": "Joins, Cartesian Product and Division",
+          "simple": "Join related rows ko jodta hai. Cartesian product har pair banata hai. Division aise values dhoondta hai jo sab required values ke saath match karein.",
+          "pro": "Theta join combines tuples satisfying a predicate; equijoin uses equality; natural join equates same-named attributes and removes the duplicate. Cartesian product pairs every tuple. Division answers 'for all' queries, such as students enrolled in every required course.",
+          "points": [
+            "A join without a predicate is a Cartesian product.",
+            "Natural join depends on attribute names, so rename carefully.",
+            "Division is the algebra behind many 'all' questions."
+          ],
+          "example": {
+            "sql": "Students ⋈ Enrollments\n-- student rows paired with their enrolment rows\nSELECT s.name, e.course_id\nFROM students s JOIN enrollments e ON e.student_id = s.id;",
+            "output": "One row per student-course enrolment."
+          }
+        },
+        {
+          "id": "t03",
+          "title": "Tuple and Domain Relational Calculus",
+          "simple": "Relational calculus declarative hai: result ki condition likhte hain, execution order nahi. Tuple calculus tuples par variables rakhta hai; domain calculus column values par.",
+          "pro": "Tuple relational calculus (TRC) describes a set of tuples satisfying a predicate, e.g. {t | t ∈ Students ∧ t.marks > 80}. Domain relational calculus (DRC) uses domain variables, e.g. {⟨n⟩ | ∃i,m (Students(i,n,m) ∧ m > 80)}. Both are declarative and equivalent in expressive power to relational algebra.",
+          "points": [
+            "Calculus says what; algebra says how to combine relations.",
+            "SQL's SELECT-FROM-WHERE is closer to calculus.",
+            "Safety restrictions prevent infinite or undefined results."
+          ],
+          "example": {
+            "sql": "{ t | t ∈ Students ∧ t.marks > 80 }\n-- domain form:\n{ <n> | ∃ i,m ( Students(i,n,m) ∧ m > 80 ) }",
+            "output": "The set of qualifying student tuples (or names)."
+          }
+        }
+      ],
+      "visual": "σ predicate (rows)     π columns (attributes)\nStudents ──σ marks>80──> qualifying rows ──π name──> names\n\nM:N join: Students ⋈ Enrollments ⋈ Courses\nDivision: students ÷ required_courses = students in every required course",
+      "realWorld": [
+        "A reporting query is often a selection, join and projection composed in a different order by the optimiser.",
+        "An 'all required courses completed' check is a division-shaped question even when written with NOT EXISTS."
+      ],
+      "worked": {
+        "problem": "Given Students(id,name), Courses(id,title), Enrollments(student_id,course_id), list students enrolled in 'DBMS'.",
+        "steps": [
+          "Select the course row with title DBMS.",
+          "Join Enrollments to that course on course_id.",
+          "Join Students on student_id and project name."
+        ],
+        "answer": "π_name(Students ⋈ Enrollments ⋈ σ_title='DBMS'(Courses)). In SQL: SELECT s.name FROM students s JOIN enrollments e ON e.student_id=s.id JOIN courses c ON c.id=e.course_id WHERE c.title='DBMS';"
+      },
+      "challenges": [
+        "Write division for 'students who completed every core course' and then translate it to SQL.",
+        "Explain why natural join can be dangerous when two tables share an unrelated column name."
+      ],
+      "project": {
+        "tier": "Intermediate",
+        "title": "Algebra to SQL Notebook",
+        "brief": "Solve eight college queries in relational algebra, then write the SQL equivalent and explain the join order."
+      },
+      "banks": {
+        "learn": [
+          {
+            "q": "Which operator filters rows?",
+            "options": ["Selection σ", "Projection π", "Union ∪", "Rename ρ"],
+            "answer": "Selection σ",
+            "why": "Selection keeps tuples that satisfy a predicate."
+          },
+          {
+            "q": "What does projection do?",
+            "options": ["Chooses attributes and removes duplicates", "Filters rows", "Creates a foreign key", "Commits a transaction"],
+            "answer": "Chooses attributes and removes duplicates",
+            "why": "Projection returns a relation over the chosen attributes."
+          },
+          {
+            "q": "What is a Cartesian product?",
+            "options": ["Every tuple paired with every tuple", "Only matching rows", "A sorted table", "A grouped aggregate"],
+            "answer": "Every tuple paired with every tuple",
+            "why": "Without a predicate, a join degenerates to a product."
+          },
+          {
+            "q": "Which calculus form uses tuple variables?",
+            "options": ["Tuple relational calculus", "Domain relational calculus", "Relational algebra", "DDL"],
+            "answer": "Tuple relational calculus",
+            "why": "TRC quantifies over tuples; DRC quantifies over domain values."
+          }
+        ],
+        "interview": [
+          {
+            "q": "What is the difference between relational algebra and relational calculus?",
+            "answer": "Algebra is a procedural composition of operators; calculus is a declarative predicate describing the result. They are equivalent in expressive power for safe queries."
+          },
+          {
+            "q": "Why does division matter in interviews?",
+            "answer": "It expresses 'for all' queries, such as a student who completed every required course; SQL implements it with NOT EXISTS or counting distinct required courses."
+          }
+        ],
+        "labs": [
+          {
+            "title": "Translate selection and projection",
+            "task": "Write algebra and SQL for names of students with marks above 80.",
+            "solution": "π_name(σ_marks>80(Students))\nSELECT DISTINCT name FROM students WHERE marks > 80;",
+            "expected": "One column of qualifying names."
+          },
+          {
+            "title": "Write a division query",
+            "task": "Find students enrolled in every course in a required set.",
+            "solution": "SELECT s.id FROM students s\nWHERE NOT EXISTS (\n  SELECT 1 FROM required_courses r\n  WHERE NOT EXISTS (\n    SELECT 1 FROM enrollments e\n    WHERE e.student_id = s.id AND e.course_id = r.course_id\n  )\n);",
+            "expected": "Students with no missing required course."
+          }
+        ],
+        "logic": [
+          {
+            "q": "Why can the optimiser reorder joins without changing the result?",
+            "answer": "Inner joins and selections have algebraic equivalences; the optimiser chooses an order with lower estimated cost while preserving the same relation."
+          }
+        ],
+        "debug": [
+          {
+            "title": "Accidental product",
+            "broken": "SELECT s.name, c.title FROM students s, courses c;",
+            "fix": "Add the enrolment relation and join predicates: FROM students s JOIN enrollments e ON e.student_id=s.id JOIN courses c ON c.id=e.course_id.",
+            "error": "Every student is paired with every course.",
+            "expected": "Only real enrolments appear."
+          }
+        ],
+        "revision": [
+          {
+            "q": "Name the six core algebra operators.",
+            "answer": "Selection, projection, union, difference, Cartesian product and rename (with intersection and joins derived)."
+          },
+          {
+            "q": "What does division answer?",
+            "answer": "A 'for all' question: tuples related to every tuple in a required set."
+          }
+        ]
+      }
+    },
+    {
+      "id": "dbms08",
+      "no": 8,
+      "title": "SQL and DBMS Integration",
+      "goal": "Use the SQL subset that implements relational design, constraints and transactions without duplicating the separate SQL Masterclass.",
+      "level": "beginner",
+      "hours": 3,
+      "topics": [
+        {
+          "id": "t01",
+          "title": "DDL, DML, DQL, DCL and TCL",
+          "simple": "DDL structure banata hai, DML data badalta hai, DQL data padhta hai, DCL permissions deta hai aur TCL transactions control karta hai.",
+          "pro": "SQL statements divide into DDL (CREATE/ALTER/DROP), DML (INSERT/UPDATE/DELETE), DQL (SELECT), DCL (GRANT/REVOKE) and TCL (COMMIT/ROLLBACK/SAVEPOINT). The DBMS maps each to catalog, data, access-control or transaction operations.",
+          "points": [
+            "DDL changes the schema and catalog.",
+            "DML changes rows but does not commit automatically in a transaction.",
+            "DCL is how roles and least privilege are enforced."
+          ],
+          "example": {
+            "sql": "CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT NOT NULL);\nINSERT INTO students (id, name) VALUES (1, 'Aarav');\nSELECT name FROM students;",
+            "output": "Aarav"
+          }
+        },
+        {
+          "id": "t02",
+          "title": "Constraints, Joins and Aggregates",
+          "simple": "Constraints rules enforce karte hain. Joins tables jodte hain. GROUP BY aggregate counts banata hai.",
+          "pro": "PRIMARY KEY, FOREIGN KEY, UNIQUE, NOT NULL and CHECK enforce integrity. Joins combine related rows; GROUP BY with COUNT/SUM/AVG/HAVING summarises groups. These SQL features implement the relational model rather than replacing it.",
+          "points": [
+            "Use parameterized queries for application data.",
+            "WHERE filters rows before grouping; HAVING filters groups.",
+            "A join needs an explicit relationship predicate."
+          ],
+          "example": {
+            "sql": "SELECT c.title, COUNT(e.student_id) AS students\nFROM courses c LEFT JOIN enrollments e ON e.course_id = c.id\nGROUP BY c.id, c.title\nORDER BY students DESC;",
+            "output": "One row per course with its enrolment count, including zero."
+          }
+        },
+        {
+          "id": "t03",
+          "title": "Transactions in SQL",
+          "simple": "Transaction ek logical unit hai. BEGIN ke baad changes ho sakte hain; COMMIT permanent karta hai, ROLLBACK undo.",
+          "pro": "A transaction groups statements so they commit or roll back together. SAVEPOINT allows partial rollback. The DBMS enforces atomicity, isolation and durability through logging and concurrency control; SQL only declares the boundaries.",
+          "points": [
+            "A transfer needs debit and credit in one transaction.",
+            "Do not hold a transaction open while waiting for a user.",
+            "Isolation level changes which anomalies are possible."
+          ],
+          "example": {
+            "sql": "BEGIN;\nUPDATE accounts SET balance = balance - 100 WHERE id = 1;\nUPDATE accounts SET balance = balance + 100 WHERE id = 2;\nCOMMIT;",
+            "output": "Both updates commit together, or neither does."
+          }
+        }
+      ],
+      "visual": "DDL -> catalog/schema\nDML -> rows\nDQL -> result set\nDCL -> privileges\nTCL -> commit/rollback boundary\n\nSQL is the language; the DBMS owns planning, constraints, isolation and recovery.",
+      "realWorld": [
+        "An e-commerce order writes an order, order items and a payment inside one transaction.",
+        "An analytics query joins orders, customers and products but should not lock the checkout path."
+      ],
+      "worked": {
+        "problem": "Write a safe transaction for a bank transfer and explain what happens if the second update fails.",
+        "steps": [
+          "BEGIN a transaction.",
+          "Debit the source account if sufficient balance.",
+          "Credit the destination; if it fails, ROLLBACK.",
+          "COMMIT only when both updates succeed."
+        ],
+        "answer": "The transaction prevents a half-transfer. The DBMS log and recovery ensure the commit/rollback survives a crash."
+      },
+      "challenges": [
+        "Write an order + order_items + payment transaction with a rollback path.",
+        "Explain why an application-level check is not a replacement for a CHECK or FOREIGN KEY."
+      ],
+      "project": {
+        "tier": "Intermediate",
+        "title": "Schema and Transaction Script",
+        "brief": "Implement a small college schema in SQLite, seed it, write five reports and one multi-row transaction with a rollback test."
+      },
+      "banks": {
+        "learn": [
+          {
+            "q": "Which SQL family changes schema objects?",
+            "options": ["DDL", "DML", "DQL", "TCL"],
+            "answer": "DDL",
+            "why": "CREATE/ALTER/DROP define schema and catalog objects."
+          },
+          {
+            "q": "Which clause filters groups after aggregation?",
+            "options": ["HAVING", "WHERE", "ORDER BY", "LIMIT"],
+            "answer": "HAVING",
+            "why": "WHERE filters rows; HAVING filters grouped results."
+          },
+          {
+            "q": "Which statement makes a transaction permanent?",
+            "options": ["COMMIT", "ROLLBACK", "SAVEPOINT", "BEGIN"],
+            "answer": "COMMIT",
+            "why": "Commit makes the transaction durable."
+          },
+          {
+            "q": "What is the best defence against SQL injection?",
+            "options": ["Parameterized queries", "String concatenation", "Hiding the table name", "Disabling errors"],
+            "answer": "Parameterized queries",
+            "why": "Parameters separate code from data."
+          }
+        ],
+        "interview": [
+          {
+            "q": "How does SQL relate to the relational model?",
+            "answer": "SQL is a concrete language that implements relational operations, constraints and transactions; the relational model is the underlying data model."
+          },
+          {
+            "q": "Why should application code not rely on client-side validation alone?",
+            "answer": "Clients can be bypassed; database constraints and server-side validation protect integrity for every writer."
+          }
+        ],
+        "labs": [
+          {
+            "title": "Create and seed a schema",
+            "task": "Create students, courses and enrollments, then insert two students and one enrolment.",
+            "solution": "CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT NOT NULL);\nCREATE TABLE courses (id INTEGER PRIMARY KEY, title TEXT NOT NULL);\nCREATE TABLE enrollments (student_id INTEGER REFERENCES students(id), course_id INTEGER REFERENCES courses(id), PRIMARY KEY (student_id, course_id));\nINSERT INTO students VALUES (1,'Aarav'),(2,'Meera');\nINSERT INTO courses VALUES (10,'DBMS');\nINSERT INTO enrollments VALUES (1,10);",
+            "expected": "One enrolment and no orphan references."
+          },
+          {
+            "title": "Rollback a transfer",
+            "task": "Run a two-account transfer inside a transaction and roll back the second update.",
+            "solution": "BEGIN;\nUPDATE accounts SET balance=balance-100 WHERE id=1;\nSAVEPOINT after_debit;\nUPDATE accounts SET balance=balance+100 WHERE id=2;\nROLLBACK TO after_debit;\nCOMMIT;",
+            "expected": "The debit remains, the credit is undone; the final state is explicit."
+          }
+        ],
+        "logic": [
+          {
+            "q": "Why can a LEFT JOIN plus COUNT produce a different count from COUNT(*) on the right table?",
+            "answer": "COUNT(column) skips NULLs from unmatched rows; COUNT(*) counts the synthetic row. Counting a non-null right-side column gives zero for unmatched groups."
+          }
+        ],
+        "debug": [
+          {
+            "title": "Aggregate in WHERE",
+            "broken": "SELECT city, COUNT(*) FROM students WHERE COUNT(*) > 1 GROUP BY city;",
+            "fix": "Move the aggregate condition to HAVING.",
+            "error": "WHERE cannot filter an aggregate.",
+            "expected": "Cities with more than one student."
+          }
+        ],
+        "revision": [
+          {
+            "q": "What do COMMIT and ROLLBACK do?",
+            "answer": "COMMIT makes the transaction durable; ROLLBACK undoes its changes."
+          },
+          {
+            "q": "Name the five SQL families.",
+            "answer": "DDL, DML, DQL, DCL and TCL."
+          }
+        ]
+      }
+    }
+  ]
+}

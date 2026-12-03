@@ -337,6 +337,7 @@ export const PATH_ROUTE_ALLOWLIST: string[] = [
   '/css',                 // the CSS Mastery course — same rule: modules, not path cards
   '/mysql',               // the MySQL Complete Masterclass — same rule: modules, not path cards
   '/sqlite',              // the Complete SQLite Masterclass — same rule: modules, not path cards
+  '/dbms',                // the DBMS Masterclass — a standalone course, not a roadmap path card
   '/track/:trackSlug',    // owned by the 8 TRACK_DEFS cards
   '/lesson/:sid/:stage',  // owned by the 8 TRACK_DEFS cards
   '/lesson/:sid',

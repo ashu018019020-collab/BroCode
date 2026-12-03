@@ -4,7 +4,7 @@ import { PUBLIC_SUPABASE_CONFIG } from './public-config';
 import type { ProgressSummary } from './progress';
 import type { NumpySyncPayload } from '../learning/numpy-sync';
 import type { MlSyncPayload } from '../learning/ml-sync';
-import type { DlSyncPayload } from '../learning/dl-sync';
+import { dlSchemaGap, type DlSyncPayload } from '../learning/dl-sync';
 
 export type AccountRole = 'user' | 'admin';
 export type AccountStatus = 'active' | 'disabled';
@@ -514,38 +514,57 @@ export async function saveOwnMlProgress(payload: MlSyncPayload): Promise<boolean
  *
  * This reads `dl_per_course`, never NumPy's `per_course` or ML's `ml_per_course`; the existing SELECT
  * policy already limits the row to `auth.uid() = user_id`, so no new table grant or policy is needed.
- * A missing row is `{}` (nothing synced yet); a failed read is null, so the caller can say
- * "unavailable" instead of "empty" and overwrite a real remote payload.
+ * A missing row is `{}` (nothing synced yet). A missing column is reported separately so the UI can
+ * say the migration is pending instead of pretending this deployment has no account API.
  */
-export async function loadOwnDlProgress(): Promise<DlSyncPayload | null> {
+export type OwnDlLoadResult =
+  | { ok: true; payload: DlSyncPayload }
+  | { ok: false; reason: 'missing-schema' | 'unavailable' };
+
+export async function loadOwnDlProgress(): Promise<OwnDlLoadResult> {
   try {
     const { data, error } = await getSupabaseClient()
       .from('progress_snapshots')
       .select('dl_per_course')
       .maybeSingle();
-    if (error) throw authError(error);
+    if (error) {
+      if (dlSchemaGap(error)) return { ok: false, reason: 'missing-schema' };
+      console.warn('[BroCode] Could not read Deep Learning progress directly from Supabase.', error);
+      return { ok: false, reason: 'unavailable' };
+    }
     const raw = data?.dl_per_course;
-    if (raw === undefined || raw === null) return {};
-    return typeof raw === 'object' && !Array.isArray(raw) ? (raw as DlSyncPayload) : null;
+    if (raw === undefined || raw === null) return { ok: true, payload: {} };
+    if (typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, reason: 'unavailable' };
+    return { ok: true, payload: raw as DlSyncPayload };
   } catch (error) {
     console.warn('[BroCode] Could not read Deep Learning progress directly from Supabase.', error);
-    return null;
+    return { ok: false, reason: 'unavailable' };
   }
 }
+
+/** A direct write's outcome; a missing RPC and a rejected payload stay distinguishable. */
+export type OwnDlSaveResult =
+  | { ok: true }
+  | { ok: false; reason: 'missing-schema' | 'rejected' | 'unavailable' };
 
 /**
  * Course-only write for deployments without the account API.
  * `save_my_dl_progress` touches only `dl_per_course`, so it cannot overwrite XP, the resume
  * position, NumPy's `per_course`, ML's `ml_per_course`, or any other course's records.
  */
-export async function saveOwnDlProgress(payload: DlSyncPayload): Promise<boolean> {
+export async function saveOwnDlProgress(payload: DlSyncPayload): Promise<OwnDlSaveResult> {
   try {
     const { error } = await getSupabaseClient().rpc('save_my_dl_progress', { per_course: payload });
-    if (error) throw authError(error);
-    return true;
+    if (error) {
+      if (dlSchemaGap(error)) return { ok: false, reason: 'missing-schema' };
+      if (error.code === 'P0001') return { ok: false, reason: 'rejected' };
+      console.warn('[BroCode] Could not save Deep Learning progress directly to Supabase.', error);
+      return { ok: false, reason: 'unavailable' };
+    }
+    return { ok: true };
   } catch (error) {
     console.warn('[BroCode] Could not save Deep Learning progress directly to Supabase.', error);
-    return false;
+    return { ok: false, reason: 'unavailable' };
   }
 }
 

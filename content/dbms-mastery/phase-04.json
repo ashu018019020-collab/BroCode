@@ -1,0 +1,407 @@
+{
+  "phase": {
+    "id": "phase-04",
+    "no": 4,
+    "title": "Database Internals and Performance",
+    "goal": "Understand pages, records, indexes, B+ Trees and how the optimiser chooses an execution plan."
+  },
+  "modules": [
+    {
+      "id": "dbms12",
+      "no": 12,
+      "title": "Database Storage and File Organization",
+      "goal": "Explain pages, records, heap/sequential/hash files, buffer pools and disk I/O.",
+      "level": "intermediate",
+      "hours": 3,
+      "topics": [
+        {
+          "id": "t01",
+          "title": "Pages, Blocks and Records",
+          "simple": "DBMS data ko pages me store karta hai; page disk se memory me aata hai. Ek page me kai records hote hain.",
+          "pro": "The database reads and writes fixed-size pages (blocks). A page holds records plus headers, slot directories and free space. Fixed-length records simplify offsets; variable-length records need length or offset metadata.",
+          "points": [
+            "I/O happens per page, not per row.",
+            "A page header tracks free space and record slots.",
+            "A row that spans pages is expensive to fetch."
+          ],
+          "example": {
+            "sql": "-- Conceptual 4 KB page\n[header | slot directory | record 1 | record 2 | free space]\nA scan reads pages sequentially; a point lookup may read one page.",
+            "output": "The unit of disk transfer is the page."
+          }
+        },
+        {
+          "id": "t02",
+          "title": "Heap, Sequential and Hash File Organization",
+          "simple": "Heap file me nayi row kahin bhi free space me jaati hai. Sequential file sorted hoti hai. Hash file hash key se bucket choose karti hai.",
+          "pro": "Heap files append records wherever space exists and are good for inserts and scans. Sequential files keep records ordered for range scans but make inserts expensive. Hash files compute a bucket from a key for equality lookups and degrade for ranges.",
+          "points": [
+            "Heap is simple but unordered.",
+            "Sequential helps range queries and ordered scans.",
+            "Hash indexing is strong for equality, weak for ranges."
+          ],
+          "example": {
+            "sql": "heap: append student records\nsequential: sorted by student_id\nhash: bucket = hash(student_id) % N",
+            "output": "Organization follows the dominant access pattern."
+          }
+        },
+        {
+          "id": "t03",
+          "title": "Buffer Management and the Storage Hierarchy",
+          "simple": "Buffer pool pages ko RAM me rakhta hai. Agar page nahi milta to disk se load hota hai; dirty page ko flush karna padta hai.",
+          "pro": "The buffer manager maps disk pages into a bounded memory pool, tracks pin counts, replaces pages with policies such as LRU and flushes dirty pages. Storage hierarchy latency grows from registers to disk/network, so avoiding I/O is the main performance lever.",
+          "points": [
+            "A buffer hit avoids disk I/O.",
+            "A dirty page must be written before eviction.",
+            "A bad plan multiplies page reads."
+          ],
+          "example": {
+            "sql": "Buffer pool: [page 10: students][page 22: enrollments][free]\nA query needing page 10 hits memory; page 31 causes a read.",
+            "output": "Memory locality changes query latency."
+          }
+        }
+      ],
+      "visual": "disk -> page -> buffer pool -> executor\n           ^                 |\n           +---- flush dirty pages\n\nrecord layout: [header][slot directory][record][record][free]",
+      "realWorld": [
+        "A dashboard scanning 44 MB of generated JSON is I/O-bound; a database page cache avoids repeated disk reads.",
+        "A mobile SQLite database uses pages and a WAL file for durable local writes."
+      ],
+      "worked": {
+        "problem": "A table has 1,000,000 rows and 100 rows fit on a page. How many page reads for a full scan?",
+        "steps": ["Rows per page = 100.", "Pages = 1,000,000 / 100 = 10,000.", "A full scan reads all 10,000 pages (ignoring prefetch and caching)."],
+        "answer": "About 10,000 page reads; an index lookup may read only a handful."
+      },
+      "challenges": [
+        "Calculate pages for variable-length records with a 20% free-space reserve.",
+        "Explain why a sequential scan can beat a random index lookup for a large fraction of rows."
+      ],
+      "project": {
+        "tier": "Intermediate",
+        "title": "Storage Cost Worksheet",
+        "brief": "Estimate pages, I/O and buffer needs for a 10-million-row table under heap and clustered layouts."
+      },
+      "banks": {
+        "learn": [
+          {
+            "q": "What is the unit of database disk I/O?",
+            "options": ["A page/block", "A single character", "A whole table", "A SQL keyword"],
+            "answer": "A page/block",
+            "why": "The DBMS reads and writes fixed-size pages."
+          },
+          {
+            "q": "Which file organization is best for equality lookups on a hash key?",
+            "options": ["Hash", "Heap", "Sequential", "A linked list of rows"],
+            "answer": "Hash",
+            "why": "A hash function points directly to a bucket."
+          },
+          {
+            "q": "What does a buffer pool cache?",
+            "options": ["Disk pages in memory", "Only SQL text", "User passwords", "Backup files"],
+            "answer": "Disk pages in memory",
+            "why": "The buffer manager keeps hot pages resident."
+          }
+        ],
+        "interview": [
+          {
+            "q": "Why is a full table scan sometimes cheaper than an index scan?",
+            "answer": "If a query needs a large fraction of rows, random index lookups plus heap fetches can cost more I/O than a sequential scan; the optimiser estimates selectivity."
+          }
+        ],
+        "labs": [
+          {
+            "title": "Page math",
+            "task": "A page is 8 KB, a row is 200 bytes and 10% is reserved. How many rows fit approximately?",
+            "solution": "Usable = 8192 * 0.9 ≈ 7373 bytes; 7373 / 200 ≈ 36 rows per page.",
+            "expected": "About 36 rows."
+          }
+        ],
+        "logic": [
+          {
+            "q": "Why does row size affect the number of pages and therefore query cost?",
+            "answer": "Larger rows mean fewer rows per page, so a scan needs more page reads for the same row count."
+          }
+        ],
+        "debug": [
+          {
+            "title": "Random I/O disguised as a scan",
+            "broken": "A query selects 90% of a table and the plan uses a non-clustered index for every row.",
+            "fix": "Force or encourage a sequential scan, or use a covering index that avoids heap fetches.",
+            "error": "Random heap lookups dominate.",
+            "expected": "A plan whose access path matches the selectivity."
+          }
+        ],
+        "revision": [
+          {
+            "q": "Name the three file organizations in this module.",
+            "answer": "Heap, sequential and hash."
+          }
+        ]
+      }
+    },
+    {
+      "id": "dbms13",
+      "no": 13,
+      "title": "Database Indexing and B+ Trees",
+      "goal": "Choose indexes, explain B+ Tree search/insert/delete and distinguish a conceptual tree from an engine implementation.",
+      "level": "intermediate",
+      "hours": 4,
+      "topics": [
+        {
+          "id": "t01",
+          "title": "Index Types and Selectivity",
+          "simple": "Index ek lookup structure hai. Primary index key par hota hai, secondary non-key par. Clustered index row order decide karta hai; non-clustered alag structure hai.",
+          "pro": "An index maps key values to row locations. Primary indexes are built on the primary key; secondary indexes on other columns. A clustered index defines physical row order; a non-clustered index stores a separate ordered structure with row pointers. Dense indexes have an entry per key; sparse indexes have entries per block.",
+          "points": [
+            "High selectivity makes an index more useful.",
+            "A covering index answers a query without heap lookups.",
+            "Every index adds write and storage cost."
+          ],
+          "example": {
+            "sql": "CREATE INDEX idx_enrollments_course ON enrollments(course_id);\n-- supports: SELECT * FROM enrollments WHERE course_id = 10;",
+            "output": "The DBMS can find course 10 without scanning all enrolments."
+          }
+        },
+        {
+          "id": "t02",
+          "title": "B+ Tree Search, Insert and Delete",
+          "simple": "B+ tree balanced tree hai. Internal nodes sirf keys rakhte hain, leaves data/pointers rakhte hain aur linked hote hain. Insert se split, delete se merge/redistribute hota hai.",
+          "pro": "A B+ Tree keeps all records in leaves and keys in internal nodes. Search follows child pointers by key range; insert splits a full node and promotes a separator; delete may merge or redistribute siblings to maintain occupancy. Leaf links support ordered range scans.",
+          "points": [
+            "All leaves are at the same depth, so search is logarithmic.",
+            "Range scans follow leaf links.",
+            "Split/merge maintain the minimum fill factor."
+          ],
+          "example": {
+            "sql": "Insert 10,20,30 into a leaf with capacity 3 -> split\n[20] internal\n[10] [20,30] leaves\nSearch 30 follows the right child.",
+            "output": "The tree stays balanced after the split."
+          }
+        },
+        {
+          "id": "t03",
+          "title": "Index Trade-offs and Maintenance",
+          "simple": "Index reads fast karta hai, writes slow. Har insert/update/delete index ko maintain karna padta hai.",
+          "pro": "Indexes trade write amplification, storage and maintenance for read speed. Composite-column order matters: a query can use a leftmost prefix. Unused or duplicate indexes waste space and slow writes; statistics and fragmentation affect effectiveness.",
+          "points": [
+            "Index the columns used by selective filters and joins.",
+            "A composite index (a,b) also helps a-prefix queries, not b-only queries.",
+            "Review index usage after workload changes."
+          ],
+          "example": {
+            "sql": "CREATE INDEX idx_orders_customer_date ON orders(customer_id, placed_at);\n-- helps (customer_id) and (customer_id, placed_at), not (placed_at) alone",
+            "output": "Column order is part of the index contract."
+          }
+        }
+      ],
+      "visual": "B+ Tree (order 3):\n            [20]\n          /      \\\n   [10,15]        [20,30,40]\n      |               |\n   leaf links -----> range scan\n\nSearch: root -> child -> leaf\nInsert: split full leaf, promote separator\nDelete: borrow or merge, update separator",
+      "realWorld": [
+        "A login lookup uses a unique index on email; a report uses a composite index on customer and date.",
+        "SQLite uses B-Tree pages for tables and indexes; this course's visual tree is a conceptual model, not SQLite internals."
+      ],
+      "worked": {
+        "problem": "Choose indexes for WHERE customer_id=? ORDER BY placed_at DESC LIMIT 20.",
+        "steps": [
+          "The filter is customer_id; the order is placed_at descending.",
+          "A composite index (customer_id, placed_at) matches both.",
+          "The index can return the first 20 rows without sorting."
+        ],
+        "answer": "CREATE INDEX idx_orders_customer_date ON orders(customer_id, placed_at);"
+      },
+      "challenges": [
+        "Trace B+ Tree insertions and deletions for a sequence of keys.",
+        "Find an index that helps one query but hurts a write-heavy table."
+      ],
+      "project": {
+        "tier": "Intermediate",
+        "title": "Index Strategy Review",
+        "brief": "Given five queries and a write-heavy orders table, propose indexes, justify column order and remove one unnecessary index."
+      },
+      "banks": {
+        "learn": [
+          {
+            "q": "What is a clustered index?",
+            "options": ["An index that defines physical row order", "An index with no keys", "A temporary view", "A foreign key"],
+            "answer": "An index that defines physical row order",
+            "why": "The table's rows are stored in the index order."
+          },
+          {
+            "q": "What does a B+ Tree store in its leaves?",
+            "options": ["Records or row pointers, linked for range scans", "Only the root key", "Only NULL values", "Transaction logs"],
+            "answer": "Records or row pointers, linked for range scans",
+            "why": "Leaves hold the data entries and are linked in key order."
+          },
+          {
+            "q": "Which index helps a query filtered by customer_id and ordered by placed_at?",
+            "options": ["(customer_id, placed_at)", "(placed_at, customer_id) only", "A hash index on notes", "No index can help"],
+            "answer": "(customer_id, placed_at)",
+            "why": "The leftmost prefix filters, then the second column orders."
+          }
+        ],
+        "interview": [
+          {
+            "q": "Why not index every column?",
+            "answer": "Each index consumes storage and must be maintained on every write; low-selectivity or unused indexes add cost without reducing reads."
+          }
+        ],
+        "labs": [
+          {
+            "title": "Create a useful index",
+            "task": "Add an index for course rosters and verify the plan.",
+            "solution": "CREATE INDEX idx_enrollments_course ON enrollments(course_id);\nEXPLAIN QUERY PLAN SELECT * FROM enrollments WHERE course_id=10;",
+            "expected": "The plan uses the index instead of a full scan."
+          }
+        ],
+        "logic": [
+          {
+            "q": "Why can an index on (a,b) fail to help WHERE b=?",
+            "answer": "The index is ordered by a first; without a leftmost prefix the engine cannot jump to a b range efficiently."
+          }
+        ],
+        "debug": [
+          {
+            "title": "Wrong composite order",
+            "broken": "An index (placed_at, customer_id) is used for WHERE customer_id=? ORDER BY placed_at.",
+            "fix": "Reverse it to (customer_id, placed_at) for this query.",
+            "error": "The filter is not the leftmost prefix and the order is wrong.",
+            "expected": "The index matches the filter and sort."
+          }
+        ],
+        "revision": [
+          {
+            "q": "State the B+ Tree property that keeps search logarithmic.",
+            "answer": "All leaves are at the same depth and each node has a bounded number of children."
+          }
+        ]
+      }
+    },
+    {
+      "id": "dbms14",
+      "no": 14,
+      "title": "Query Processing and Query Optimization",
+      "goal": "Read a plan, compare join strategies and use EXPLAIN without inventing measurements.",
+      "level": "advanced",
+      "hours": 3,
+      "topics": [
+        {
+          "id": "t01",
+          "title": "Parsing, Validation and Plan Selection",
+          "simple": "DBMS pehle SQL parse karta hai, phir names aur permissions check karta hai, phir plan banata hai, phir execute karta hai.",
+          "pro": "Query processing parses SQL into an abstract tree, validates names and privileges against the catalog, rewrites it into relational algebra, optimises access paths and join order, then executes the physical plan and returns rows.",
+          "points": [
+            "Logical query order differs from physical execution order.",
+            "The optimiser uses statistics, not magic.",
+            "EXPLAIN shows the chosen plan, not a guarantee of speed."
+          ],
+          "example": {
+            "sql": "EXPLAIN QUERY PLAN\nSELECT c.title, COUNT(e.student_id)\nFROM courses c LEFT JOIN enrollments e ON e.course_id=c.id\nGROUP BY c.id;",
+            "output": "A scan/join/aggregate plan, with the chosen access method."
+          }
+        },
+        {
+          "id": "t02",
+          "title": "Join Strategies and Cost",
+          "simple": "Nested loop chhote input ke liye, hash join equality ke liye, sort-merge join sorted inputs ke liye. Optimiser cost estimate se choose karta hai.",
+          "pro": "Nested-loop join scans the inner input for each outer row; hash join builds a hash table on one input and probes with the other; sort-merge join sorts both inputs and merges matching keys. Cost depends on cardinality, selectivity, memory and I/O.",
+          "points": [
+            "A small outer input makes nested loops viable.",
+            "Hash joins need equality and memory.",
+            "Sort-merge helps when inputs are already sorted or ranges matter."
+          ],
+          "example": {
+            "sql": "SELECT * FROM students s JOIN enrollments e ON e.student_id=s.id;\n-- small students + indexed enrollments(student_id): nested loop\n-- large unsorted inputs: hash join",
+            "output": "The same logical join has several physical plans."
+          }
+        },
+        {
+          "id": "t03",
+          "title": "Selectivity, Statistics and EXPLAIN",
+          "simple": "Selectivity batati hai predicate kitni rows return karega. Statistics se optimiser estimate karta hai. EXPLAIN se plan dikhta hai.",
+          "pro": "Selectivity is the fraction of rows a predicate passes. The optimiser combines selectivities to estimate cardinalities and costs. Stale statistics cause bad plans. EXPLAIN and EXPLAIN QUERY PLAN reveal scan/index/join choices; actual timings must be measured, never invented.",
+          "points": [
+            "A highly selective predicate is a good index candidate.",
+            "Stale stats can choose the wrong join order.",
+            "Compare estimated rows with actual rows when diagnosing."
+          ],
+          "example": {
+            "sql": "EXPLAIN QUERY PLAN\nSELECT * FROM orders WHERE customer_id=42 AND status='paid';\n-- look for SEARCH ... USING INDEX vs SCAN orders",
+            "output": "The plan names the access path; measure latency separately."
+          }
+        }
+      ],
+      "visual": "SQL -> parser -> validator -> rewriter -> optimiser -> physical plan -> executor\n                                      |\n                              statistics/catalog\n\njoin choices: nested loop | hash join | sort-merge\nEXPLAIN shows the selected path.",
+      "realWorld": [
+        "A dashboard query that scans orders every minute may need an index or a pre-aggregated read model.",
+        "An EXPLAIN plan can reveal a missing join predicate causing a Cartesian product."
+      ],
+      "worked": {
+        "problem": "A query joins a 10-row table to a 1,000,000-row table by an indexed key. Which join is likely cheap?",
+        "steps": ["The outer table is tiny.", "The inner lookup uses an index on the join key.", "A nested-loop join performs about 10 index lookups."],
+        "answer": "Nested-loop join with an index on the large table's key is likely cheap; a hash join would build/scan much more data."
+      },
+      "challenges": [
+        "Write the same query three ways and compare EXPLAIN plans.",
+        "Explain why a plan that reads fewer rows can still be slower."
+      ],
+      "project": {
+        "tier": "Advanced",
+        "title": "Plan Comparison Lab",
+        "brief": "Run indexed and non-indexed versions of five queries in SQLite, record plans and measured timings, and explain each difference."
+      },
+      "banks": {
+        "learn": [
+          {
+            "q": "What does EXPLAIN show?",
+            "options": ["The chosen execution plan", "The exact future runtime", "The user's password", "A backup schedule"],
+            "answer": "The chosen execution plan",
+            "why": "It exposes access paths and join order, not a runtime promise."
+          },
+          {
+            "q": "Which join builds a hash table on one input?",
+            "options": ["Hash join", "Nested-loop join", "Cartesian product", "Division"],
+            "answer": "Hash join",
+            "why": "The build side is hashed and the probe side looks up matches."
+          },
+          {
+            "q": "What is selectivity?",
+            "options": ["The fraction of rows a predicate passes", "The number of tables", "The disk size of an index", "The transaction isolation level"],
+            "answer": "The fraction of rows a predicate passes",
+            "why": "Selectivity feeds cardinality and cost estimates."
+          }
+        ],
+        "interview": [
+          {
+            "q": "Why can stale statistics cause a slow query?",
+            "answer": "The optimiser may estimate the wrong cardinality and choose a poor join order or access path; refreshing statistics lets it compare plans against the real distribution."
+          }
+        ],
+        "labs": [
+          {
+            "title": "Compare plans",
+            "task": "Run EXPLAIN QUERY PLAN before and after creating an index on enrollments(course_id).",
+            "solution": "EXPLAIN QUERY PLAN SELECT * FROM enrollments WHERE course_id=10;\nCREATE INDEX idx_enrollments_course ON enrollments(course_id);\nEXPLAIN QUERY PLAN SELECT * FROM enrollments WHERE course_id=10;",
+            "expected": "The second plan uses the index (SEARCH), not a full scan."
+          }
+        ],
+        "logic": [
+          {
+            "q": "Why is a plan with fewer estimated rows not automatically faster?",
+            "answer": "It may do random I/O, sort, spill to disk or wait on locks; cost includes operations and resources, not only row count."
+          }
+        ],
+        "debug": [
+          {
+            "title": "Accidental Cartesian product",
+            "broken": "SELECT * FROM students s JOIN enrollments e ON 1=1;",
+            "fix": "Join on e.student_id = s.id.",
+            "error": "Every student is paired with every enrolment.",
+            "expected": "Only real student-enrolment pairs."
+          }
+        ],
+        "revision": [
+          {
+            "q": "Name the three join strategies.",
+            "answer": "Nested-loop, hash and sort-merge join."
+          }
+        ]
+      }
+    }
+  ]
+}

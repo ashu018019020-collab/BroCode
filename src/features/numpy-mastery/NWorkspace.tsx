@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowLeft, BookOpen, Check, ChevronLeft, ChevronRight, Code2, Copy, Eye, EyeOff, Play, RotateCcw, Terminal,
+  ArrowLeft, BookOpen, Check, ChevronLeft, ChevronRight, Code2, Copy, Download, Eye, EyeOff, Play, RotateCcw, Terminal,
 } from 'lucide-react';
 import { useStore, recordAttempt, useSavedAnswer, addXp, bumpStreak } from '../../core/storage/store';
 import { N_LAST_KEY, N_LEVEL_KEY, N_SECTIONS, N_SECTION_LABEL, decodeTicks, encodeTicks, nSectionKey, nWrittenAnswerKey, nWrittenTicksKey, outputMatches, type NEntry, type NModule, type NSectionKey, N_BANK_CATEGORY_ORDER, N_BANK_CATEGORY_LABEL, bankItems, type NBankFilter } from '../../core/learning/ncourse';
@@ -779,6 +779,25 @@ export function NModuleWorkspace({
           </div>
         </div>
       </div>
+
+      {module.colab && (
+        <div className="card" style={{ marginBottom: 10, borderLeft: '3px solid var(--blue, #2563eb)' }}>
+          <div className="row spread" style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+            <div style={{ minWidth: 0 }}>
+              <b className="small">Run this module in Colab</b>
+              <p className="small muted" style={{ margin: '4px 0 0', maxWidth: 720 }}>{module.colab.description}</p>
+              <p className="small muted" style={{ margin: '4px 0 0', fontSize: 10 }}>{module.colab.requirements.join(' · ')}</p>
+            </div>
+            <a
+              className="btn small primary"
+              href={`${import.meta.env.BASE_URL ?? '/'}colab-dl/${module.colab.file}`}
+              download
+            >
+              <Download size={13} /> Download .ipynb
+            </a>
+          </div>
+        </div>
+      )}
 
       {bank && (
         <div className="card" style={{ marginBottom: 10 }}>

@@ -499,16 +499,6 @@
   box-shadow: 0 0 20px rgba(34, 211, 238, .2);
 }
 .recovery-exit.danger:hover { border-color: rgba(248, 113, 113, .55); box-shadow: 0 0 18px rgba(248, 113, 113, .16); }
-.recovery-diag {
-  margin-top: 18px; padding: 12px 14px; border-radius: 14px; text-align: left;
-  border: 1px solid rgba(153, 183, 230, .18); background: rgba(0, 0, 0, .3);
-}
-.recovery-diag summary { cursor: pointer; color: rgba(210, 226, 248, .85); font-size: .82rem; font-weight: 700; }
-.recovery-diag summary small { display: block; color: rgba(210, 226, 248, .55); font-weight: 500; }
-.recovery-diag pre {
-  margin: 10px 0 0; padding: 10px; border-radius: 10px; overflow-x: auto;
-  background: rgba(0, 0, 0, .45); color: #cbd8ef; font-size: .72rem; white-space: pre-wrap; word-break: break-word;
-}
 @media (max-width: 560px) {
   .recovery-card { padding: 22px 16px 20px; }
   .recovery-exit { min-width: 100%; }

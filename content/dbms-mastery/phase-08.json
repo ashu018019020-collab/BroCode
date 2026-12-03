@@ -1,0 +1,272 @@
+{
+  "phase": {
+    "id": "phase-08",
+    "no": 8,
+    "title": "Industry System Design and Capstone",
+    "goal": "Apply every DBMS layer to production architecture, and defend the design with real trade-offs."
+  },
+  "modules": [
+    {
+      "id": "dbms25",
+      "no": 25,
+      "title": "Production Database Design and System Architecture",
+      "goal": "Gather requirements, choose a DBMS, and design schema, indexes, transactions, scaling and recovery together.",
+      "level": "advanced",
+      "hours": 4,
+      "topics": [
+        {
+          "id": "t01",
+          "title": "Requirements, DBMS Choice and Schema",
+          "simple": "Pehle business rules aur queries samjho, phir DBMS choose karo. Schema keys, constraints aur normalization se banao.",
+          "pro": "Production design starts with business invariants, read/write ratios, growth, consistency and recovery requirements. The DBMS choice follows the workload; the schema uses keys, constraints and normalization, with deliberate denormalization only for measured reads.",
+          "points": [
+            "Write the top queries and transactions before choosing a product.",
+            "The source of truth owns integrity; caches are derived.",
+            "Every table needs an owner and a lifecycle."
+          ],
+          "example": {
+            "sql": "E-commerce core: customers, products, orders, order_items, payments, inventory\nKeys and constraints protect money and stock;\nreporting reads from a derived model.",
+            "output": "A transactional core plus an analytical path."
+          }
+        },
+        {
+          "id": "t02",
+          "title": "Indexes, Queries, Transactions and Caching",
+          "simple": "Indexes queries ke liye choose karo, transactions business boundary ke liye, cache sirf derived data ke liye.",
+          "pro": "Index selection follows filters, joins, sort order and write cost. Transaction boundaries follow invariants; locks and isolation must be chosen. Caches and read replicas are derived copies with staleness, invalidation and rebuild rules.",
+          "points": [
+            "A cache without invalidation is a second inconsistent database.",
+            "Read replicas may lag; read-after-write must go to the primary.",
+            "Connection pooling is a finite resource, not a free scaling button."
+          ],
+          "example": {
+            "sql": "checkout transaction: create order, reserve stock, write payment intent\nread model: order summary cache, rebuild on order events\nindexes: orders(customer_id, created_at), inventory(product_id)",
+            "output": "Each concern has an owner and a failure plan."
+          }
+        },
+        {
+          "id": "t03",
+          "title": "Scaling, Availability and Disaster Recovery",
+          "simple": "Read replicas read scale karte hain, partitioning/sharding writes scale karte hain. Availability failover se, disaster recovery backup se aati hai.",
+          "pro": "Vertical scaling, read replicas, partitioning, sharding and caching address different bottlenecks. Availability needs failover and tested operations; disaster recovery needs backups, restore drills, RPO/RTO and a plan for region loss.",
+          "points": [
+            "Do not shard before measuring a write bottleneck.",
+            "Failover and restore are different recovery paths.",
+            "Every scaling choice adds operational complexity."
+          ],
+          "example": {
+            "sql": "Primary -> synchronous replica for failover\nPrimary -> async read replica for reports\nPartition orders by month; archive old partitions",
+            "output": "Separate availability, read scaling and retention strategies."
+          }
+        }
+      ],
+      "visual": "requirements -> invariants -> schema -> indexes -> transactions -> recovery\n                                      |\n                         cache/replica (derived)\n\nscale: vertical | read replicas | partition | shard\nrecover: backup + restore drill + failover runbook",
+      "realWorld": [
+        "A food-delivery app separates order placement from restaurant search and uses a derived read model for feeds.",
+        "A hospital design treats patient identity, consent and audit as first-class constraints."
+      ],
+      "worked": {
+        "problem": "Design the database layer for checkout with inventory reservation.",
+        "steps": ["Define invariants: no oversell, one payment per order.", "Choose a transaction boundary around stock reservation and order creation.", "Add a unique key for idempotent payment attempts.", "Use a derived order summary for reads and a restore plan."],
+        "answer": "A relational core with constraints and a transaction; idempotency keys, indexes and a derived read model; tested backup and failover."
+      },
+      "challenges": [
+        "Design an e-commerce schema with inventory reservation and idempotent payments.",
+        "Choose between a read replica and a cache for a product-listing page."
+      ],
+      "project": {
+        "tier": "Advanced",
+        "title": "Production Architecture Dossier",
+        "brief": "Produce requirements, ERD, schema, constraints, indexes, transaction design, scaling and recovery for one domain."
+      },
+      "banks": {
+        "learn": [
+          {
+            "q": "What should determine the DBMS choice?",
+            "options": ["Workload, invariants and operational requirements", "The shortest product name", "The newest logo", "Only the programming language"],
+            "answer": "Workload, invariants and operational requirements",
+            "why": "The database must fit the transactions and access patterns."
+          },
+          {
+            "q": "What is the safest role for a cache?",
+            "options": ["A derived copy with an invalidation/rebuild rule", "The source of truth", "A replacement for constraints", "A backup"],
+            "answer": "A derived copy with an invalidation/rebuild rule",
+            "why": "The source of truth must remain authoritative."
+          },
+          {
+            "q": "What is the difference between failover and restore?",
+            "options": ["Failover switches to a replica; restore rebuilds from backup", "They are identical", "Failover deletes data", "Restore only changes indexes"],
+            "answer": "Failover switches to a replica; restore rebuilds from backup",
+            "why": "They address different failure modes."
+          }
+        ],
+        "interview": [
+          {
+            "q": "How do you prevent overselling inventory under concurrency?",
+            "answer": "Use an atomic conditional update or row lock inside a transaction, a CHECK/constraint where possible and an idempotency key for retries; verify the affected-row count before confirming the order."
+          }
+        ],
+        "labs": [
+          {
+            "title": "Reserve stock atomically",
+            "task": "Write a conditional update that only reserves stock when enough exists.",
+            "solution": "UPDATE inventory SET reserved = reserved + ?\nWHERE product_id = ? AND available - reserved >= ?;\n-- verify affected rows = 1 before committing the order",
+            "expected": "Concurrent requests cannot reserve below zero."
+          }
+        ],
+        "logic": [
+          {
+            "q": "Why can adding read replicas make read-after-write bugs worse?",
+            "answer": "Replicas may lag, so a read immediately after a write can see stale data; route that read to the primary or use a consistency token."
+          }
+        ],
+        "debug": [
+          {
+            "title": "Cache as source of truth",
+            "broken": "The app updates only Redis and rebuilds the SQL row later.",
+            "fix": "Commit the authoritative SQL write first; update/invalidate the cache after success and make it rebuildable.",
+            "error": "A cache eviction loses data.",
+            "expected": "The database remains authoritative."
+          }
+        ],
+        "revision": [
+          {
+            "q": "Name three scaling mechanisms and one cost each.",
+            "answer": "Read replicas (lag), partitioning (routing/ops), sharding (cross-shard queries) — each adds complexity."
+          }
+        ]
+      }
+    },
+    {
+      "id": "dbms26",
+      "no": 26,
+      "title": "Final DBMS Capstone and Interview Preparation",
+      "goal": "Deliver and defend a complete database design from requirements through recovery and security.",
+      "level": "advanced",
+      "hours": 5,
+      "topics": [
+        {
+          "id": "t01",
+          "title": "Capstone Requirements and ER Design",
+          "simple": "Business problem se requirements nikalo, entities aur relationships draw karo, phir keys aur constraints decide karo.",
+          "pro": "The capstone begins with a domain, stakeholders, business rules, read/write flows and non-functional requirements. The ER model identifies entities, relationships, cardinalities, participation and weak entities before any SQL is written.",
+          "points": [
+            "Every requirement needs a testable acceptance condition.",
+            "Name the source of truth for each fact.",
+            "Do not skip non-functional requirements."
+          ],
+          "example": {
+            "sql": "Domain: food delivery\nEntities: Customer, Restaurant, MenuItem, Order, OrderItem, Courier, Payment\nRules: one active payment per order; a courier can carry one active order.",
+            "output": "A concept model before tables."
+          }
+        },
+        {
+          "id": "t02",
+          "title": "Schema, Normalization, Indexes and Transactions",
+          "simple": "ER ko tables me convert karo, normalize karo, indexes justify karo aur transaction boundaries likho.",
+          "pro": "Convert the ER model to relations, identify keys and FDs, normalize to 3NF/BCNF, then choose indexes from real queries. Define transaction boundaries for money, inventory and status transitions; test concurrency and rollback paths.",
+          "points": [
+            "Indexes must map to named queries.",
+            "Transaction boundaries follow invariants.",
+            "Normalization and performance decisions need evidence."
+          ],
+          "example": {
+            "sql": "orders(id PK, customer_id FK, status, total)\norder_items(order_id FK, line_no, product_id FK, qty, price, PK(order_id,line_no))\nindex orders(customer_id, created_at)\ncheckout: reserve stock + create order + payment intent in one boundary",
+            "output": "A schema tied to queries and invariants."
+          }
+        },
+        {
+          "id": "t03",
+          "title": "Defence, Operations and Deliverables",
+          "simple": "Design ko interview ki tarah defend karo: requirements, trade-offs, failure modes, security, backup aur next steps.",
+          "pro": "A production design defence explains the problem, alternatives, chosen schema, access paths, transaction/isolation choices, failure handling, security, backup/restore, monitoring and what would change at 10x scale. Claims must be tied to measured or stated evidence.",
+          "points": [
+            "State assumptions and non-goals.",
+            "Name the failure mode of each component.",
+            "Explain what you would measure before optimizing."
+          ],
+          "example": {
+            "sql": "Deliverables: requirements, ERD, schema DDL, seed data, query pack, index report, transaction tests, security checklist, backup/restore plan, defence notes.",
+            "output": "A reviewable architecture package, not a diagram alone."
+          }
+        }
+      ],
+      "visual": "requirements -> ERD -> schema -> normalization -> queries/indexes\n        -> transactions -> security -> backup/recovery -> defence\n\nEach arrow is a review gate; a later gate cannot repair a missing earlier rule.",
+      "realWorld": [
+        "A hospital design must protect patient identity and audit access; a food-delivery design must protect order/payment consistency.",
+        "An interview answer is stronger when it names a trade-off, a failure mode and a measurement."
+      ],
+      "worked": {
+        "problem": "Defend a choice to keep orders relational while storing menu descriptions as JSON.",
+        "steps": ["Identify invariants: orders and payments need transactions and constraints.", "Identify flexible content: menu descriptions vary and are read as documents.", "State the boundary and failure modes."],
+        "answer": "Relational orders preserve money invariants; JSON descriptions are a bounded flexible field. The design avoids cross-store transactions and documents validation for the JSON field."
+      },
+      "challenges": [
+        "Defend one schema decision against two alternatives.",
+        "Write a 10x-scale plan that names the first bottleneck you would measure."
+      ],
+      "project": {
+        "tier": "Capstone",
+        "title": "Production Database Architecture",
+        "brief": "Complete requirements, ERD, normalized schema, SQL, indexes, transactions, security, backup/recovery and a mock defence for one domain."
+      },
+      "banks": {
+        "learn": [
+          {
+            "q": "What is the first capstone deliverable?",
+            "options": ["Requirements and business invariants", "A random index", "A cloud bill", "A logo"],
+            "answer": "Requirements and business invariants",
+            "why": "Every later design choice must answer a requirement."
+          },
+          {
+            "q": "What should justify an index?",
+            "options": ["A named query, join or sort that needs it", "A guess that more indexes are better", "The colour of the table", "A foreign key existing"],
+            "answer": "A named query, join or sort that needs it",
+            "why": "Indexes have write and storage costs and must solve a real access path."
+          },
+          {
+            "q": "What makes a design defence strong?",
+            "options": ["Alternatives, trade-offs, failure modes and evidence", "Only saying 'it scales'", "Hiding assumptions", "Listing every database product"],
+            "answer": "Alternatives, trade-offs, failure modes and evidence",
+            "why": "A defence is a reasoning record, not a slogan."
+          }
+        ],
+        "interview": [
+          {
+            "q": "Walk through a database design from requirements to production.",
+            "answer": "Gather rules and access patterns, model ER, map to relations, choose keys and constraints, normalize, index for named queries, choose transaction boundaries and isolation, secure access, plan backup/recovery and monitor the result. State assumptions and measure before optimizing."
+          }
+        ],
+        "labs": [
+          {
+            "title": "Capstone review gate",
+            "task": "List the artefacts you would require before approving a database design.",
+            "solution": "Requirements/invariants, ERD, schema DDL, FD/normalization report, query and index plan, transaction/concurrency tests, security checklist, backup/restore plan, monitoring plan, defence notes.",
+            "expected": "A complete reviewable package."
+          }
+        ],
+        "logic": [
+          {
+            "q": "Why is 'we will shard later' not a complete scaling plan?",
+            "answer": "Sharding changes keys, queries, transactions and operations; the design must name the shard key, cross-shard paths and migration strategy before it is needed."
+          }
+        ],
+        "debug": [
+          {
+            "title": "Unsupported claim",
+            "broken": "A defence says 'the index makes it 10x faster' without a plan or measurement.",
+            "fix": "Show EXPLAIN before/after and measured timings on a representative dataset.",
+            "error": "The claim is not evidence.",
+            "expected": "A measured, reproducible result."
+          }
+        ],
+        "revision": [
+          {
+            "q": "Name the capstone's five review gates.",
+            "answer": "Requirements, ERD, schema/normalization, queries/indexes/transactions, and operations/security/defence."
+          }
+        ]
+      }
+    }
+  ]
+}

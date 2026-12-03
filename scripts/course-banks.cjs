@@ -37,6 +37,7 @@ const SOURCES = [
   { file: 'sql-masterclass/index.json', count: bankItems },
   { file: 'mysql-masterclass/index.json', count: bankItems },
   { file: 'sqlite-masterclass/index.json', count: bankItems },
+  { file: 'dbms-masterclass/index.json', count: bankItems },
   { file: 'html-course/index.json', count: publishedBank },
   { file: 'css-course/index.json', count: publishedBank },
   { file: 'cpp-course/index.json', count: publishedBank },

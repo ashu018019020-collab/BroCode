@@ -1,0 +1,412 @@
+{
+  "phase": {
+    "id": "phase-03",
+    "no": 3,
+    "title": "Functional Dependencies and Normalization",
+    "goal": "Find candidate keys, prove dependencies and decompose schemas without losing data or meaning."
+  },
+  "modules": [
+    {
+      "id": "dbms09",
+      "no": 9,
+      "title": "Functional Dependencies and Keys",
+      "goal": "Compute attribute closures, discover candidate keys and reduce a dependency set to a minimal cover.",
+      "level": "intermediate",
+      "hours": 3,
+      "topics": [
+        {
+          "id": "t01",
+          "title": "Functional Dependency Types",
+          "simple": "A → B ka matlab A ki value decide karti hai B ki value. Full dependency me poora A chahiye; partial me uska part bhi kaafi hai; transitive me A → B → C.",
+          "pro": "X → Y means every pair of tuples agreeing on X also agrees on Y. A dependency is trivial when Y ⊆ X; partial when a proper subset of X determines Y; transitive when X → Y and Y → Z imply X → Z.",
+          "points": [
+            "A functional dependency is a constraint on all legal instances.",
+            "Partial dependencies matter only with composite candidate keys.",
+            "Transitive dependencies create update anomalies."
+          ],
+          "example": {
+            "sql": "student_id -> name\n(student_id, course_id) -> grade\ncourse_id -> course_title",
+            "output": "name depends on the student alone; course_title on the course alone."
+          }
+        },
+        {
+          "id": "t02",
+          "title": "Attribute Closure and Candidate Keys",
+          "simple": "Closure X+ me wo saare attributes hote hain jo X se logically derive ho sakte hain. Agar closure me saare attributes hain to X superkey hai.",
+          "pro": "The attribute closure X+ is computed by repeatedly adding right-hand sides whose left-hand side is already contained in the closure. X is a superkey if X+ contains every attribute; it is a candidate key if it is also minimal.",
+          "points": [
+            "Start with X+ = X.",
+            "Apply every FD whose left side is a subset of the closure.",
+            "Test minimality by removing attributes one at a time."
+          ],
+          "example": {
+            "sql": "R(A,B,C,D), F = {A->B, B->C}\nA+ = A,B,C\nA does not determine D, so A is not a key unless D is added.",
+            "output": "Closure grows by repeated inference."
+          }
+        },
+        {
+          "id": "t03",
+          "title": "Minimal Cover and Armstrong's Axioms",
+          "simple": "Minimal cover ek simple FD set hai jo same closure deta hai. Armstrong ke rules reflexivity, augmentation aur transitivity hain.",
+          "pro": "A canonical/minimal cover has singleton right-hand sides, no redundant attribute on a left side and no redundant dependency. Armstrong's sound and complete axioms are reflexivity, augmentation and transitivity; union, decomposition and pseudotransitivity are derived rules.",
+          "points": [
+            "Split right-hand sides before minimising.",
+            "Remove an attribute only if the remaining left side still determines the right.",
+            "Remove a dependency only if the closure is unchanged."
+          ],
+          "example": {
+            "sql": "F = {A->BC, B->C}\nSplit: A->B, A->C, B->C\nA->C is redundant because A->B and B->C.",
+            "output": "Minimal cover: {A->B, B->C}."
+          }
+        }
+      ],
+      "visual": "FD X -> Y:  same X  =>  same Y\n\nclosure algorithm: X+ = X\nwhile a left side is inside X+: add its right side\n\ncandidate key: X+ = all attributes, and no proper subset works",
+      "realWorld": [
+        "A student's department determines the department building; a building does not determine a unique student.",
+        "An order line's price depends on the product and time, not on the customer name."
+      ],
+      "worked": {
+        "problem": "R(A,B,C,D), F={A→B, B→C, C→D}. Find a candidate key.",
+        "steps": ["A+ starts {A}.", "A→B adds B, B→C adds C, C→D adds D.", "A+ = {A,B,C,D}; A is minimal because the empty set does not determine all."],
+        "answer": "A is a candidate key."
+      },
+      "challenges": [
+        "Compute the closure of every single attribute for a four-attribute relation.",
+        "Find two candidate keys and decide which is a better primary key for stable references."
+      ],
+      "project": {
+        "tier": "Intermediate",
+        "title": "FD Solver Worksheet",
+        "brief": "For five relations, compute closures, list all candidate keys and produce a minimal cover with a correctness check."
+      },
+      "banks": {
+        "learn": [
+          {
+            "q": "What does X → Y mean?",
+            "options": ["Equal X values imply equal Y values", "X and Y are both keys", "Y determines X", "X has no duplicates"],
+            "answer": "Equal X values imply equal Y values",
+            "why": "The dependency is a constraint across every legal relation instance."
+          },
+          {
+            "q": "When is X a candidate key?",
+            "options": ["X+ contains all attributes and X is minimal", "X has the most columns", "X is a foreign key", "X is nullable"],
+            "answer": "X+ contains all attributes and X is minimal",
+            "why": "A candidate key is a minimal superkey."
+          },
+          {
+            "q": "Which rule is NOT one of Armstrong's three axioms?",
+            "options": ["Decomposition", "Reflexivity", "Augmentation", "Transitivity"],
+            "answer": "Decomposition",
+            "why": "Decomposition is derived from the three axioms."
+          }
+        ],
+        "interview": [
+          {
+            "q": "How do you find a candidate key from FDs?",
+            "answer": "Start from attributes that never appear on a right-hand side, compute the closure, and add attributes only when needed. A candidate key closes to all attributes and has no removable attribute."
+          }
+        ],
+        "labs": [
+          {
+            "title": "Closure by hand",
+            "task": "R(A,B,C,D), F={A→B, B→C, C→D}. Compute A+ and B+.",
+            "solution": "A+={A,B,C,D}; B+={B,C,D}. A is a superkey; B is not.",
+            "expected": "Closures grow until no new attribute can be added."
+          }
+        ],
+        "logic": [
+          {
+            "q": "Why can a minimal cover differ from another minimal cover of the same FDs?",
+            "answer": "Several equivalent dependency sets can be minimal; minimal cover is not unique, though every minimal cover has the same closure."
+          }
+        ],
+        "debug": [
+          {
+            "title": "Partial dependency mistaken for a key",
+            "broken": "A team makes (student_id, course_id) the key and says course_title depends on it, so it is fully dependent.",
+            "fix": "Test course_id alone: it already determines course_title, so the dependency is partial.",
+            "error": "The composite key hides a partial dependency.",
+            "expected": "Course title moves to the course relation."
+          }
+        ],
+        "revision": [
+          {
+            "q": "Define superkey, candidate key and primary key.",
+            "answer": "Superkey uniquely identifies; candidate key is a minimal superkey; primary key is the selected candidate key."
+          }
+        ]
+      }
+    },
+    {
+      "id": "dbms10",
+      "no": 10,
+      "title": "Database Normalization",
+      "goal": "Remove insertion, update and deletion anomalies with 1NF through BCNF, and understand 4NF/5NF and lossless decomposition.",
+      "level": "intermediate",
+      "hours": 4,
+      "topics": [
+        {
+          "id": "t01",
+          "title": "Anomalies and First Normal Form",
+          "simple": "1NF me har cell atomic hota hai; comma-separated list allowed nahi. Anomalies duplicate data ki wajah se aati hain.",
+          "pro": "First normal form requires atomic attribute values and no repeating groups. Unnormalized data causes insertion, update and deletion anomalies: facts cannot be added independently, repeated values drift and deleting one fact can erase another.",
+          "points": [
+            "A repeating group violates 1NF.",
+            "Atomic does not mean only numbers; it means one value per cell.",
+            "Normalization starts from a clear candidate key."
+          ],
+          "example": {
+            "sql": "UNNORMALIZED: student_id, name, phones='111,222'\n1NF: students(student_id,name) + student_phones(student_id,phone)",
+            "output": "Each phone is its own row."
+          }
+        },
+        {
+          "id": "t02",
+          "title": "2NF, 3NF and BCNF",
+          "simple": "2NF partial dependency hatata hai. 3NF transitive dependency hatata hai. BCNF har non-trivial FD ke left side ko superkey banata hai.",
+          "pro": "2NF removes partial dependencies on a composite candidate key. 3NF removes transitive dependencies and allows a non-superkey determinant only when its dependent is prime. BCNF requires every non-trivial FD X→Y to have X as a superkey.",
+          "points": [
+            "2NF applies only when the key is composite.",
+            "3NF permits some redundancy to preserve dependencies.",
+            "BCNF is stricter and may lose dependency preservation."
+          ],
+          "example": {
+            "sql": "StudentCourse(student_id, course_id, student_name, course_title)\nPartial: student_id->student_name, course_id->course_title\n3NF split: students, courses, enrollments.",
+            "output": "Each fact is stored where its determinant lives."
+          }
+        },
+        {
+          "id": "t03",
+          "title": "4NF, 5NF and Lossless Decomposition",
+          "simple": "4NF multivalued dependencies hatata hai. 5NF join dependencies ko todta hai. Lossless decomposition ka matlab join karne par original rows wapas milte hain.",
+          "pro": "4NF removes non-trivial multivalued dependencies unless the determinant is a superkey. 5NF (project-join normal form) removes join dependencies not implied by candidate keys. A decomposition is lossless when natural-joining the parts reconstructs exactly the original relation; dependency preservation is a separate property.",
+          "points": [
+            "A lossless join is checked with the chase test or a common-attribute key test.",
+            "Decomposition can be lossless but not dependency-preserving.",
+            "Do not normalize beyond the needs of the workload without understanding the cost."
+          ],
+          "example": {
+            "sql": "R(student, course, hobby) with student->>course and student->>hobby\n4NF: student_courses(student,course) + student_hobbies(student,hobby)",
+            "output": "Independent multivalued facts no longer multiply rows."
+          }
+        }
+      ],
+      "visual": "UNF -> 1NF (atomic)\n     -> 2NF (no partial dependency)\n     -> 3NF (no transitive dependency)\n     -> BCNF (every determinant is a superkey)\n     -> 4NF (multivalued) -> 5NF (join)",
+      "realWorld": [
+        "An order table that repeats customer address in every order is a transitive dependency and an update anomaly.",
+        "A product table with multiple colours and multiple sizes can create a 4NF multivalued problem."
+      ],
+      "worked": {
+        "problem": "Normalize StudentCourse(student_id, student_name, course_id, course_title, instructor).",
+        "steps": [
+          "Candidate key is (student_id, course_id).",
+          "student_id→student_name and course_id→course_title are partial dependencies: split students and courses.",
+          "If instructor depends on course_id, keep it with courses or a separate course_instructors relation."
+        ],
+        "answer": "students(student_id,name), courses(course_id,title,instructor), enrollments(student_id,course_id)."
+      },
+      "challenges": [
+        "Find an insertion, update and deletion anomaly in one table.",
+        "Decompose a relation to BCNF and check whether the decomposition is lossless."
+      ],
+      "project": {
+        "tier": "Intermediate",
+        "title": "Normalization Report",
+        "brief": "Take an unnormalized enrolment table through 1NF, 2NF, 3NF and BCNF, showing each intermediate relation and the anomaly it removes."
+      },
+      "banks": {
+        "learn": [
+          {
+            "q": "What does 1NF require?",
+            "options": ["Atomic values and no repeating groups", "No foreign keys", "Only numeric columns", "A surrogate key"],
+            "answer": "Atomic values and no repeating groups",
+            "why": "Each cell holds one value."
+          },
+          {
+            "q": "Which normal form removes partial dependencies?",
+            "options": ["2NF", "1NF", "BCNF", "4NF"],
+            "answer": "2NF",
+            "why": "2NF is 1NF plus no partial dependency on a composite key."
+          },
+          {
+            "q": "What does BCNF require?",
+            "options": ["Every non-trivial determinant is a superkey", "Every table has a surrogate key", "Every column is atomic", "Every join is lossless"],
+            "answer": "Every non-trivial determinant is a superkey",
+            "why": "BCNF removes anomalies from non-superkey determinants."
+          }
+        ],
+        "interview": [
+          {
+            "q": "Why is BCNF sometimes not dependency-preserving?",
+            "answer": "A BCNF decomposition can split a relation so that an FD spans two tables; the join can reconstruct rows, but the constraint may need a trigger or application check."
+          }
+        ],
+        "labs": [
+          {
+            "title": "Decompose to 3NF",
+            "task": "R(student_id, course_id, student_name, course_title) with the composite key (student_id,course_id). Normalize it.",
+            "solution": "students(student_id,student_name)\ncourses(course_id,course_title)\nenrollments(student_id,course_id)",
+            "expected": "No partial dependency remains."
+          }
+        ],
+        "logic": [
+          {
+            "q": "Why does normalization reduce update anomalies but can increase join cost?",
+            "answer": "Each fact is stored once, so updates cannot drift; queries may need joins to reassemble facts, trading write simplicity for read cost."
+          }
+        ],
+        "debug": [
+          {
+            "title": "BCNF claimed without checking determinants",
+            "broken": "A table is called BCNF because every column is atomic, but course_id -> instructor and course_id is not a superkey.",
+            "fix": "Move instructor to a relation keyed by course_id or make course_id a superkey.",
+            "error": "Atomic columns satisfy 1NF, not BCNF.",
+            "expected": "Every non-trivial determinant is a superkey."
+          }
+        ],
+        "revision": [
+          {
+            "q": "Name the anomaly types normalization removes.",
+            "answer": "Insertion, update and deletion anomalies caused by redundancy."
+          }
+        ]
+      }
+    },
+    {
+      "id": "dbms11",
+      "no": 11,
+      "title": "Database Design and Denormalization",
+      "goal": "Run conceptual, logical and physical design, and denormalize deliberately for a measured workload.",
+      "level": "intermediate",
+      "hours": 3,
+      "topics": [
+        {
+          "id": "t01",
+          "title": "The Database Design Process",
+          "simple": "Requirements se entities nikalo, ER banao, relational schema me convert karo, normalize karo, phir physical design me indexes aur storage choose karo.",
+          "pro": "The design process moves from requirements and access patterns to conceptual ER modelling, logical relational design and normalization, then physical design: data types, indexes, partitioning and storage. Each stage has a different correctness question.",
+          "points": [
+            "Requirements include write volume and query shapes, not only entities.",
+            "Logical design should be independent of a vendor.",
+            "Physical design is workload-specific."
+          ],
+          "example": {
+            "sql": "Requirement: a student may enrol in many courses.\nConceptual: Student—Enrollment—Course.\nLogical: three relations with keys.\nPhysical: index enrollments(course_id) for course rosters.",
+            "output": "The same fact becomes a physical access path."
+          }
+        },
+        {
+          "id": "t02",
+          "title": "OLTP Design and Read vs Write Trade-offs",
+          "simple": "OLTP me chhote fast transactions hote hain. Read-heavy reports ke liye denormalized copies useful ho sakte hain, lekin writes slow aur complex ho jate hain.",
+          "pro": "OLTP schemas optimize short, concurrent, integrity-preserving transactions. Reads can be accelerated with indexes, materialized views or denormalized read models; each adds write maintenance, storage and consistency risk.",
+          "points": [
+            "Measure the workload before denormalizing.",
+            "A read model can be rebuilt from the source of truth.",
+            "Every duplicated column needs an update path."
+          ],
+          "example": {
+            "sql": "Normalized: orders + order_items + products\nRead model: order_summary(order_id, customer_name, item_count, total)\nRebuild it when an order changes.",
+            "output": "Fast dashboard reads with an explicit refresh rule."
+          }
+        },
+        {
+          "id": "t03",
+          "title": "Denormalization and Schema Refinement",
+          "simple": "Denormalization jaan-boojh kar redundancy add karta hai. Isse sirf tab karo jab measured read benefit ho aur consistency ka plan ho.",
+          "pro": "Denormalization duplicates data or precomputes aggregates to reduce joins and computation. It is justified by measured latency or throughput, not preference, and requires a refresh strategy, ownership of the copy and tests for drift.",
+          "points": [
+            "Prefer an index or query rewrite before duplicating data.",
+            "Document which table is authoritative.",
+            "Monitor and repair drift."
+          ],
+          "example": {
+            "sql": "Store order_total on orders for list pages, but recompute it from order_items in the checkout transaction.",
+            "output": "One authoritative calculation with a maintained cache."
+          }
+        }
+      ],
+      "visual": "requirements -> conceptual ER -> logical relations -> normalization -> physical indexes/storage\n\nread model: source of truth -> derived copy -> rebuild job\nwrite path: update source + update copy in one boundary",
+      "realWorld": [
+        "An order list page stores a total to avoid summing thousands of items on every request.",
+        "A reporting warehouse duplicates data intentionally because its workload is analytical, not transactional."
+      ],
+      "worked": {
+        "problem": "A product page joins seven tables on every request. Propose a measured improvement.",
+        "steps": [
+          "Measure the query plan and latency first.",
+          "Try indexes and a query rewrite.",
+          "If the read is still dominated by joins, create a read model with only the fields the page needs.",
+          "Rebuild or update it when the source changes."
+        ],
+        "answer": "Use a denormalized read model only after measurement, with an explicit owner, refresh rule and drift test."
+      },
+      "challenges": [
+        "Design indexes for a reporting workload before considering denormalization.",
+        "Write a consistency test for a duplicated order total."
+      ],
+      "project": {
+        "tier": "Intermediate",
+        "title": "E-commerce Design Decision Log",
+        "brief": "Design a normalized e-commerce core, then add one denormalized read model with a documented rebuild and drift check."
+      },
+      "banks": {
+        "learn": [
+          {
+            "q": "What is the first step in database design?",
+            "options": ["Gather requirements and access patterns", "Create indexes", "Choose a cloud vendor", "Write the UI"],
+            "answer": "Gather requirements and access patterns",
+            "why": "Schema and physical choices follow the workload."
+          },
+          {
+            "q": "When is denormalization justified?",
+            "options": ["When a measured read path benefits and the copy has an owner", "Whenever a join appears", "To avoid primary keys", "To remove all constraints"],
+            "answer": "When a measured read path benefits and the copy has an owner",
+            "why": "Denormalization trades consistency cost for measured performance."
+          },
+          {
+            "q": "Which physical choice supports a course roster query?",
+            "options": ["An index on enrollments(course_id)", "A comma-separated student list", "Dropping the foreign key", "A nullable primary key"],
+            "answer": "An index on enrollments(course_id)",
+            "why": "The index finds enrolments for one course without scanning."
+          }
+        ],
+        "interview": [
+          {
+            "q": "What would make you reject denormalization?",
+            "answer": "If the read is not actually slow, an index or query rewrite solves it, the copy cannot be kept consistent, or the write amplification and operational complexity outweigh the measured gain."
+          }
+        ],
+        "labs": [
+          {
+            "title": "Measure before duplicating",
+            "task": "Given a slow order list query, list three alternatives before adding a total column.",
+            "solution": "Check indexes on the join/filter columns; rewrite to aggregate only the needed rows; cache/materialize a report; only then consider a maintained total.",
+            "expected": "A measured sequence, not a reflexive denormalization."
+          }
+        ],
+        "logic": [
+          {
+            "q": "Why is a denormalized read model safer than making the write model redundant?",
+            "answer": "The source of truth stays normalized; the read model can be rebuilt and tested, while redundant writes can corrupt the primary record."
+          }
+        ],
+        "debug": [
+          {
+            "title": "Duplicate total drift",
+            "broken": "orders.total is updated by the UI, but order_items can change from an admin tool.",
+            "fix": "Compute the total in the same database transaction as item changes, or rebuild it from items.",
+            "error": "Two write paths update different facts.",
+            "expected": "One owned calculation and a repair path."
+          }
+        ],
+        "revision": [
+          {
+            "q": "Name the three design levels.",
+            "answer": "Conceptual, logical and physical."
+          }
+        ]
+      }
+    }
+  ]
+}

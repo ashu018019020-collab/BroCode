@@ -7,24 +7,24 @@
  *
  * The screen it renders is the product's RECOVERY MODE surface — the BroCode
  * badge, a plain-language title, a promise that progress is safe and three
- * labelled exits. The raw error lives inside <details>: visible to whoever
- * wants to troubleshoot, never shouted at a learner who just wants the page
- * back. It is bilingual like every other surface — the boundary sits inside
- * `I18nProvider`, so it reads the same packs as the rest of the app.
+ * labelled exits. Raw error text and component stacks are deliberately NOT
+ * rendered: they expose implementation details to every learner. It is
+ * bilingual like every other surface — the boundary sits inside `I18nProvider`,
+ * so it reads the same packs as the rest of the app.
  */
-import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { CheckCircle2, Home, RefreshCw, RotateCcw, Wrench } from 'lucide-react';
+import { Component, type ReactNode } from 'react';
+import { CheckCircle2, Home, RefreshCw, RotateCcw } from 'lucide-react';
 import { useI18n } from '../../app/i18n';
 import { BrandMark } from '../shared/BrandMark';
 
 interface Props { children: ReactNode }
-interface State { error: Error | null; info: string }
+interface State { error: Error | null }
 
 /**
  * The three exits, as one component so the class boundary can render them
  * with hooks (a class cannot call `useI18n` itself).
  */
-function RecoveryScreen({ error, info, onRetry }: { error: Error; info: string; onRetry: () => void }) {
+function RecoveryScreen({ onRetry }: { onRetry: () => void }) {
   const { t } = useI18n();
   return (
     <div className="recovery" role="alert">
@@ -70,33 +70,16 @@ function RecoveryScreen({ error, info, onRetry }: { error: Error; info: string; 
             <small>{t('error.reloadSub')}</small>
           </button>
         </div>
-
-        <details className="recovery-diag">
-          <summary>
-            <span className="row" style={{ gap: 7, alignItems: 'center' }}>
-              <Wrench size={14} aria-hidden="true" /> {t('error.diagnostics')}
-            </span>
-            <small>{t('error.diagnosticsSub')}</small>
-          </summary>
-          <pre>{error.message}</pre>
-          {info && <pre>{info}</pre>}
-        </details>
       </div>
     </div>
   );
 }
 
 export class ErrorBoundary extends Component<Props, State> {
-  state: State = { error: null, info: '' };
+  state: State = { error: null };
 
   static getDerivedStateFromError(error: Error): Partial<State> {
     return { error };
-  }
-
-  componentDidCatch(error: Error, info: ErrorInfo) {
-    // Kept as a diagnostic trail, not a user-facing stack trace.
-    this.setState({ info: info.componentStack ?? '' });
-    console.error('[BroCode] render error:', error);
   }
 
   private retry = () => {
@@ -105,12 +88,12 @@ export class ErrorBoundary extends Component<Props, State> {
       window.location.reload();
       return;
     }
-    this.setState({ error: null, info: '' });
+    this.setState({ error: null });
   };
 
   render() {
     const { error } = this.state;
     if (!error) return this.props.children;
-    return <RecoveryScreen error={error} info={this.state.info} onRetry={this.retry} />;
+    return <RecoveryScreen onRetry={this.retry} />;
   }
 }

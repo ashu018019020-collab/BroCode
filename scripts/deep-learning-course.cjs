@@ -20,6 +20,7 @@ const { pathToFileURL } = require('url');
 const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'content', 'deep-learning', 'course.mjs');
 const CAPSTONE = path.join(ROOT, 'content', 'deep-learning', 'capstone.json');
+const COLAB = path.join(ROOT, 'content', 'colab-dl');
 const OUT = path.join(ROOT, 'public', 'generated', 'deep-learning-course', 'index.json');
 const WRITE = process.argv.includes('--write');
 
@@ -34,6 +35,47 @@ const difficultyAt = (index) => DIFFICULTIES[index % DIFFICULTIES.length];
 function seen(set, value, where, problems) {
   if (set.has(value)) problems.push(`${where}: duplicate "${value}"`);
   set.add(value);
+}
+
+/**
+ * The downloadable framework packs are authored next to the course, not inside the offline
+ * notebook manifest. The notebook's own metadata names its module, so the artifact cannot point at
+ * a pack that does not exist or silently attach one to the wrong lesson.
+ */
+function loadColabPacks(problems) {
+  const packs = [];
+  const byModule = {};
+  if (!fs.existsSync(COLAB)) return { packs, byModule };
+  for (const file of fs.readdirSync(COLAB).filter((name) => name.endsWith('.ipynb')).sort()) {
+    let nb;
+    try {
+      nb = JSON.parse(fs.readFileSync(path.join(COLAB, file), 'utf8'));
+    } catch (error) {
+      problems.push(`colab/${file}: ${error.message}`);
+      continue;
+    }
+    const meta = nb?.metadata?.aiml ?? {};
+    if (nb?.nbformat !== 4) problems.push(`colab/${file}: nbformat must be 4`);
+    if (!meta.title || !meta.intro) problems.push(`colab/${file}: title and intro are required`);
+    if (meta.runtime !== 'colab') problems.push(`colab/${file}: runtime must be colab`);
+    if (!Array.isArray(meta.modules) || !meta.modules.length) problems.push(`colab/${file}: modules are required`);
+    const pack = {
+      file,
+      title: meta.title,
+      description: meta.intro,
+      framework: meta.framework,
+      modules: meta.modules ?? [],
+      requirements: meta.requirements ?? [],
+      datasets: meta.datasets ?? [],
+    };
+    for (const id of pack.modules) {
+      if (!/^dl\d{2}$/.test(id)) problems.push(`colab/${file}: ${id} is not a Deep Learning module id`);
+      if (byModule[id]) problems.push(`colab/${file}: ${id} already has a pack`);
+      byModule[id] = pack;
+    }
+    packs.push(pack);
+  }
+  return { packs, byModule };
 }
 
 function buildSections(module) {
@@ -168,6 +210,14 @@ async function build() {
     if (!capstone.assessment?.pass || !capstone.assessment?.excellent) problems.push('capstone: pass and excellent assessment notes are required');
   }
 
+  const colab = loadColabPacks(problems);
+  for (const id of Object.keys(colab.byModule)) {
+    if (!modules.some((module) => module.id === id)) problems.push(`colab: ${id} is not a published module`);
+  }
+  for (const id of ['dl11', 'dl12', 'dl21']) {
+    if (!colab.byModule[id]) problems.push(`colab: missing a downloadable pack for ${id}`);
+  }
+
   const moduleIds = new Set();
   const moduleTitles = new Set();
   const courseText = new Set();
@@ -246,6 +296,7 @@ async function build() {
       sections,
       counts,
       entries: Object.values(counts).reduce((total, count) => total + count, 0),
+      ...(colab.byModule[module.id] ? { colab: colab.byModule[module.id] } : {}),
     };
   });
 
@@ -298,7 +349,13 @@ async function build() {
     error.problems = problems;
     throw error;
   }
-  return { course, stats, modules: published, ...(capstone ? { capstone } : {}) };
+  return {
+    course,
+    stats,
+    modules: published,
+    ...(capstone ? { capstone } : {}),
+    ...(colab.packs.length ? { colabPacks: colab.packs } : {}),
+  };
 }
 
 async function main() {

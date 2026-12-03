@@ -30,6 +30,7 @@ const COUNTS = [
   { id: 'sql-masterclass', modules: 37, questions: 3515 },
   { id: 'mysql-masterclass', modules: 1, questions: 95 },
   { id: 'sqlite-masterclass', modules: 1, questions: 95 },
+  { id: 'dbms-masterclass', modules: 26, questions: 240 },
   { id: 'html-mastery', modules: 20, questions: 1006 },
   { id: 'css-mastery', modules: 24, questions: 2124 },
   { id: 'cpp-mastery', modules: 26, questions: 3720 },
@@ -38,7 +39,7 @@ const COUNTS = [
   { id: 'numpy-mastery', modules: 20, questions: 4058 },
   { id: 'pandas-mastery', modules: 20, questions: 2200 },
   { id: 'ml-mastery', modules: 27, questions: 13500 },
-  { id: 'deep-learning', modules: 26, questions: 818 },
+  { id: 'deep-learning', modules: 26, questions: 1026 },
 ];
 
 /** The invented cards beside the subject boxes: identity and destination, never the counts. */
@@ -46,6 +47,7 @@ const CARDS = [
   { id: 'sql-masterclass', title: 'SQL Masterclass', href: '/course/sql' },
   { id: 'mysql-masterclass', title: 'MySQL Masterclass', href: '/mysql' },
   { id: 'sqlite-masterclass', title: 'SQLite Masterclass', href: '/sqlite' },
+  { id: 'dbms-masterclass', title: 'DBMS Masterclass', href: '/dbms' },
   { id: 'html-mastery', title: 'HTML Mastery', href: '/html' },
   { id: 'css-mastery', title: 'CSS Mastery', href: '/css' },
   { id: 'cpp-mastery', title: 'C++ Mastery', href: '/cpp' },
@@ -93,7 +95,7 @@ test('course-banks: card pages use the summary, not eager full artifacts', () =>
   const bank = read('src/features/practice/QuestionBank.tsx');
   const home = read('src/features/courses/CoursesHome.tsx');
   const eagerLoaders = [
-    'useSqlMasterclass', 'useMysqlMasterclass', 'useSqliteMasterclass',
+    'useSqlMasterclass', 'useMysqlMasterclass', 'useSqliteMasterclass', 'useDbmsMasterclass',
     'useHtmlCourse', 'useCssCourse', 'useCppCourse', 'useNumpyCourse', 'usePandasCourse',
   ];
   for (const loader of eagerLoaders) {

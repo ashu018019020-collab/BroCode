@@ -27,6 +27,7 @@ import { useCourseBanks } from '../../core/data/course-banks';
 import { CourseLogo } from '../../components/shared/CourseLogo';
 import { MysqlLogo } from '../mysql-mastery/MysqlLogo';
 import { SqliteLogo } from '../sqlite-mastery/SqliteLogo';
+import { DbmsLogo } from '../dbms-mastery/DbmsLogo';
 import { HtmlLogo } from '../html-mastery/HtmlLogo';
 import { CssLogo } from '../css-mastery/CssLogo';
 import { CppLogo } from '../cpp-mastery/CppLogo';
@@ -53,6 +54,10 @@ const BANK_CARDS: Omit<MoreCourseBank, 'modules' | 'questions'>[] = [
   {
     id: 'sqlite-masterclass', title: 'SQLite Masterclass', href: '/sqlite', tone: 'blue',
     icon: <SqliteLogo size={72} />, emoji: '🪶',
+  },
+  {
+    id: 'dbms-masterclass', title: 'DBMS Masterclass', href: '/dbms', tone: 'violet',
+    icon: <DbmsLogo size={72} />, emoji: '🗄️',
   },
   {
     id: 'html-mastery', title: 'HTML Mastery', href: '/html', tone: 'orange',

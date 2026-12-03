@@ -31,6 +31,21 @@ test('only the Deep Learning dmod family and the dlcap checklist are collected',
   assert.deepEqual(Object.keys(payload).sort(), ['dlcap', 'dmod:dl01:learn']);
 });
 
+test('a missing direct-sync column or RPC is its own state, not "no account API"', () => {
+  assert.equal(sync.dlSchemaGap({ code: '42703', message: 'column progress_snapshots.dl_per_course does not exist' }), 'column');
+  assert.equal(sync.dlSchemaGap({ code: 'PGRST204', message: "Could not find the 'dl_per_course' column" }), 'column');
+  assert.equal(sync.dlSchemaGap({ code: 'PGRST202', message: "Could not find the function public.save_my_dl_progress" }), 'rpc');
+  assert.equal(sync.dlSchemaGap({ code: '42883', message: 'function public.save_my_dl_progress(jsonb) does not exist' }), 'rpc');
+  assert.equal(sync.dlSchemaGap({ message: 'column progress_snapshots.dl_per_course does not exist' }), 'column');
+  assert.equal(sync.dlSchemaGap({ code: 'PGRST116', message: 'JSON object requested, multiple rows returned' }), null);
+  assert.equal(sync.dlSchemaGap(null), null);
+
+  assert.equal(sync.dlSyncStatus('migration'), 'migration');
+  assert.equal(sync.dlSyncStatus('unavailable'), 'local');
+  assert.equal(sync.dlSyncStatus('rejected'), 'rejected');
+  assert.equal(sync.dlSyncStatus('invalid'), 'rejected');
+});
+
 test('long values are truncated on the way out', () => {
   const long = 'x'.repeat(sync.DL_SYNC_MAX_TEXT + 500);
   const payload = sync.collectDlProgress({ 'dmod:dl01:learn': { answer: long } });

@@ -1,0 +1,272 @@
+{
+  "phase": {
+    "id": "phase-06",
+    "no": 6,
+    "title": "Distributed Databases and NoSQL",
+    "goal": "Reason about replication, partitioning, CAP and the real strengths of non-relational models."
+  },
+  "modules": [
+    {
+      "id": "dbms20",
+      "no": 20,
+      "title": "Distributed Database Systems",
+      "goal": "Explain fragmentation, replication, sharding, distributed transactions and consistency trade-offs.",
+      "level": "advanced",
+      "hours": 3,
+      "topics": [
+        {
+          "id": "t01",
+          "title": "Fragmentation, Replication and Sharding",
+          "simple": "Fragmentation data ko todta hai: horizontal rows se, vertical columns se. Replication copies banata hai. Sharding data ko nodes par distribute karta hai.",
+          "pro": "Horizontal fragmentation partitions rows; vertical fragmentation partitions columns. Replication stores copies for availability and read scale; sharding places partitions on different nodes. A shard key determines locality and hotspot risk.",
+          "points": [
+            "A bad shard key creates hot partitions.",
+            "Replication improves reads and availability but adds write coordination.",
+            "Joins across shards are expensive."
+          ],
+          "example": {
+            "sql": "orders sharded by customer_id:\nnode A: customers 1-1000\nnode B: customers 1001-2000\nEach customer's orders stay together.",
+            "output": "Local reads for one customer; cross-customer reports fan out."
+          }
+        },
+        {
+          "id": "t02",
+          "title": "Distributed Transactions and Query Processing",
+          "simple": "Distributed transaction multiple nodes par hoti hai; two-phase commit prepare aur commit karta hai. Distributed query ko data ke paas execute karna chahiye.",
+          "pro": "Distributed transactions coordinate multiple participants, often with two-phase commit: prepare, then commit/abort. Distributed query processing pushes filters and projections to nodes, chooses join locations and minimises data movement.",
+          "points": [
+            "2PC blocks if the coordinator fails after prepare.",
+            "Data movement is often the dominant cost.",
+            "Pushdown reduces network traffic."
+          ],
+          "example": {
+            "sql": "Coordinator -> prepare(node A), prepare(node B)\nall yes -> commit both\nany no -> abort both",
+            "output": "All participants agree on one outcome."
+          }
+        },
+        {
+          "id": "t03",
+          "title": "CAP, BASE and Eventual Consistency",
+          "simple": "CAP kehta hai partition ke time consistency aur availability me choose karna padta hai. BASE basically available, soft state, eventual consistency hai.",
+          "pro": "CAP says a distributed system facing a network partition must sacrifice either linearizable consistency or availability. BASE accepts soft state and eventual consistency for availability. These are design trade-offs, not product labels.",
+          "points": [
+            "Partition tolerance is a network reality, not a free option.",
+            "Eventual consistency needs conflict resolution.",
+            "Strong consistency costs coordination latency."
+          ],
+          "example": {
+            "sql": "A partition occurs between two replicas.\nCP: reject writes to the minority to preserve one truth.\nAP: accept writes on both sides and reconcile later.",
+            "output": "The business rule decides which trade-off is acceptable."
+          }
+        }
+      ],
+      "visual": "global table\n  |-- shard A (rows 1-1000) -- replica A'\n  |-- shard B (rows 1001-2000) -- replica B'\n\npartition: CP -> consistency | AP -> availability\nreplication: copies; sharding: partitions",
+      "realWorld": [
+        "A global chat app may choose availability and reconcile messages; a bank ledger chooses consistency.",
+        "A user table sharded by tenant keeps a tenant's rows local but makes cross-tenant analytics expensive."
+      ],
+      "worked": {
+        "problem": "A social app must stay writable during a network partition. Which CAP choice fits, and what must it handle?",
+        "steps": ["Choose AP: accept writes on both sides.", "Allow temporary divergence.", "Define conflict resolution and read repair."],
+        "answer": "AP with eventual consistency; the app needs versioning/conflict resolution and must explain stale reads."
+      },
+      "challenges": [
+        "Choose a shard key for a multi-tenant app and find its hotspot.",
+        "Compare 2PC with an application-level saga for a checkout."
+      ],
+      "project": {
+        "tier": "Advanced",
+        "title": "Distribution Decision Record",
+        "brief": "Design replication and sharding for a global app, state CAP trade-offs and explain conflict handling."
+      },
+      "banks": {
+        "learn": [
+          {
+            "q": "What is horizontal fragmentation?",
+            "options": ["Splitting rows across partitions", "Splitting columns", "Copying every row", "Dropping a table"],
+            "answer": "Splitting rows across partitions",
+            "why": "Horizontal partitions divide tuples."
+          },
+          {
+            "q": "What does a shard key control?",
+            "options": ["Which partition owns a row", "The transaction isolation level", "The backup schedule", "The SQL dialect"],
+            "answer": "Which partition owns a row",
+            "why": "The key determines data placement and locality."
+          },
+          {
+            "q": "What does CAP force during a network partition?",
+            "options": ["A trade-off between consistency and availability", "A choice between SQL and Python", "A larger disk", "No replication"],
+            "answer": "A trade-off between consistency and availability",
+            "why": "A partition separates replicas; both properties cannot be fully guaranteed."
+          }
+        ],
+        "interview": [
+          {
+            "q": "Why is two-phase commit not free?",
+            "answer": "It adds coordination round trips and can block participants if the coordinator fails after prepare; recovery and timeout policies are required."
+          }
+        ],
+        "labs": [
+          {
+            "title": "Shard a tenant table",
+            "task": "Choose a shard key for tenants and explain one hotspot risk.",
+            "solution": "Shard by tenant_id so tenant rows stay local; a single very large tenant becomes a hotspot, so a composite key or tenant splitting may be needed.",
+            "expected": "A justified key with a known failure mode."
+          }
+        ],
+        "logic": [
+          {
+            "q": "Why can a cross-shard join be slow?",
+            "answer": "The data lives on different nodes, so the query must ship rows or intermediate results across the network."
+          }
+        ],
+        "debug": [
+          {
+            "title": "Hot shard",
+            "broken": "A new app shards by signup date, so all current writes hit today's shard.",
+            "fix": "Use a high-cardinality distribution key or a composite strategy.",
+            "error": "One node receives most writes.",
+            "expected": "Even distribution with a documented rebalance path."
+          }
+        ],
+        "revision": [
+          {
+            "q": "Name the two fragmentation directions.",
+            "answer": "Horizontal (rows) and vertical (columns)."
+          }
+        ]
+      }
+    },
+    {
+      "id": "dbms21",
+      "no": 21,
+      "title": "NoSQL Database Systems",
+      "goal": "Match document, key-value, wide-column and graph stores to real access patterns.",
+      "level": "advanced",
+      "hours": 3,
+      "topics": [
+        {
+          "id": "t01",
+          "title": "SQL vs NoSQL and the Four Families",
+          "simple": "SQL relational hai; NoSQL me document, key-value, wide-column aur graph models aate hain. Har family ka apna fit hai.",
+          "pro": "NoSQL is an umbrella for non-relational systems. Document stores hold nested documents; key-value stores map keys to values; wide-column stores organise sparse rows by column families; graph stores make edges first-class. They differ in query model, consistency and scaling.",
+          "points": [
+            "NoSQL does not mean no schema; it often means schema-on-read.",
+            "Each family optimises a different access shape.",
+            "Cross-entity transactions may be limited or application-managed."
+          ],
+          "example": {
+            "sql": "Document: {id, name, variants:[...]}\nKey-value: user:42 -> blob\nWide-column: row key -> {cf1:..., cf2:...}\nGraph: (user)-[:FOLLOWS]->(user)",
+            "output": "The model follows the query."
+          }
+        },
+        {
+          "id": "t02",
+          "title": "Document Modelling and Denormalization",
+          "simple": "Document model me ek document self-contained hota hai. Agar same data do documents me hai to update rule chahiye.",
+          "pro": "Document modelling groups data by aggregate and access pattern. Embedding avoids joins for one-read aggregates; referencing avoids duplication for independently changing entities. Denormalization requires versioning, migration and consistency rules.",
+          "points": [
+            "Embed data read together; reference data updated independently.",
+            "Document size limits affect embedding decisions.",
+            "Schema-on-read shifts validation to the application."
+          ],
+          "example": {
+            "sql": "Order document embeds line items for one-read checkout history;\nproduct references product_id so price changes do not rewrite every order.",
+            "output": "A deliberate mix of embedding and referencing."
+          }
+        },
+        {
+          "id": "t03",
+          "title": "Choosing a NoSQL Store",
+          "simple": "Key lookup ke liye key-value, nested aggregate ke liye document, huge sparse rows ke liye wide-column, deep relationships ke liye graph.",
+          "pro": "Selection depends on access pattern, consistency, transaction boundary, query flexibility, operational maturity and team skills. A relational core plus a specialized store is common; the source of truth must remain explicit.",
+          "points": [
+            "Write the top queries before choosing a product.",
+            "Check whether multi-entity transactions are required.",
+            "Plan for migration, backup and observability."
+          ],
+          "example": {
+            "sql": "Session cache -> key-value\nProduct catalogue -> document\nFriend recommendations -> graph\nTime-series events -> wide-column",
+            "output": "One application can use several stores for different jobs."
+          }
+        }
+      ],
+      "visual": "document: { aggregate with nested children }\nkey-value: key -> opaque value\nwide-column: row key -> column families\ngraph: node --edge--> node\n\nchoose by access pattern + consistency + transaction boundary",
+      "realWorld": [
+        "A cart service may use a key-value store for fast session state.",
+        "A fraud graph may use a graph database to traverse shared devices and accounts."
+      ],
+      "worked": {
+        "problem": "Design a social-media data layer for posts, follows and a feed.",
+        "steps": ["Posts are written once and read as a timeline: document or wide-column.", "Follows are a graph traversal.", "The feed is a derived cache, rebuildable from posts and follows."],
+        "answer": "Document/wide-column for posts, graph or relational edges for follows, and a derived feed store with a rebuild path."
+      },
+      "challenges": [
+        "Compare relational, document and graph models for a social network.",
+        "Find a query that a document store makes harder than a relational database."
+      ],
+      "project": {
+        "tier": "Advanced",
+        "title": "Polyglot Persistence Brief",
+        "brief": "Design a social app with a source of truth and two specialized stores; document consistency, rebuilds and failure modes."
+      },
+      "banks": {
+        "learn": [
+          {
+            "q": "Which NoSQL family stores nested aggregates as one unit?",
+            "options": ["Document", "Graph", "Key-value", "Wide-column"],
+            "answer": "Document",
+            "why": "A document can embed related fields and children."
+          },
+          {
+            "q": "Which family is strongest for deep relationship traversal?",
+            "options": ["Graph", "Key-value", "Document", "Relational only"],
+            "answer": "Graph",
+            "why": "Edges are first-class and traversals follow them directly."
+          },
+          {
+            "q": "What does schema-on-read mean?",
+            "options": ["The application interprets shape when reading", "The database rejects all schemas", "Every document has the same shape", "Indexes are optional"],
+            "answer": "The application interprets shape when reading",
+            "why": "Validation and shape handling move to the reader."
+          }
+        ],
+        "interview": [
+          {
+            "q": "When would you keep a relational database instead of a document store?",
+            "answer": "When the domain needs multi-entity transactions, joins, strong constraints and ad-hoc reporting; a document store's aggregate model would force application-level reconciliation."
+          }
+        ],
+        "labs": [
+          {
+            "title": "Embed or reference?",
+            "task": "For an order and its line items, choose embed or reference and justify it.",
+            "solution": "Embed line items if they are always read with the order and never updated independently; reference products so product changes do not rewrite every order.",
+            "expected": "A choice based on aggregate boundary and update ownership."
+          }
+        ],
+        "logic": [
+          {
+            "q": "Why can schema-on-read make a data migration harder?",
+            "answer": "Older documents may have different shapes; every reader must handle all versions or a backfill must normalize them."
+          }
+        ],
+        "debug": [
+          {
+            "title": "Duplicated customer name",
+            "broken": "Every order document copies the customer name, but profile updates change only the user document.",
+            "fix": "Reference the user or update all copies through a controlled projection job.",
+            "error": "Orders show stale names.",
+            "expected": "One owner and a rebuild/update rule."
+          }
+        ],
+        "revision": [
+          {
+            "q": "Name the four NoSQL families.",
+            "answer": "Document, key-value, wide-column and graph."
+          }
+        ]
+      }
+    }
+  ]
+}

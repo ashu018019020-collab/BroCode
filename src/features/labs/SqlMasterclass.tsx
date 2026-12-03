@@ -37,6 +37,11 @@ const NEXT_MASTERCLASS: Record<string, { to: string; title: string; why: string 
     title: 'SQL Practice & Interview Bank',
     why: 'Keep your query skills sharp with mixed practice and interview-style questions.',
   },
+  'dbms-masterclass': {
+    to: '/practice',
+    title: 'Practice & Interview Bank',
+    why: 'Turn database theory into recall with mixed practice, interview questions and project defence.',
+  },
 };
 const FALLBACK_NEXT = {
   to: '/courses',
@@ -572,6 +577,32 @@ export function MasterclassPanel({
               );
             })}
           </div>
+
+          {!!module.sections?.length && (
+            <details className="card" style={{ marginTop: 10 }}>
+              <summary className="small" style={{ cursor: 'pointer' }}>
+                <b>{module.sections.length}-section deep dive</b>{' '}
+                <span className="muted">— the full guided lesson for this module</span>
+              </summary>
+              <p className="small muted" style={{ margin: '6px 0 0' }}>
+                Every module publishes the same 16 sections: introduction, concepts, rules, visual model,
+                examples, worked solutions, interview questions, five-level practice, SQL/coding tasks,
+                debugging, challenges, projects, V1–V4 improvements, practical interview tasks and revision.
+              </p>
+              <div style={{ marginTop: 8 }}>
+                {module.sections.map((section) => (
+                  <details key={section.id} className="card" style={{ marginBottom: 8 }}>
+                    <summary className="small" style={{ cursor: 'pointer' }}><b>{section.title}</b></summary>
+                    <ul className="small muted" style={{ margin: '8px 0 0', paddingLeft: 18 }}>
+                      {section.items.map((item, itemIndex) => (
+                        <li key={`${section.id}-${itemIndex}`} style={{ marginBottom: 5, whiteSpace: 'pre-wrap' }}>{item}</li>
+                      ))}
+                    </ul>
+                  </details>
+                ))}
+              </div>
+            </details>
+          )}
 
           <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginTop: 12 }}>
             {BANKS.map((entry) => {

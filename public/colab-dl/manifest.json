@@ -1,0 +1,73 @@
+{
+  "generated": "2026-12-02",
+  "note": "Download and open in Google Colab or a local Jupyter environment. These packs are online/local only; the app kernel never downloads or executes them.",
+  "notebooks": [
+    {
+      "file": "dl11-pytorch-training-loop.ipynb",
+      "title": "PyTorch: a complete training loop",
+      "topic": "PyTorch · tensors, DataLoader, training and checkpoints",
+      "level": "intermediate",
+      "framework": "pytorch",
+      "runtime": "colab",
+      "modules": [
+        "dl11"
+      ],
+      "datasets": [
+        "synthetic two-moons (generated in the notebook)"
+      ],
+      "requirements": [
+        "torch>=2.3",
+        "numpy>=1.26"
+      ],
+      "cells": 13,
+      "codeCells": 6,
+      "intro": "A self-contained two-moons lab for Module 11. It builds tensors and a DataLoader, defines an nn.Module, trains and validates it, then reloads a checkpoint and proves the predictions are unchanged. No dataset download is needed.",
+      "source": "content/colab-dl/dl11-pytorch-training-loop.ipynb"
+    },
+    {
+      "file": "dl12-tensorflow-keras.ipynb",
+      "title": "TensorFlow and Keras: fit, evaluate, save",
+      "topic": "TensorFlow · Keras, tf.data, callbacks and saved models",
+      "level": "intermediate",
+      "framework": "tensorflow",
+      "runtime": "colab",
+      "modules": [
+        "dl12"
+      ],
+      "datasets": [
+        "synthetic two-moons (generated in the notebook)"
+      ],
+      "requirements": [
+        "tensorflow>=2.16",
+        "numpy>=1.26"
+      ],
+      "cells": 15,
+      "codeCells": 7,
+      "intro": "A self-contained two-moons lab for Module 12. It builds a tf.data pipeline, compiles a Keras model, trains with early stopping and a checkpoint callback, then saves and reloads the model. No dataset download is needed.",
+      "source": "content/colab-dl/dl12-tensorflow-keras.ipynb"
+    },
+    {
+      "file": "dl21-diffusion-denoising.ipynb",
+      "title": "Diffusion: add noise, learn to remove it",
+      "topic": "Diffusion · forward schedule, noise prediction and reverse sampling",
+      "level": "advanced",
+      "framework": "pytorch",
+      "runtime": "colab",
+      "modules": [
+        "dl21"
+      ],
+      "datasets": [
+        "synthetic noisy ring (generated in the notebook)"
+      ],
+      "requirements": [
+        "torch>=2.3",
+        "numpy>=1.26",
+        "matplotlib>=3.8"
+      ],
+      "cells": 13,
+      "codeCells": 6,
+      "intro": "A self-contained 2-D diffusion lab for Module 21. It matches a ring distribution without images or downloads, then trains a time-conditioned MLP to predict noise and samples with the reverse process. Runs on CPU.",
+      "source": "content/colab-dl/dl21-diffusion-denoising.ipynb"
+    }
+  ]
+}

@@ -1,0 +1,403 @@
+{
+  "phase": {
+    "id": "phase-07",
+    "no": 7,
+    "title": "Security, Administration and Analytics",
+    "goal": "Operate databases safely and distinguish transactional workloads from analytical ones."
+  },
+  "modules": [
+    {
+      "id": "dbms22",
+      "no": 22,
+      "title": "Database Security",
+      "goal": "Apply authentication, authorization, least privilege, injection defence, encryption and auditing.",
+      "level": "intermediate",
+      "hours": 3,
+      "topics": [
+        {
+          "id": "t01",
+          "title": "Authentication, Authorization and RBAC",
+          "simple": "Authentication batata hai aap kaun ho; authorization batata hai aap kya kar sakte ho. RBAC roles se permissions deta hai.",
+          "pro": "Authentication proves identity; authorization decides which operations are allowed. Role-based access control grants privileges to roles and assigns users to roles. Least privilege limits each role to the operations and data it needs.",
+          "points": [
+            "Application users and database users are different identities.",
+            "Do not share one superuser across services.",
+            "Grant object-level privileges, not global admin."
+          ],
+          "example": {
+            "sql": "CREATE ROLE reporting;\nGRANT SELECT ON orders TO reporting;\nGRANT reporting TO analyst;\n-- no INSERT/UPDATE/DELETE for the analyst",
+            "output": "The analyst can read orders but not change them."
+          }
+        },
+        {
+          "id": "t02",
+          "title": "SQL Injection and Parameterized Queries",
+          "simple": "SQL injection tab hota hai jab user input query ka code ban jata hai. Parameterized query input ko data rakhti hai, code nahi.",
+          "pro": "SQL injection occurs when untrusted input changes query structure. Parameterized queries bind values separately from SQL text; allowlists and least privilege provide defence in depth. Never concatenate user input into SQL.",
+          "points": [
+            "Escaping alone is not a reliable primary defence.",
+            "Use prepared statements for every untrusted value.",
+            "A read-only database role limits blast radius."
+          ],
+          "example": {
+            "sql": "-- unsafe: \"... WHERE email='\" + input + \"'\"\n-- safe: SELECT id FROM users WHERE email = ?;\n-- bind input as a parameter",
+            "output": "Input cannot become SQL syntax."
+          }
+        },
+        {
+          "id": "t03",
+          "title": "Encryption, Masking and Auditing",
+          "simple": "Encryption at rest disk par data protect karta hai; in transit network par. Masking sensitive values hide karti hai; auditing access record karta hai.",
+          "pro": "Encryption at rest protects stored files and backups; encryption in transit protects the connection. Data masking reduces exposure in non-production or reporting contexts. Auditing records who accessed or changed sensitive data and supports investigation.",
+          "points": [
+            "Encryption does not replace authorization.",
+            "Key management is part of the security design.",
+            "Audit logs are sensitive too."
+          ],
+          "example": {
+            "sql": "Production: encrypted disk + TLS connection + role-based access.\nAnalytics: masked email/phone columns, not raw PII.",
+            "output": "Layered controls with a smaller exposed surface."
+          }
+        }
+      ],
+      "visual": "identity -> authentication -> role -> privilege -> object\n\nclient --TLS--> app --parameterized query--> DB\nat rest: encrypted files/backups\nmonitoring: audit who read/changed PII",
+      "realWorld": [
+        "A support dashboard shows masked card numbers, not the full PAN.",
+        "An injection flaw in a login form can bypass authentication if input is concatenated into SQL."
+      ],
+      "worked": {
+        "problem": "A reporting analyst needs order totals but not customer emails. Design access.",
+        "steps": ["Create a reporting role with SELECT on a view.", "Exclude email from the view.", "Do not grant base-table access."],
+        "answer": "A least-privilege role on a restricted view, plus auditing of the role's queries."
+      },
+      "challenges": [
+        "Write three unsafe queries and their parameterized versions.",
+        "Design a masking policy for a non-production copy."
+      ],
+      "project": {
+        "tier": "Intermediate",
+        "title": "Database Security Checklist",
+        "brief": "Audit a small schema for roles, PII, injection paths, encryption, backups and audit requirements."
+      },
+      "banks": {
+        "learn": [
+          {
+            "q": "What does authorization decide?",
+            "options": ["Which operations an identity may perform", "Who the user is", "How fast a query runs", "Where a row is stored"],
+            "answer": "Which operations an identity may perform",
+            "why": "Authorization is the permission decision after identity is known."
+          },
+          {
+            "q": "Which practice prevents SQL injection most directly?",
+            "options": ["Parameterized queries", "String concatenation", "Hiding error messages", "Using a longer table name"],
+            "answer": "Parameterized queries",
+            "why": "Values are bound separately from SQL syntax."
+          },
+          {
+            "q": "What does encryption at rest protect?",
+            "options": ["Stored files and backups", "Only network packets", "SQL keywords", "Query plans"],
+            "answer": "Stored files and backups",
+            "why": "At-rest encryption protects stored media."
+          }
+        ],
+        "interview": [
+          {
+            "q": "Why is least privilege important for a database user used by an application?",
+            "answer": "If the application or its credentials are compromised, the attacker inherits only the allowed operations; a read-only role cannot drop tables or read unrelated schemas."
+          }
+        ],
+        "labs": [
+          {
+            "title": "Create a read-only reporting role",
+            "task": "Grant a role SELECT on a restricted view only.",
+            "solution": "CREATE VIEW order_totals AS SELECT id, customer_id, total FROM orders;\nCREATE ROLE reporting;\nGRANT SELECT ON order_totals TO reporting;",
+            "expected": "The role cannot read base PII or write rows."
+          }
+        ],
+        "logic": [
+          {
+            "q": "Why is an allowlist safer than a denylist for input validation?",
+            "answer": "A denylist can miss a new attack encoding; an allowlist accepts only the shapes the application expects."
+          }
+        ],
+        "debug": [
+          {
+            "title": "Concatenated login query",
+            "broken": "SELECT * FROM users WHERE email='\" + email + \"' AND password='\" + password + \"'",
+            "fix": "Use a parameterized query and verify a salted password hash in application code.",
+            "error": "Input can alter the SQL structure.",
+            "expected": "Values are bound, not parsed as SQL."
+          }
+        ],
+        "revision": [
+          {
+            "q": "Define authentication and authorization.",
+            "answer": "Authentication proves identity; authorization decides allowed actions."
+          }
+        ]
+      }
+    },
+    {
+      "id": "dbms23",
+      "no": 23,
+      "title": "Database Administration and Operations",
+      "goal": "Plan backups, restores, migrations, monitoring, availability and capacity.",
+      "level": "intermediate",
+      "hours": 3,
+      "topics": [
+        {
+          "id": "t01",
+          "title": "Backup and Restore Strategies",
+          "simple": "Full backup sab kuch copy karta hai. Incremental last backup ke baad ke changes leta hai. Differential last full ke baad ke changes leta hai.",
+          "pro": "Full backups copy the whole database; incremental backups capture changes since the last backup of any type; differential backups capture changes since the last full backup. Restore time depends on the chain and log replay.",
+          "points": [
+            "A backup is not proven until a restore succeeds.",
+            "Backups need encryption and access control.",
+            "Define RPO and RTO before choosing a schedule."
+          ],
+          "example": {
+            "sql": "Sun full; Mon incremental; Tue incremental\nRestore Tue: full + Mon + Tue\nRPO: data loss window; RTO: restore time",
+            "output": "Recovery objectives drive the backup plan."
+          }
+        },
+        {
+          "id": "t02",
+          "title": "Migrations and Schema Evolution",
+          "simple": "Migration schema change ka versioned script hai. Add column safe ho sakta hai; rename/drop ke liye deploy order plan karna padta hai.",
+          "pro": "Schema migrations should be versioned, reviewed, reversible where practical and deployed in an order that keeps old and new application versions compatible. Expand/contract patterns add a column, backfill, switch reads, then remove the old path.",
+          "points": [
+            "A destructive migration needs a backup and rollback plan.",
+            "Long locks on large tables can cause outages.",
+            "Test migrations on a production-sized copy."
+          ],
+          "example": {
+            "sql": "-- expand\nALTER TABLE users ADD COLUMN display_name TEXT;\n-- backfill and deploy dual-read\n-- contract after old code is gone\nALTER TABLE users DROP COLUMN name;",
+            "output": "Compatibility across deploy versions."
+          }
+        },
+        {
+          "id": "t03",
+          "title": "Monitoring, Availability and Capacity",
+          "simple": "Monitor latency, errors, connections, replication lag aur disk. Capacity plan growth se pehle karo.",
+          "pro": "Operational monitoring covers query latency, error rates, connection saturation, lock waits, replication lag, disk growth and backup success. Availability uses replicas, failover and tested recovery; capacity planning projects growth and headroom.",
+          "points": [
+            "Alert on user-visible symptoms, not only CPU.",
+            "Replication lag can break read-after-write.",
+            "A failover that was never tested is a hypothesis."
+          ],
+          "example": {
+            "sql": "Metrics: p95 query latency, connections/max, replica lag seconds, disk %, failed backups\nRunbook: primary down -> promote replica -> repoint app",
+            "output": "Measured operations and a rehearsed response."
+          }
+        }
+      ],
+      "visual": "backup chain: full -> inc -> inc\nrestore: full + inc + inc + logs\n\nmigration: expand -> backfill -> dual-read -> contract\nmonitoring: latency | errors | connections | lag | disk | backup",
+      "realWorld": [
+        "A failed backup discovered during an incident is an outage, not a backup.",
+        "A column rename deployed before the old app version is gone breaks rolling deployments."
+      ],
+      "worked": {
+        "problem": "A team wants zero-downtime rename of users.name to display_name. Plan it.",
+        "steps": ["Add display_name nullable.", "Backfill and dual-write/dual-read.", "Deploy reads from display_name.", "Remove old writes and drop name after compatibility window."],
+        "answer": "Use expand/contract, not a single destructive rename."
+      },
+      "challenges": [
+        "Define RPO/RTO for a checkout system and choose a backup schedule.",
+        "Write a rollback plan for an index creation that locks a large table."
+      ],
+      "project": {
+        "tier": "Intermediate",
+        "title": "Operations Runbook",
+        "brief": "Write backup, restore, migration, monitoring and failover runbooks for a small production database."
+      },
+      "banks": {
+        "learn": [
+          {
+            "q": "What does an incremental backup contain?",
+            "options": ["Changes since the last backup of any type", "The whole database every time", "Only indexes", "Only logs"],
+            "answer": "Changes since the last backup of any type",
+            "why": "Incremental chains build on the previous backup."
+          },
+          {
+            "q": "What is RPO?",
+            "options": ["Recovery point objective — acceptable data loss", "Recovery performance overhead", "Read protocol option", "Replica primary owner"],
+            "answer": "Recovery point objective — acceptable data loss",
+            "why": "RPO defines how much recent data may be lost."
+          },
+          {
+            "q": "Why use expand/contract for a rename?",
+            "options": ["Old and new app versions remain compatible", "It avoids all backups", "It removes the need for indexes", "It makes every query faster"],
+            "answer": "Old and new app versions remain compatible",
+            "why": "Rolling deployments can run both versions during the transition."
+          }
+        ],
+        "interview": [
+          {
+            "q": "How do you prove a backup works?",
+            "answer": "Restore it into an isolated environment, run integrity checks and application smoke tests, and record the restore time; an untested backup is only a file."
+          }
+        ],
+        "labs": [
+          {
+            "title": "Plan a restore",
+            "task": "Full Sunday, incremental Monday and Tuesday. List the restore chain for Tuesday.",
+            "solution": "Restore Sunday full, apply Monday incremental, apply Tuesday incremental, then replay required logs to the target point.",
+            "expected": "A complete, ordered restore chain."
+          }
+        ],
+        "logic": [
+          {
+            "q": "Why can adding a nullable column still be risky on a huge table?",
+            "answer": "The engine may rewrite the table or hold a lock depending on version and defaults; test on production-sized data and use an online migration path."
+          }
+        ],
+        "debug": [
+          {
+            "title": "Backup succeeds, restore fails",
+            "broken": "The backup job reports success but no one has restored it or checked the encryption key.",
+            "fix": "Schedule restore drills, verify integrity and store keys separately.",
+            "error": "The backup is not a recoverable artifact.",
+            "expected": "A tested restore within the RTO."
+          }
+        ],
+        "revision": [
+          {
+            "q": "What do RPO and RTO measure?",
+            "answer": "RPO is acceptable data loss; RTO is acceptable recovery time."
+          }
+        ]
+      }
+    },
+    {
+      "id": "dbms24",
+      "no": 24,
+      "title": "Data Warehousing, OLTP and OLAP",
+      "goal": "Separate transactional and analytical workloads and model star/snowflake warehouses.",
+      "level": "intermediate",
+      "hours": 3,
+      "topics": [
+        {
+          "id": "t01",
+          "title": "OLTP vs OLAP",
+          "simple": "OLTP chhote transactions aur current data ke liye; OLAP badi analytical queries aur history ke liye.",
+          "pro": "OLTP systems handle short, concurrent, write-heavy transactions with strict integrity. OLAP systems handle large reads, aggregation and history with denormalized models and columnar storage. Mixing both on one schema often hurts both.",
+          "points": [
+            "OLTP optimises point reads/writes and concurrency.",
+            "OLAP optimises scans, aggregation and compression.",
+            "Replication or ETL separates the workloads."
+          ],
+          "example": {
+            "sql": "OLTP: INSERT order; SELECT order by id.\nOLAP: SELECT region, month, SUM(total) FROM fact_sales GROUP BY 1,2;",
+            "output": "Different query shapes and storage choices."
+          }
+        },
+        {
+          "id": "t02",
+          "title": "Warehouse, Data Mart, Lake and Lakehouse",
+          "simple": "Warehouse structured analytics ke liye; data mart chhota department-specific warehouse; lake raw files; lakehouse lake par table semantics.",
+          "pro": "A data warehouse stores modelled, query-optimised analytical data. A data mart is a department-scoped subset. A data lake stores raw files with schema-on-read; a lakehouse adds table formats, transactions and catalog semantics over object storage.",
+          "points": [
+            "The warehouse is a modelled product, not a copy of production.",
+            "A lake needs governance or it becomes a swamp.",
+            "Lakehouse formats add ACID/table semantics but not automatic modelling."
+          ],
+          "example": {
+            "sql": "source DB -> ETL/ELT -> warehouse facts/dimensions -> BI mart\nraw events -> lake -> curated tables -> warehouse",
+            "output": "Layered data flow with clear ownership."
+          }
+        },
+        {
+          "id": "t03",
+          "title": "Star and Snowflake Schemas",
+          "simple": "Star schema me central fact table aur dimension tables hoti hain. Snowflake dimensions ko further normalize karta hai.",
+          "pro": "A fact table stores measures and foreign keys to dimensions; dimension tables store descriptive attributes. Star schemas denormalize dimensions for simple joins and fast scans; snowflake schemas normalize dimensions, reducing redundancy but adding joins.",
+          "points": [
+            "Grain is the most important warehouse decision.",
+            "Facts are numeric measures; dimensions are context.",
+            "Conformed dimensions let marts combine."
+          ],
+          "example": {
+            "sql": "fact_sales(date_key, product_key, store_key, qty, revenue)\ndim_date(date_key, day, month, year)\ndim_product(product_key, name, category)\ndim_store(store_key, city, region)",
+            "output": "A star schema at the sale-line grain."
+          }
+        }
+      ],
+      "visual": "OLTP: many small transactions, current rows\nOLAP: large scans, history, aggregates\n\nstar:        fact_sales -> dim_date/dim_product/dim_store\nsnowflake:   dim_product -> dim_category -> dim_department\nlake: raw files -> curated -> warehouse",
+      "realWorld": [
+        "A checkout database stays OLTP; nightly sales facts feed a warehouse and BI dashboards.",
+        "A data mart for finance may share conformed date and customer dimensions with sales."
+      ],
+      "worked": {
+        "problem": "Design a sales warehouse at the order-line grain.",
+        "steps": ["Choose grain: one row per order line.", "Add measures: quantity, revenue, discount.", "Add dimension keys: date, product, store, customer.", "Build star dimensions and a date dimension."],
+        "answer": "fact_sales(order_line_id, date_key, product_key, store_key, customer_key, qty, revenue, discount) plus dimensions."
+      },
+      "challenges": [
+        "Design a star schema for a food-delivery app.",
+        "Explain why adding a warehouse query to the checkout database can hurt both workloads."
+      ],
+      "project": {
+        "tier": "Intermediate",
+        "title": "Sales Analytics Schema",
+        "brief": "Build a star schema, seed sample facts and write three aggregate reports with a documented grain."
+      },
+      "banks": {
+        "learn": [
+          {
+            "q": "Which workload is characterised by short concurrent transactions?",
+            "options": ["OLTP", "OLAP", "Data lake", "Batch report"],
+            "answer": "OLTP",
+            "why": "Online transaction processing handles many small writes and point reads."
+          },
+          {
+            "q": "What is a fact table?",
+            "options": ["Measures plus foreign keys to dimensions", "A list of users", "A backup file", "A normalized dimension only"],
+            "answer": "Measures plus foreign keys to dimensions",
+            "why": "Facts record measurable events at a declared grain."
+          },
+          {
+            "q": "What does a star schema denormalize?",
+            "options": ["Dimension tables around a fact table", "The fact measures", "Backups", "Transactions"],
+            "answer": "Dimension tables around a fact table",
+            "why": "Star schemas keep dimensions broad for simpler joins."
+          }
+        ],
+        "interview": [
+          {
+            "q": "Why not run analytical reports directly on the OLTP database?",
+            "answer": "Large scans, sorts and aggregations compete with checkout transactions for CPU, I/O and locks; a warehouse or read replica isolates the workloads and can model history."
+          }
+        ],
+        "labs": [
+          {
+            "title": "Declare the grain",
+            "task": "State the grain of a sales fact table and name three dimensions.",
+            "solution": "Grain: one row per order line. Dimensions: date, product, store (also customer).",
+            "expected": "Every measure is defined at that grain."
+          }
+        ],
+        "logic": [
+          {
+            "q": "Why does a snowflake schema save storage but cost joins?",
+            "answer": "Normalized dimensions remove repeated descriptive values, but queries must join more tables to reconstruct the description."
+          }
+        ],
+        "debug": [
+          {
+            "title": "Mixed grain",
+            "broken": "A fact table stores order-level total and line-level quantity in the same row.",
+            "fix": "Choose one grain per fact table or separate the facts.",
+            "error": "Aggregating the total multiplies it by line count.",
+            "expected": "Measures are consistent with one declared grain."
+          }
+        ],
+        "revision": [
+          {
+            "q": "What is the difference between a warehouse and a data mart?",
+            "answer": "A warehouse is the central modelled analytical store; a mart is a department-scoped subset."
+          }
+        ]
+      }
+    }
+  ]
+}

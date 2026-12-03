@@ -496,8 +496,6 @@ export const en = {
   'error.homeSub': 'Go to your learning home',
   'error.reload': 'Reload Application',
   'error.reloadSub': 'Restart the app',
-  'error.diagnostics': 'Advanced Diagnostics',
-  'error.diagnosticsSub': 'Technical details are hidden below — open them only to troubleshoot.',
   // Online AI Voice — the explicit consent gate for the realtime voice session (VoiceMentorPanel).
   'ai.onlineVoice.title': 'Online AI Voice',
   'ai.onlineVoice.consent':
@@ -1036,8 +1034,6 @@ export const hinglish: Partial<Record<LocaleKey, string>> = {
   'error.homeSub': 'Apne learning home par wapas jao',
   'error.reload': 'App Reload Karo',
   'error.reloadSub': 'App ko restart karo',
-  'error.diagnostics': 'Advanced Diagnostics',
-  'error.diagnosticsSub': 'Technical details neeche chhipe hain — sirf troubleshooting ke liye kholo.',
   'ai.onlineVoice.title': 'Online AI Voice',
   'ai.onlineVoice.consent':
     'Main sehmat hoon ki microphone ki audio aur yeh conversation sirf is session ke liye OpenAI ko bheji jaye. BroCode koi audio store nahi karta; sirf yeh transcript isi device par rehta hai.',

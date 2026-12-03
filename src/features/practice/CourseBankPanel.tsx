@@ -5,6 +5,7 @@ import type { SqlMasterclassFile } from '../../core/data/sqlmasterclass';
 import { useSqlMasterclass } from '../../core/data/sqlmasterclass';
 import { useMysqlMasterclass } from '../../core/data/mysqlmasterclass';
 import { useSqliteMasterclass } from '../../core/data/sqlitemasterclass';
+import { useDbmsMasterclass } from '../../core/data/dbmsmasterclass';
 import { MasterclassPanel } from '../labs/SqlMasterclass';
 import { useHtmlCourse } from '../../core/data/htmlcourse';
 import { useCssCourse } from '../../core/data/csscourse';
@@ -95,6 +96,12 @@ function MysqlBank({ title, href, onClose }: PanelProps) {
 
 function SqliteBank({ title, href, onClose }: PanelProps) {
   const file = useSqliteMasterclass();
+  if (!file) return <LoadingBank title={title} href={href} onClose={onClose} />;
+  return <MasterclassCourse file={file} href={href} onClose={onClose} />;
+}
+
+function DbmsBank({ title, href, onClose }: PanelProps) {
+  const file = useDbmsMasterclass();
   if (!file) return <LoadingBank title={title} href={href} onClose={onClose} />;
   return <MasterclassCourse file={file} href={href} onClose={onClose} />;
 }
@@ -372,6 +379,7 @@ export default function CourseBankPanel({
   if (course === 'sql-masterclass') return <SqlBank title={title} href={href} onClose={onClose} />;
   if (course === 'mysql-masterclass') return <MysqlBank title={title} href={href} onClose={onClose} />;
   if (course === 'sqlite-masterclass') return <SqliteBank title={title} href={href} onClose={onClose} />;
+  if (course === 'dbms-masterclass') return <DbmsBank title={title} href={href} onClose={onClose} />;
   if (course === 'html-mastery') return <HtmlBank title={title} href={href} onClose={onClose} />;
   if (course === 'css-mastery') return <CssBank title={title} href={href} onClose={onClose} />;
   if (course === 'cpp-mastery') return <CppBank title={title} href={href} onClose={onClose} />;

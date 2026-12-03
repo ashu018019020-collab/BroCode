@@ -7,6 +7,8 @@ import phase5 from './phase5.mjs';
 import phase6 from './phase6.mjs';
 import phase7 from './phase7.mjs';
 import phase8 from './phase8.mjs';
+import { expansionA } from './expansion-a.mjs';
+import { expansionB } from './expansion-b.mjs';
 
 /**
  * Deep Learning — Zero to Production: authored source.
@@ -54,7 +56,7 @@ export const course = {
   ],
 };
 
-export const modules = [
+const baseModules = [
   ...phase0,
   ...phase1,
   ...phase2,
@@ -65,5 +67,17 @@ export const modules = [
   ...phase7,
   ...phase8,
 ];
+
+export const modules = baseModules.map((module) => {
+  const expansion = expansionA[module.id] ?? expansionB[module.id];
+  if (!expansion) return module;
+  return {
+    ...module,
+    interview: [...module.interview, ...expansion.interview],
+    coding: [...module.coding, ...expansion.coding],
+    logic: [...module.logic, ...expansion.logic],
+    debug: [...module.debug, ...expansion.debug],
+  };
+});
 
 export default { course, modules };

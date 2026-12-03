@@ -25,6 +25,7 @@ import { HtmlLogo } from '../html-mastery/HtmlLogo';
 import { CssLogo } from '../css-mastery/CssLogo';
 import { MysqlLogo } from '../mysql-mastery/MysqlLogo';
 import { SqliteLogo } from '../sqlite-mastery/SqliteLogo';
+import { DbmsLogo } from '../dbms-mastery/DbmsLogo';
 
 /**
  * /courses — ONE grid of course cards, in the learning sequence.
@@ -265,6 +266,23 @@ export default function CoursesHome() {
     );
   };
 
+  /** DBMS Masterclass is the theory-and-internals database course, beside MySQL and SQLite. */
+  const renderDbms = () => {
+    if (!publishedBanks.has('dbms-masterclass')) return null;
+    return (
+      <Link
+        to="/dbms"
+        className="course-card cc-simple tone-violet"
+        data-agent-action="course:dbms-masterclass"
+        data-agent-label="DBMS Masterclass"
+        title="Database Management Systems — Beginner to Advanced"
+      >
+        <span className="cc-logo"><DbmsLogo size={88} /></span>
+        <b className="cc-name">DBMS Masterclass</b>
+      </Link>
+    );
+  };
+
   /** C++ Mastery is its own course page like NumPy and Pandas: a real card in the same grid. */
   const renderCpp = () => {
     if (!publishedBanks.has('cpp-mastery')) return null;
@@ -348,7 +366,7 @@ export default function CoursesHome() {
                   too — the header must agree with the grid. */}
               <span className="chip">
                 {visible.length + (cHidden ? 0 : 1) + 1 + 1 + 1
-                  + ['numpy-mastery', 'pandas-mastery', 'cpp-mastery', 'html-mastery', 'css-mastery', 'mysql-masterclass', 'sqlite-masterclass']
+                  + ['numpy-mastery', 'pandas-mastery', 'cpp-mastery', 'html-mastery', 'css-mastery', 'mysql-masterclass', 'sqlite-masterclass', 'dbms-masterclass']
                     .filter((id) => publishedBanks.has(id)).length
                   + ownerVisible.length} {t('courses.coursesUnit')}
               </span>
@@ -397,6 +415,7 @@ export default function CoursesHome() {
           {renderCpp()}
           {renderMysql()}
           {renderSqlite()}
+          {renderDbms()}
           <Link
             to="/java"
             className="course-card cc-simple tone-amber"

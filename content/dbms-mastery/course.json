@@ -1,0 +1,69 @@
+{
+  "course": {
+    "id": "dbms-masterclass",
+    "title": "Database Management Systems (DBMS)",
+    "tagline": "Master database concepts, architecture, design, internals, transactions and production systems.",
+    "level": "beginner",
+    "hours": 70,
+    "standard": "Engine-neutral DBMS theory, with SQLite-runnable SQL examples where the bundled browser engine supports them. Vendor-specific behaviour is labelled.",
+    "prerequisites": [
+      "No mandatory prerequisite",
+      "Recommended: the existing SQL Masterclass for extra query practice"
+    ],
+    "description": "A beginner-to-advanced DBMS masterclass: 8 phases and 26 modules covering data and DBMS fundamentals, relational modelling, ER design, relational algebra, functional dependencies, normalization, storage, indexing, query optimization, transactions, concurrency, recovery, distributed databases, NoSQL, security, administration, warehousing and a production design capstone.",
+    "outcomes": [
+      "Explain what a DBMS is and why organisations use database systems",
+      "Understand database architecture and different data models",
+      "Design relational database schemas",
+      "Create and interpret ER diagrams",
+      "Understand primary keys, foreign keys and integrity constraints",
+      "Apply relational algebra and understand relational calculus",
+      "Identify functional dependencies and candidate keys",
+      "Normalize relational schemas up to BCNF",
+      "Understand physical database storage",
+      "Explain indexing and B+ Tree operations",
+      "Understand query processing and optimization",
+      "Explain ACID transactions",
+      "Analyze transaction schedules and serializability",
+      "Understand locking and concurrency control",
+      "Identify and resolve deadlocks conceptually",
+      "Explain database recovery mechanisms",
+      "Compare relational and NoSQL databases",
+      "Understand distributed databases, replication and partitioning",
+      "Apply database security principles",
+      "Design a practical database architecture for a real-world application"
+    ]
+  },
+  "projects": [
+    {
+      "tier": "Beginner",
+      "title": "Library Management Database",
+      "brief": "Model books, authors, members, copies, loans, returns and fines; implement keys, constraints, seed data and five reports."
+    },
+    {
+      "tier": "Intermediate",
+      "title": "Student Management System",
+      "brief": "Model students, faculty, departments, courses, enrolments, results and attendance; normalize the schema and document the joins, constraints and reports."
+    },
+    {
+      "tier": "Advanced",
+      "title": "E-commerce Database System",
+      "brief": "Design customers, products, orders, payments, inventory, shipments and reviews with indexes, query plans, transaction boundaries, security and a backup plan."
+    },
+    {
+      "tier": "Capstone",
+      "title": "Production Database Architecture",
+      "brief": "Take one domain from requirements to ERD, normalized schema, SQL, indexes, transactions, recovery, security and a recorded architecture defence."
+    }
+  ],
+  "interviewRounds": [
+    { "id": "dbms-fundamentals", "title": "DBMS Fundamentals", "modules": ["dbms01", "dbms02", "dbms03"] },
+    { "id": "relational-modelling", "title": "Relational Modelling", "modules": ["dbms04", "dbms05", "dbms06"] },
+    { "id": "sql-and-design", "title": "SQL and Database Design", "modules": ["dbms07", "dbms08", "dbms11"] },
+    { "id": "normalization", "title": "Normalization", "modules": ["dbms09", "dbms10"] },
+    { "id": "internals", "title": "Database Internals", "modules": ["dbms12", "dbms13", "dbms14"] },
+    { "id": "transactions", "title": "Transactions and Concurrency", "modules": ["dbms15", "dbms16", "dbms17", "dbms18", "dbms19"] },
+    { "id": "advanced", "title": "Advanced Database Systems", "modules": ["dbms20", "dbms21", "dbms22", "dbms23", "dbms24"] },
+    { "id": "system-design", "title": "System Design and Project Defence", "modules": ["dbms25", "dbms26"] }
+  ]
+}

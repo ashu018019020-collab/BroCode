@@ -116,6 +116,39 @@ export function isValidDlPayload(value: unknown): value is DlSyncPayload {
   return dlPayloadBytes(value as DlSyncPayload) <= DL_SYNC_MAX_BYTES;
 }
 
+/**
+ * Direct-Supabase schema gaps, separated from a network/auth failure.
+ *
+ * A static deployment reads `dl_per_course` and calls `save_my_dl_progress` without the account API.
+ * PostgREST reports a missing column as 42703/PGRST204 and a missing function as PGRST202/42883.
+ * Those mean the migration has not been applied, which is different from "this deployment has no
+ * account API" and must not be shown to the learner as the same state.
+ */
+export type DlSchemaGap = 'column' | 'rpc';
+
+export function dlSchemaGap(
+  error: { code?: string | null; message?: string | null } | null | undefined,
+): DlSchemaGap | null {
+  const code = String(error?.code ?? '');
+  const message = String(error?.message ?? '');
+  if (code === '42703' || code === 'PGRST204') return 'column';
+  if (code === 'PGRST202' || code === '42883') return 'rpc';
+  if (/column .*dl_per_course.*(?:does not exist|schema cache)/i.test(message)) return 'column';
+  if (/(?:function|rpc).*save_my_dl_progress.*(?:does not exist|schema cache)/i.test(message)) return 'rpc';
+  return null;
+}
+
+/** The sync chip's three local outcomes; kept pure so the distinction is testable. */
+export type DlSyncStatus = 'local' | 'rejected' | 'migration';
+
+export function dlSyncStatus(
+  reason: 'signed-out' | 'unavailable' | 'rejected' | 'invalid' | 'migration',
+): DlSyncStatus {
+  if (reason === 'migration') return 'migration';
+  if (reason === 'rejected' || reason === 'invalid') return 'rejected';
+  return 'local';
+}
+
 /** A short summary for the sync chip, so the learner is never told "saved" without a number. */
 export function dlSyncSummary(payload: DlSyncPayload): string {
   const sections = Object.keys(payload).filter((key) => key.startsWith(DL_SYNC_PREFIX)).length;

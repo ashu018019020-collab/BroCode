@@ -12,7 +12,7 @@ import {
 } from '../../core/learning/dcourse';
 import { saveAnswer, setState, useStore } from '../../core/storage/store';
 import { useAuth } from '../../core/auth/AuthProvider';
-import { collectDlProgress, mergeDlProgress, dlSyncSummary } from '../../core/learning/dl-sync';
+import { collectDlProgress, mergeDlProgress, dlSyncSummary, dlSyncStatus } from '../../core/learning/dl-sync';
 import { loadDlProgress, saveDlProgress } from '../../core/data/dl-progress';
 import { NModuleWorkspace, type NCourseWorkspace } from '../numpy-mastery/NWorkspace';
 import { DLogo } from './DLogo';
@@ -66,7 +66,7 @@ export default function DCoursePage() {
    * `nmod:` / `nans:` / `ntick:` / `ncap` and ML's `mmod:` / `mcap` keys never enter this path.
    * Pull once on account arrival, merge local-first, then push a debounced copy after changes.
    */
-  const [syncState, setSyncState] = useState<'idle' | 'pulling' | 'synced' | 'local' | 'saving' | 'rejected'>('idle');
+  const [syncState, setSyncState] = useState<'idle' | 'pulling' | 'synced' | 'local' | 'saving' | 'rejected' | 'migration'>('idle');
   const [syncEpoch, setSyncEpoch] = useState(0);
   const pushed = useRef('');
   const pulled = useRef(false);
@@ -83,7 +83,7 @@ export default function DCoursePage() {
     loadDlProgress().then((result) => {
       if (!alive) return;
       if (!result.ok) {
-        setSyncState(result.reason === 'rejected' || result.reason === 'invalid' ? 'rejected' : 'local');
+        setSyncState(dlSyncStatus(result.reason));
         return;
       }
       const merged = mergeDlProgress(syncPayload, result.payload);
@@ -114,7 +114,7 @@ export default function DCoursePage() {
           pushed.current = syncSignature;
           setSyncState('synced');
         } else {
-          setSyncState(result.reason === 'rejected' ? 'rejected' : 'local');
+          setSyncState(dlSyncStatus(result.reason));
         }
       });
     }, 2000);
@@ -305,11 +305,13 @@ export default function DCoursePage() {
             ? `saving ${dlSyncSummary(syncPayload)}…`
             : syncState === 'pulling'
               ? 'loading this account\u2019s Deep Learning section records…'
-              : syncState === 'rejected'
-                ? 'the account API rejected this payload; progress stays on this device'
-                : syncState === 'local'
-                  ? 'no account API on this deployment — progress stays on this device'
-                  : 'sign in to sync dmod section records across devices'}
+              : syncState === 'migration'
+                ? 'account sync is awaiting its database migration (missing dl_per_course / save_my_dl_progress) — progress stays on this device'
+                : syncState === 'rejected'
+                  ? 'the account API rejected this payload; progress stays on this device'
+                  : syncState === 'local'
+                    ? 'no account API on this deployment — progress stays on this device'
+                    : 'sign in to sync dmod section records across devices'}
       </p>
 
       <details className="card" style={{ marginTop: 10 }}>

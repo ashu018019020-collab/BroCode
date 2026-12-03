@@ -90,6 +90,28 @@ test('the static Deep Learning client reads and writes its own column through th
     'a signed-out response is not turned into a local write');
 });
 
+test('an unapplied Deep Learning migration is shown as migration, not as a missing account API', () => {
+  const transport = code('src/core/data/dl-progress.ts');
+  assert.match(transport, /direct\.reason === 'missing-schema' \? 'migration' : 'unavailable'/,
+    'a missing load column must become the migration reason');
+  assert.match(transport, /direct\.reason === 'missing-schema'\) return \{ ok: false, reason: 'migration' \}/,
+    'a missing save RPC must become the migration reason');
+
+  const client = code('src/core/auth/client.ts');
+  assert.match(client, /dlSchemaGap\(error\)\).{0,80}'missing-schema'/,
+    'the direct reader must preserve a schema gap');
+  assert.match(client, /error\.code === 'P0001'.{0,40}'rejected'/,
+    'a SQL validation error remains a rejected payload');
+
+  const page = code('src/features/deep-learning/DCoursePage.tsx');
+  assert.match(page, /syncState === 'migration'/,
+    'the course page must render the migration state');
+  assert.match(page, /missing dl_per_course \/ save_my_dl_progress/,
+    'the migration copy must name the missing database objects');
+  assert.match(page, /no account API on this deployment/,
+    'the no-API state must remain distinct');
+});
+
 test('the API validates Deep Learning independently from NumPy and ML', () => {
   const server = code('server/app.mjs');
   assert.match(server, /url\.pathname === '\/api\/dl\/progress'/);

@@ -16,10 +16,17 @@ export interface SqlQuiz { q: string; options: string[]; answer: string; why: st
 export interface SqlQA { q: string; answer: string }
 export interface SqlLab { title: string; task: string; solution: string; expected: string }
 export interface SqlDebug { title: string; broken: string; fix: string; error: string; expected: string }
+export interface MasterclassSection {
+  id: string;
+  title: string;
+  items: string[];
+}
 export interface SqlModule {
   id: string; no: number; title: string; goal: string; level: string; hours: number;
   /** Module-local DDL/SQL that must run before this module's examples. */
   setup?: string[];
+  /** Optional authored deep-dive sections (the DBMS course publishes all 16). */
+  sections?: MasterclassSection[];
   topics: SqlTopic[];
   banks: {
     learn: SqlQuiz[]; interview: SqlQA[]; labs: SqlLab[];
