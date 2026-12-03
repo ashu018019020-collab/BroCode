@@ -34,12 +34,12 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          # Stored debug errors are exact wording from the generator environment, so this job
+          # must run the generator's interpreter and pandas, not the newer/older runner default.
+          python-version: '3.15.2'
 
       - name: Install pandas for executed fixtures
-        # Match the runtime the course ships (public/pyodide/pyodide-lock.json), not a newer
-        # local pandas: stored outputs are compared exactly, and 3.0 can change a repr under 3.12.
-        run: python -m pip install --disable-pip-version-check pandas==2.2.0
+        run: python -m pip install --disable-pip-version-check pandas==3.0.6
 
       - name: Coverage guard
         run: npm run pandas-coverage:check
