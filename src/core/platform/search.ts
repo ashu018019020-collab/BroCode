@@ -21,6 +21,7 @@ export const PAGES: { title: string; detail: string; route: string }[] = [
   { title: 'NumPy Mastery', detail: '20 modules, 10 sections each, runnable arrays, broadcasting and linear algebra', route: '/numpy' },
   { title: 'Machine Learning', detail: '27 modules, 10 sections each, from framing and data to deployment and responsible AI', route: '/ml' },
   { title: 'Deep Learning', detail: '26 modules, 10 sections each, from the first neuron to PyTorch, transformers and deployment', route: '/deep-learning' },
+  { title: 'Natural Language Processing', detail: '20 modules, 10 sections each, from text cleaning and TF-IDF to BERT, RAG, Indic NLP and deployment', route: '/nlp' },
   { title: 'DBMS Masterclass', detail: '8 phases, 26 modules: database design, normalization, indexing, transactions, recovery, NoSQL and production architecture', route: '/dbms' },
   { title: 'Practice', detail: 'Question Bank, exams, review queue and mistakes', route: '/practice' },
   { title: 'Labs', detail: 'Every runnable lab: Python, SQL, NumPy + Pandas, AI, RAG, Agentic', route: '/labs' },

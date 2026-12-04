@@ -167,7 +167,7 @@
     "title": "A duplicate key inflates the row count",
     "broken": "import pandas as pd\n\na = pd.DataFrame({\"id\": [1, 1], \"x\": [1, 2]})\nb = pd.DataFrame({\"id\": [1], \"y\": [9]})\nprint(a.merge(b, on=\"id\", validate=\"one_to_one\").shape)",
     "fix": "import pandas as pd\n\na = pd.DataFrame({\"id\": [1, 1], \"x\": [1, 2]}).drop_duplicates(\"id\")\nb = pd.DataFrame({\"id\": [1], \"y\": [9]})\nprint(a.merge(b, on=\"id\", validate=\"one_to_one\").shape)",
-    "error": "1 ...",
+    "error": "pandas.errors.MergeError: Merge keys are not unique in left dataset; not a one-to-one merge",
     "fixedOutput": "(1, 3)"
    }
   ],

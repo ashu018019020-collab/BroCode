@@ -100,7 +100,7 @@ test('the AI index corpus is plain strings everywhere — a localized { en, hi }
     'AI Career Foundations', 'Agentic AI', 'Build, Production & System Design', 'C Programming',
     'C++ Mastery', 'CSS Mastery', 'Data Engineering', 'Generative AI', 'HTML Mastery',
     'Interview & Career', 'Java Programming', 'Machine Learning & NLP',
-    'Machine Learning — Zero to Professional', 'NumPy & Pandas', 'NumPy Mastery',
+    'Machine Learning — Zero to Professional', 'Natural Language Processing', 'NumPy & Pandas', 'NumPy Mastery',
     'Pandas Mastery', 'Python', 'SQL', 'SQL Masterclass', 'Statistics & Data Analysis',
   ]);
   // `KnowledgeCourse.title` is rendered by the assistant's course list, so it is plain too.

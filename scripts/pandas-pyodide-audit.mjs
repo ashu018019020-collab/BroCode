@@ -8,6 +8,11 @@
  * different repr — or a deprecation error — under the wheel that actually ships. This script is the
  * parity check between those two, and it is why the 2.2 drift was caught before a learner saw it.
  *
+ * Debug challenges are checked here too: every broken sample that is meant to raise must raise the
+ * SAME exception class the lesson declares. The native guard already proves the reason matches
+ * Python 3.12–3.15 / pandas 2.2–3.0; without this second check a learner on the shipped Pyodide
+ * wheel could be told "TypeError" while the runtime raises "KeyError".
+ *
  * COST — run it deliberately, never in the default suite:
  *   · ~1400 samples through one Pyodide instance: ~10–40 s and ~300–700 MB RSS (the WASM heap is
  *     not reclaimable, so the script holds it for the whole run);
@@ -31,6 +36,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const { loadPandasCourse, collectPandasSamples } = require('./lib/pandas-samples.cjs');
+const { errorClass } = require('./lib/pandas-error.cjs');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BUNDLED = path.join(ROOT, 'public', 'pyodide');
@@ -75,9 +81,13 @@ for sample in samples:
         with contextlib.redirect_stdout(buf):
             exec(compile(sample["code"], "<pandas-pyodide>", "exec"), {"__name__": "__main__"})
         results.append({"state": "ok", "stdout": buf.getvalue()})
-    except BaseException:
-        lines = traceback.format_exc().strip().splitlines()
-        results.append({"state": "raised", "stdout": buf.getvalue(), "error": lines[-1] if lines else ""})
+    except BaseException as exc:
+        # Keep the exception line: a multi-line pandas message (MergeError's duplicate table) or a
+        # SyntaxError caret would otherwise make the last line look like the class.
+        lines = "".join(traceback.format_exception_only(type(exc), exc)).strip().splitlines()
+        name = type(exc).__name__
+        error = next((line for line in lines if line.split(":", 1)[0].rsplit(".", 1)[-1] == name), lines[-1] if lines else "")
+        results.append({"state": "raised", "stdout": buf.getvalue(), "error": error})
 json.dumps(results)
 `;
 
@@ -103,11 +113,26 @@ function firstDiff(stored, printed) {
 }
 
 const problems = [];
+let raisesChecked = 0;
+let raisesMatched = 0;
 const at = (sample) => `${sample.key} "${sample.title}"`;
 for (const [index, sample] of runnable.entries()) {
   const result = executed[index];
   if (sample.kind === 'debug-broken' && sample.expectsRaise) {
-    if (result.state !== 'raised') problems.push(`${at(sample)} — expected the broken sample to raise, it ran clean`);
+    raisesChecked += 1;
+    if (result.state !== 'raised') {
+      problems.push(`${at(sample)} — expected the broken sample to raise, it ran clean`);
+      continue;
+    }
+    const declared = errorClass(sample.expectedError);
+    const raised = errorClass(result.error);
+    if (declared !== raised) {
+      problems.push(
+        `${at(sample)} — declares ${declared || 'no exception class'}, but Pyodide raises ${raised || 'an unknown class'} (${result.error || 'no error line'})`,
+      );
+      continue;
+    }
+    raisesMatched += 1;
     continue;
   }
   if (result.state !== 'ok') {
@@ -129,6 +154,7 @@ console.log(`${pad('course')}${course.title} (${modules.length} modules)`);
 console.log(`${pad('runtime')}Python ${runtime}`);
 console.log(`${pad('wheel lock')}pandas ${lockedPandas} · numpy ${lockedNumpy} (public/pyodide/pyodide-lock.json)`);
 console.log(`${pad('samples')}${runnable.length} executed (${counts.topics} topics, ${counts.starters} starters, ${counts.solutions} solutions, ${counts.debug} debug pairs)`);
+console.log(`${pad('debug errors')}${raisesMatched}/${raisesChecked} broken samples raise the exception class the lesson declares`);
 console.log(`${pad('cost')}${seconds}s wall · ${rss} MB RSS · 48 MB copied to a temp dir · no network`);
 
 for (const [label, expected] of [['pandas', lockedPandas], ['numpy', lockedNumpy]]) {

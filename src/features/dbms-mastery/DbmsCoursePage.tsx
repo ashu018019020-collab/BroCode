@@ -10,20 +10,21 @@ import { runSQL, type SqlRunResult } from '../coding/runners';
 import { MasterclassPanel } from '../labs/SqlMasterclass';
 import { DbmsLogo } from './DbmsLogo';
 
-/** A tiny school database so every chapter has something real to query. */
-const SANDBOX_SETUP = [
-  'CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT NOT NULL, city TEXT)',
-  "INSERT INTO students VALUES (1, 'Aarav', 'Pune'), (2, 'Meera', 'Delhi'), (3, 'Kabir', 'Pune')",
-  'CREATE TABLE courses (id INTEGER PRIMARY KEY, title TEXT NOT NULL, credits INTEGER)',
-  "INSERT INTO courses VALUES (1, 'DBMS', 4), (2, 'SQL', 3), (3, 'Operating Systems', 4)",
-  'CREATE TABLE enrollments (student_id INTEGER, course_id INTEGER, marks INTEGER, PRIMARY KEY (student_id, course_id))',
-  'INSERT INTO enrollments VALUES (1, 1, 82), (1, 2, 75), (2, 1, 91), (3, 3, 68)',
-];
-const SANDBOX_STARTER = `SELECT s.name, c.title, e.marks
-FROM students s
-JOIN enrollments e ON e.student_id = s.id
-JOIN courses c ON c.id = e.course_id
-ORDER BY e.marks DESC;`;
+type ExampleMode = 'sql' | 'pseudocode' | 'tables' | 'engine';
+
+/** How the generator classified each authored example, shown instead of a misleading Load button. */
+const EXAMPLE_MODE_LABEL: Record<ExampleMode, string> = {
+  sql: 'Runnable example',
+  pseudocode: 'Pseudocode example',
+  tables: 'Example needs other tables',
+  engine: 'Not runnable in SQLite',
+};
+const EXAMPLE_MODE_NOTE: Record<ExampleMode, string> = {
+  sql: '',
+  pseudocode: 'This chapter teaches this idea with pseudocode, so there is no SQL example to load. Use the chapter tables below and write the query yourself.',
+  tables: 'The authored example queries tables outside this chapter sandbox, so it is not loaded here. The chapter tables below are ready to query.',
+  engine: 'The authored example uses statements or syntax the bundled SQLite engine cannot run. The chapter tables below are ready to query.',
+};
 
 /**
  * The DBMS Masterclass.
@@ -178,28 +179,40 @@ export default function DbmsCoursePage() {
 }
 
 /**
- * A chapter's own practice box: the authored example is loaded, the learner can edit it, and Run
- * executes the chapter schema plus the query on the same SQLite engine as SQL Lab. It is deliberately
- * a plain textarea — simpler than the full Lab, and it keeps the chapter on one screen.
+ * A chapter's own practice box: its chapter-specific tables and starter query are preloaded, a
+ * runnable authored example can be loaded, and Run executes the sandbox plus the query on the same
+ * SQLite engine as SQL Lab. Pseudocode and out-of-sandbox examples are labelled instead of loaded.
+ * It is deliberately a plain textarea — simpler than the full Lab, and it keeps the chapter on one
+ * screen.
  */
 function ChapterPractice({ module }: { module: SqlModule }) {
   const [topicId, setTopicId] = useState(module.topics[0]?.id ?? '');
   const topic = module.topics.find((entry) => entry.id === topicId) ?? module.topics[0];
-  const [query, setQuery] = useState(SANDBOX_STARTER);
+  const setup = module.practice?.setup ?? [];
+  const starter = module.practice?.starter ?? 'SELECT 1 AS ready;';
+  const [query, setQuery] = useState(starter);
   const [result, setResult] = useState<SqlRunResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const schema = useMemo(() => sqliteSchema(SANDBOX_SETUP), []);
+  const schema = useMemo(() => sqliteSchema(setup), [module.id]);
+  const tables = useMemo(
+    () => [...new Set(setup.flatMap((statement) => [
+      ...statement.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?"?([a-zA-Z_][\w]*)"?/gi),
+    ].map((match) => match[1])))],
+    [module.id],
+  );
+  const exampleMode: ExampleMode = topic?.example.mode ?? 'sql';
 
   const loadExample = () => {
+    if (exampleMode !== 'sql') return;
     setQuery(topic?.example.sql ?? '');
     setResult(null);
     setError(null);
   };
 
   const reset = () => {
-    setQuery(SANDBOX_STARTER);
+    setQuery(starter);
     setResult(null);
     setError(null);
   };
@@ -231,10 +244,15 @@ function ChapterPractice({ module }: { module: SqlModule }) {
         </span>
       </div>
       <p className="small muted" style={{ margin: '6px 0 0' }}>
-        A small school database (students, courses, enrollments) is loaded on every run, so the box always works.
-        The chapter's own example is still above; load it here when it is SQL, and remember that some chapters teach
-        with diagrams or pseudocode. Everything runs locally on the bundled SQLite engine.
+        This chapter loads its own tables and starts with a practice query written for them. Everything runs locally on
+        the bundled SQLite engine, and authored examples are loaded only when they actually run on these tables.
       </p>
+      {tables.length > 0 && (
+        <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+          <span className="small muted">Chapter tables:</span>
+          {tables.map((table) => <span key={table} className="chip">{table}</span>)}
+        </div>
+      )}
 
       <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginTop: 8, alignItems: 'center' }}>
         <label className="small muted" htmlFor={`dbms-practice-${module.id}`}>Chapter example</label>
@@ -248,9 +266,15 @@ function ChapterPractice({ module }: { module: SqlModule }) {
             <option key={entry.id} value={entry.id}>{entry.title}</option>
           ))}
         </select>
-        <button type="button" className="btn small" onClick={loadExample}>
-          Load example
-        </button>
+        {exampleMode === 'sql' ? (
+          <button type="button" className="btn small" onClick={loadExample}>
+            Load example
+          </button>
+        ) : (
+          <span className="chip" title={EXAMPLE_MODE_NOTE[exampleMode]} style={{ cursor: 'help' }}>
+            {EXAMPLE_MODE_LABEL[exampleMode]}
+          </span>
+        )}
         <button type="button" className="btn small primary" onClick={run} disabled={busy} aria-busy={busy}>
           {busy ? 'Running…' : <><Play size={12} /> Run SQL</>}
         </button>
@@ -258,6 +282,10 @@ function ChapterPractice({ module }: { module: SqlModule }) {
           <RotateCcw size={12} /> Reset sandbox
         </button>
       </div>
+
+      {exampleMode !== 'sql' && (
+        <p className="small muted" style={{ margin: '6px 0 0' }}>{EXAMPLE_MODE_NOTE[exampleMode]}</p>
+      )}
 
       <textarea
         value={query}
@@ -305,7 +333,9 @@ function ChapterPractice({ module }: { module: SqlModule }) {
 
       {topic && (
         <details style={{ marginTop: 8 }}>
-          <summary className="small" style={{ cursor: 'pointer' }}>Expected output for “{topic.title}”</summary>
+          <summary className="small" style={{ cursor: 'pointer' }}>
+            {exampleMode === 'sql' ? `Expected output for “${topic.title}”` : `What “${topic.title}” shows`}
+          </summary>
           <pre className="codeblock" style={{ margin: '6px 0 0', whiteSpace: 'pre-wrap' }}>{topic.example.output}</pre>
         </details>
       )}

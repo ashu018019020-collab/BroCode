@@ -1,0 +1,118 @@
+{
+  "title": "NLP Capstone: ship one defensible language system",
+  "brief": "Choose one track, define the decision and success metric, build a baseline, evaluate honestly on a deployment-shaped split, and ship a working API or demo with a model card. Use real data with a documented licence or a clearly labelled synthetic sample. Do not invent metrics.",
+  "dataset": "Your own lawfully collected text, a public dataset with a documented licence, or a small synthetic sample that is labelled as synthetic in the README.",
+  "tiers": [
+    {
+      "name": "A · Customer Feedback Intelligence",
+      "goal": "Turn raw customer feedback into an actionable signal a support or product team can use.",
+      "requirements": [
+        "Collect or select at least 200 labelled feedback records across at least three categories or sentiment labels.",
+        "Document the label guide, class balance, source and licence.",
+        "Build a majority or keyword baseline and a TF-IDF linear model; compare on one held-out split.",
+        "Report per-class precision/recall/F1, a confusion matrix and three reviewed errors."
+      ],
+      "deliverables": [
+        "A reproducible notebook or script plus a small inference API.",
+        "A model card with intended use, metrics, slices and limitations.",
+        "A README with a one-command run path and a sample request/response."
+      ],
+      "stretch": [
+        "Add aspect-level sentiment for two product aspects.",
+        "Add calibration and a threshold justified by review capacity.",
+        "Add monitoring for input length, language and predicted distribution."
+      ]
+    },
+    {
+      "name": "B · Resume and Job Description Analyzer",
+      "goal": "Extract structured skills and experience from resumes and compare them with a job description without making an automated hiring decision.",
+      "requirements": [
+        "Define an extraction schema for skills, roles, dates and education.",
+        "Annotate at least 30 records or use a clearly labelled synthetic set; document the process.",
+        "Build a regex/lexicon baseline and one improved extraction or matching method.",
+        "Evaluate field-level precision/recall and inspect boundary errors.",
+        "State explicitly that the system is decision support, not an autonomous screener."
+      ],
+      "deliverables": [
+        "An extraction pipeline with a validated JSON output.",
+        "A skill-gap report for one job description.",
+        "A model card covering bias, privacy and human oversight."
+      ],
+      "stretch": [
+        "Add a semantic-similarity score with an explanation of its limits.",
+        "Add redaction of personal contact fields.",
+        "Add a human-review queue for low-confidence extractions."
+      ]
+    },
+    {
+      "name": "C · Document QA with Retrieval",
+      "goal": "Answer questions over a small document collection with citations, refusals and measurable retrieval quality.",
+      "requirements": [
+        "Select at least 20 source documents with a documented licence.",
+        "Define at least 20 questions, including unanswerable and number-sensitive cases.",
+        "Implement hybrid retrieval and return the supporting passage.",
+        "Evaluate retrieval recall separately from answer correctness and citation validity.",
+        "Refuse or escalate when no passage supports an answer."
+      ],
+      "deliverables": [
+        "An ingestion and chunking pipeline.",
+        "A query endpoint or demo with citations and refusals.",
+        "An evaluation table with retrieval, answer and citation metrics."
+      ],
+      "stretch": [
+        "Add a cross-encoder reranker and measure the gain.",
+        "Add a contradiction check across retrieved passages.",
+        "Add a human escalation path and an audit log that stores no raw personal text."
+      ]
+    }
+  ],
+  "milestones": [
+    {
+      "name": "Brief and label contract",
+      "detail": "One page: user, decision, data source, label definition, success metric, critical slice and one risk."
+    },
+    {
+      "name": "Baseline and evaluation harness",
+      "detail": "A reproducible split, a majority/keyword baseline, a metric script and a reviewed error sample."
+    },
+    {
+      "name": "Candidate system",
+      "detail": "The improved model or retrieval pipeline, evaluated on the same split with slices and a cost/latency comparison."
+    },
+    {
+      "name": "Demo and documentation",
+      "detail": "A working API or demo, README, model card, licence note and a three-minute interview walkthrough."
+    }
+  ],
+  "rubric": [
+    {
+      "criterion": "Problem framing and data provenance",
+      "weight": 20,
+      "evidence": "Decision, user, label contract, source and licence are explicit and consistent."
+    },
+    {
+      "criterion": "Reproducible evaluation",
+      "weight": 25,
+      "evidence": "Deployment-shaped split, baseline, metrics, slices and reviewed errors; no leakage or invented numbers."
+    },
+    {
+      "criterion": "Technical quality",
+      "weight": 20,
+      "evidence": "The method fits the task, the preprocessing contract is shared, and the code is organised and testable."
+    },
+    {
+      "criterion": "Working demo and documentation",
+      "weight": 20,
+      "evidence": "A runnable API or demo, README, model card, sample request and graceful failure behaviour."
+    },
+    {
+      "criterion": "Responsible AI and defense",
+      "weight": 15,
+      "evidence": "Limitations, privacy, bias, human oversight and a clear, honest interview explanation."
+    }
+  ],
+  "assessment": {
+    "pass": "At least 70/100, a working demo, a real evaluation table and an honest limitations section.",
+    "excellent": "At least 85/100, a measured improvement over the baseline on a critical slice, clear documentation and a strong defense."
+  }
+}

@@ -136,7 +136,7 @@
     "title": "A promised one-to-one that is not",
     "broken": "import pandas as pd\n\na = pd.DataFrame({\"id\": [1], \"x\": [10]})\nb = pd.DataFrame({\"id\": [1, 1], \"y\": [20, 30]})\nprint(a.merge(b, on=\"id\", validate=\"one_to_one\").shape)",
     "fix": "import pandas as pd\n\na = pd.DataFrame({\"id\": [1], \"x\": [10]})\nb = pd.DataFrame({\"id\": [1, 1], \"y\": [20, 30]})\nprint(a.merge(b, on=\"id\", validate=\"one_to_many\").shape)",
-    "error": "1 ...",
+    "error": "pandas.errors.MergeError: Merge keys are not unique in right dataset; not a one-to-one merge",
     "fixedOutput": "(2, 3)"
    },
    {

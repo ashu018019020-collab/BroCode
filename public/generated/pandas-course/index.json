@@ -2124,9 +2124,9 @@
     },
     {
      "title": "Adding a list to a number column in the label table",
-     "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"label\": [\"k2a\", \"k2b\", \"k2c\"], \"value\": [2,3,4], \"weight\": [20,40,60], \"tag\": [\"t2a\", \"t2b\", \"t2c\"]})\ns = df[\"value\"]\nprint(df[\"value\"] + [\"x\"])",
+     "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"label\": [\"k2a\", \"k2b\", \"k2c\"], \"value\": [2,3,4], \"weight\": [20,40,60], \"tag\": [\"t2a\", \"t2b\", \"t2c\"]})\ns = df[\"value\"]\nprint(df[\"value\"] + [1, 2])",
      "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"label\": [\"k2a\", \"k2b\", \"k2c\"], \"value\": [2,3,4], \"weight\": [20,40,60], \"tag\": [\"t2a\", \"t2b\", \"t2c\"]})\ns = df[\"value\"]\nprint(df[\"value\"] + 1)",
-     "error": "ValueError: Lengths of operands do not match: 1 != 3",
+     "error": "ValueError: operands could not be broadcast together with shapes (3,) (2,)",
      "fixedOutput": "0    3\n1    4\n2    5\nName: value, dtype: int64"
     },
     {
@@ -2954,8 +2954,8 @@
      {
       "id": "p02:debug:6",
       "title": "Adding a list to a number column in the label table",
-      "code": "import pandas as pd\n\ndf = pd.DataFrame({\"label\": [\"k2a\", \"k2b\", \"k2c\"], \"value\": [2,3,4], \"weight\": [20,40,60], \"tag\": [\"t2a\", \"t2b\", \"t2c\"]})\ns = df[\"value\"]\nprint(df[\"value\"] + [\"x\"])",
-      "error": "ValueError: Lengths of operands do not match: 1 != 3",
+      "code": "import pandas as pd\n\ndf = pd.DataFrame({\"label\": [\"k2a\", \"k2b\", \"k2c\"], \"value\": [2,3,4], \"weight\": [20,40,60], \"tag\": [\"t2a\", \"t2b\", \"t2c\"]})\ns = df[\"value\"]\nprint(df[\"value\"] + [1, 2])",
+      "error": "ValueError: operands could not be broadcast together with shapes (3,) (2,)",
       "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"label\": [\"k2a\", \"k2b\", \"k2c\"], \"value\": [2,3,4], \"weight\": [20,40,60], \"tag\": [\"t2a\", \"t2b\", \"t2c\"]})\ns = df[\"value\"]\nprint(df[\"value\"] + 1)",
       "expected": "0    3\n1    4\n2    5\nName: value, dtype: int64",
       "difficulty": "easy"
@@ -18037,7 +18037,7 @@
      "title": "A duplicate key inflates the row count",
      "broken": "import pandas as pd\n\na = pd.DataFrame({\"id\": [1, 1], \"x\": [1, 2]})\nb = pd.DataFrame({\"id\": [1], \"y\": [9]})\nprint(a.merge(b, on=\"id\", validate=\"one_to_one\").shape)",
      "fix": "import pandas as pd\n\na = pd.DataFrame({\"id\": [1, 1], \"x\": [1, 2]}).drop_duplicates(\"id\")\nb = pd.DataFrame({\"id\": [1], \"y\": [9]})\nprint(a.merge(b, on=\"id\", validate=\"one_to_one\").shape)",
-     "error": "1 ...",
+     "error": "pandas.errors.MergeError: Merge keys are not unique in left dataset; not a one-to-one merge",
      "fixedOutput": "(1, 3)"
     },
     {
@@ -18129,7 +18129,7 @@
      "title": "A promised one-to-one that is not",
      "broken": "import pandas as pd\n\na = pd.DataFrame({\"id\": [1], \"x\": [10]})\nb = pd.DataFrame({\"id\": [1, 1], \"y\": [20, 30]})\nprint(a.merge(b, on=\"id\", validate=\"one_to_one\").shape)",
      "fix": "import pandas as pd\n\na = pd.DataFrame({\"id\": [1], \"x\": [10]})\nb = pd.DataFrame({\"id\": [1, 1], \"y\": [20, 30]})\nprint(a.merge(b, on=\"id\", validate=\"one_to_many\").shape)",
-     "error": "1 ...",
+     "error": "pandas.errors.MergeError: Merge keys are not unique in right dataset; not a one-to-one merge",
      "fixedOutput": "(2, 3)"
     },
     {
@@ -18836,7 +18836,7 @@
       "id": "p12:debug:1",
       "title": "A duplicate key inflates the row count",
       "code": "import pandas as pd\n\na = pd.DataFrame({\"id\": [1, 1], \"x\": [1, 2]})\nb = pd.DataFrame({\"id\": [1], \"y\": [9]})\nprint(a.merge(b, on=\"id\", validate=\"one_to_one\").shape)",
-      "error": "1 ...",
+      "error": "pandas.errors.MergeError: Merge keys are not unique in left dataset; not a one-to-one merge",
       "fix": "import pandas as pd\n\na = pd.DataFrame({\"id\": [1, 1], \"x\": [1, 2]}).drop_duplicates(\"id\")\nb = pd.DataFrame({\"id\": [1], \"y\": [9]})\nprint(a.merge(b, on=\"id\", validate=\"one_to_one\").shape)",
       "expected": "(1, 3)",
       "difficulty": "medium"
@@ -18953,7 +18953,7 @@
       "id": "p12:debug:14",
       "title": "A promised one-to-one that is not",
       "code": "import pandas as pd\n\na = pd.DataFrame({\"id\": [1], \"x\": [10]})\nb = pd.DataFrame({\"id\": [1, 1], \"y\": [20, 30]})\nprint(a.merge(b, on=\"id\", validate=\"one_to_one\").shape)",
-      "error": "1 ...",
+      "error": "pandas.errors.MergeError: Merge keys are not unique in right dataset; not a one-to-one merge",
       "fix": "import pandas as pd\n\na = pd.DataFrame({\"id\": [1], \"x\": [10]})\nb = pd.DataFrame({\"id\": [1, 1], \"y\": [20, 30]})\nprint(a.merge(b, on=\"id\", validate=\"one_to_many\").shape)",
       "expected": "(2, 3)",
       "difficulty": "hard"
@@ -25871,7 +25871,7 @@
      "title": "qcut on too few distinct values",
      "broken": "import pandas as pd\n\nprint(pd.qcut(pd.Series([1, 1, 1, 1, 2]), 4).tolist())",
      "fix": "import pandas as pd\n\nprint(pd.qcut(pd.Series([1, 1, 1, 1, 2]), 4, duplicates=\"drop\").tolist())",
-     "error": "You can drop duplicate edges by setting the 'duplicates' kwarg",
+     "error": "ValueError: Bin edges must be unique",
      "fixedOutput": "[Interval(0.999, 2.0, closed='right'), Interval(0.999, 2.0, closed='right'), Interval(0.999, 2.0, closed='right'), Interval(0.999, 2.0, closed='right'), Interval(0.999, 2.0, closed='right')]"
     },
     {
@@ -26689,7 +26689,7 @@
       "id": "p17:debug:11",
       "title": "qcut on too few distinct values",
       "code": "import pandas as pd\n\nprint(pd.qcut(pd.Series([1, 1, 1, 1, 2]), 4).tolist())",
-      "error": "You can drop duplicate edges by setting the 'duplicates' kwarg",
+      "error": "ValueError: Bin edges must be unique",
       "fix": "import pandas as pd\n\nprint(pd.qcut(pd.Series([1, 1, 1, 1, 2]), 4, duplicates=\"drop\").tolist())",
       "expected": "[Interval(0.999, 2.0, closed='right'), Interval(0.999, 2.0, closed='right'), Interval(0.999, 2.0, closed='right'), Interval(0.999, 2.0, closed='right'), Interval(0.999, 2.0, closed='right')]",
       "difficulty": "hard"

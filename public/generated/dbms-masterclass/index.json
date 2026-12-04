@@ -262,7 +262,8 @@
      ],
      "example": {
       "sql": "SELECT 'Aarav' AS student, 82 AS marks;",
-      "output": "student | marks\nAarav   | 82"
+      "output": "student | marks\nAarav   | 82",
+      "mode": "sql"
      }
     },
     {
@@ -277,7 +278,8 @@
      ],
      "example": {
       "sql": "CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT NOT NULL);\nINSERT INTO students (name) VALUES ('Aarav');\nSELECT id, name FROM students;",
-      "output": "id | name\n1  | Aarav"
+      "output": "id | name\n1  | Aarav",
+      "mode": "sql"
      }
     },
     {
@@ -292,7 +294,8 @@
      ],
      "example": {
       "sql": "-- The same fact in two files can drift.\n-- The DBMS version has one row and one constraint:\nCREATE TABLE students (id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL);",
-      "output": "One source of truth; duplicate email is rejected."
+      "output": "One source of truth; duplicate email is rejected.",
+      "mode": "sql"
      }
     },
     {
@@ -307,7 +310,8 @@
      ],
      "example": {
       "sql": "CREATE TABLE courses (id INTEGER PRIMARY KEY, title TEXT NOT NULL);\nCREATE TABLE enrollments (\n  student_id INTEGER REFERENCES students(id),\n  course_id INTEGER REFERENCES courses(id),\n  PRIMARY KEY (student_id, course_id)\n);",
-      "output": "A college database with students, courses and enrolments."
+      "output": "A college database with students, courses and enrolments.",
+      "mode": "sql"
      }
     }
    ],
@@ -595,7 +599,18 @@
       "Can name the common mistakes in this module and the test that catches each one."
      ]
     }
-   ]
+   ],
+   "practice": {
+    "setup": [
+     "CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT NOT NULL, city TEXT, email TEXT)",
+     "INSERT INTO students VALUES (1, 'Aarav', 'Pune', 'aarav@example.com'), (2, 'Meera', 'Delhi', NULL), (3, 'Kabir', 'Pune', 'kabir@example.com'), (4, 'Zoya', 'Mumbai', 'zoya@example.com')",
+     "CREATE TABLE courses (id INTEGER PRIMARY KEY, title TEXT NOT NULL, credits INTEGER NOT NULL)",
+     "INSERT INTO courses VALUES (1, 'DBMS', 4), (2, 'SQL', 3), (3, 'Operating Systems', 4), (4, 'Networks', 3)",
+     "CREATE TABLE enrollments (student_id INTEGER, course_id INTEGER, marks INTEGER, PRIMARY KEY (student_id, course_id))",
+     "INSERT INTO enrollments VALUES (1, 1, 82), (1, 2, 75), (2, 1, 91), (3, 3, 68), (4, 2, 88)"
+    ],
+    "starter": "SELECT s.name, c.title, e.marks\nFROM students s\nJOIN enrollments e ON e.student_id = s.id\nJOIN courses c ON c.id = e.course_id\nORDER BY e.marks DESC;"
+   }
   },
   {
    "id": "dbms02",
@@ -617,7 +632,8 @@
      ],
      "example": {
       "sql": "Client (browser) -> API server -> DBMS -> storage\nA browser sends a request; the API validates it; the DBMS plans and executes the query.",
-      "output": "The client never needs the database password."
+      "output": "The client never needs the database password.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -632,7 +648,8 @@
      ],
      "example": {
       "sql": "CREATE VIEW student_marks AS\nSELECT s.name, e.course_id, e.marks\nFROM students s JOIN enrollments e ON e.student_id = s.id;",
-      "output": "A view exposes only the columns the user needs."
+      "output": "A view exposes only the columns the user needs.",
+      "mode": "sql"
      }
     },
     {
@@ -647,7 +664,8 @@
      ],
      "example": {
       "sql": "EXPLAIN QUERY PLAN\nSELECT s.name FROM students s WHERE s.id = 1;",
-      "output": "SEARCH students USING INTEGER PRIMARY KEY (rowid=?)"
+      "output": "SEARCH students USING INTEGER PRIMARY KEY (rowid=?)",
+      "mode": "tables"
      }
     },
     {
@@ -662,7 +680,8 @@
      ],
      "example": {
       "sql": "SELECT name, type FROM sqlite_master WHERE type = 'table';",
-      "output": "students | table\ncourses  | table"
+      "output": "students | table\ncourses  | table",
+      "mode": "sql"
      }
     }
    ],
@@ -952,7 +971,18 @@
       "Can name the common mistakes in this module and the test that catches each one."
      ]
     }
-   ]
+   ],
+   "practice": {
+    "setup": [
+     "CREATE TABLE services (id INTEGER PRIMARY KEY, name TEXT NOT NULL, tier TEXT NOT NULL)",
+     "INSERT INTO services VALUES (1, 'Auth API', 'critical'), (2, 'Search API', 'standard'), (3, 'Report Worker', 'batch')",
+     "CREATE TABLE requests (id INTEGER PRIMARY KEY, service_id INTEGER, status TEXT, ms INTEGER)",
+     "INSERT INTO requests VALUES (1, 1, 'ok', 12), (2, 1, 'ok', 18), (3, 1, 'error', 240), (4, 2, 'ok', 45), (5, 2, 'ok', 80), (6, 3, 'ok', 1200)",
+     "CREATE TABLE query_log (id INTEGER PRIMARY KEY, statement TEXT, plan TEXT, ms INTEGER)",
+     "INSERT INTO query_log VALUES (1, 'SELECT * FROM orders WHERE id = 1', 'SEARCH orders USING INTEGER PRIMARY KEY', 2), (2, 'SELECT * FROM orders ORDER BY total', 'SCAN orders', 95)"
+    ],
+    "starter": "SELECT s.name, s.tier, COUNT(r.id) AS requests, ROUND(AVG(r.ms), 1) AS avg_ms,\n       SUM(CASE WHEN r.status = 'error' THEN 1 ELSE 0 END) AS errors\nFROM services s\nLEFT JOIN requests r ON r.service_id = s.id\nGROUP BY s.id, s.name, s.tier\nORDER BY avg_ms DESC;"
+   }
   },
   {
    "id": "dbms03",
@@ -974,7 +1004,8 @@
      ],
      "example": {
       "sql": "-- Hierarchical: department -> employee -> dependant\n-- Network: employee can belong to multiple project sets",
-      "output": "The old models encode paths; the relational model asks for a result."
+      "output": "The old models encode paths; the relational model asks for a result.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -989,7 +1020,8 @@
      ],
      "example": {
       "sql": "CREATE TABLE products (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  attributes TEXT -- JSON/document-like payload when needed\n);",
-      "output": "A relational core with an optional flexible attribute column."
+      "output": "A relational core with an optional flexible attribute column.",
+      "mode": "sql"
      }
     },
     {
@@ -1004,7 +1036,8 @@
      ],
      "example": {
       "sql": "-- Relational order + items\n-- Document order: {id, customer, items:[{sku, qty, price}], total}\n-- Graph: (customer)-[:PLACED]->(order)-[:CONTAINS]->(product)",
-      "output": "Three models for the same business fact."
+      "output": "Three models for the same business fact.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -1019,7 +1052,8 @@
      ],
      "example": {
       "sql": "E-commerce: relational orders + payments; document product catalogue; graph recommendations.\nBanking: relational ledger with strict transactions.\nSocial graph: graph traversal plus a document feed cache.",
-      "output": "Different models for different access patterns."
+      "output": "Different models for different access patterns.",
+      "mode": "pseudocode"
      }
     }
    ],
@@ -1307,7 +1341,16 @@
       "Can name the common mistakes in this module and the test that catches each one."
      ]
     }
-   ]
+   ],
+   "practice": {
+    "setup": [
+     "CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, category TEXT, attributes TEXT)",
+     "INSERT INTO products VALUES (1, 'Laptop', 'electronics', '{\"color\":\"silver\",\"ram\":16}'), (2, 'T-Shirt', 'apparel', '{\"size\":\"M\",\"color\":\"blue\"}'), (3, 'Coffee', 'grocery', NULL)",
+     "CREATE TABLE order_documents (id INTEGER PRIMARY KEY, customer TEXT, items TEXT, total INTEGER)",
+     "INSERT INTO order_documents VALUES (1, 'Meera', '[{\"sku\":\"Laptop\",\"qty\":1}]', 75000), (2, 'Aarav', '[{\"sku\":\"Coffee\",\"qty\":3}]', 900)"
+    ],
+    "starter": "SELECT name, category, attributes\nFROM products\nWHERE attributes IS NOT NULL\nORDER BY category, name;"
+   }
   },
   {
    "id": "dbms04",
@@ -1329,7 +1372,8 @@
      ],
      "example": {
       "sql": "CREATE TABLE students (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  marks INTEGER CHECK (marks BETWEEN 0 AND 100)\n);",
-      "output": "Degree 3; each row is one student tuple."
+      "output": "Degree 3; each row is one student tuple.",
+      "mode": "sql"
      }
     },
     {
@@ -1344,7 +1388,8 @@
      ],
      "example": {
       "sql": "CREATE TABLE enrollments (\n  student_id INTEGER,\n  course_id INTEGER,\n  PRIMARY KEY (student_id, course_id)\n);",
-      "output": "The pair is unique; each column alone is not."
+      "output": "The pair is unique; each column alone is not.",
+      "mode": "sql"
      }
     },
     {
@@ -1359,7 +1404,8 @@
      ],
      "example": {
       "sql": "CREATE TABLE courses (id INTEGER PRIMARY KEY, title TEXT NOT NULL);\nCREATE TABLE enrollments (\n  student_id INTEGER NOT NULL REFERENCES students(id),\n  course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,\n  PRIMARY KEY (student_id, course_id)\n);",
-      "output": "An enrolment cannot name a missing course."
+      "output": "An enrolment cannot name a missing course.",
+      "mode": "sql"
      }
     },
     {
@@ -1374,7 +1420,8 @@
      ],
      "example": {
       "sql": "SELECT name FROM students WHERE email IS NULL;\n-- never: WHERE email = NULL",
-      "output": "Rows whose email is missing."
+      "output": "Rows whose email is missing.",
+      "mode": "sql"
      }
     }
    ],
@@ -1662,7 +1709,18 @@
       "Can name the common mistakes in this module and the test that catches each one."
      ]
     }
-   ]
+   ],
+   "practice": {
+    "setup": [
+     "CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT, marks INTEGER CHECK (marks BETWEEN 0 AND 100))",
+     "INSERT INTO students VALUES (1, 'Aarav', 'aarav@example.com', 82), (2, 'Meera', NULL, 91), (3, 'Kabir', 'kabir@example.com', 68), (4, 'Zoya', 'zoya@example.com', 77)",
+     "CREATE TABLE courses (id INTEGER PRIMARY KEY, title TEXT NOT NULL)",
+     "INSERT INTO courses VALUES (1, 'DBMS'), (2, 'SQL'), (3, 'Networks')",
+     "CREATE TABLE enrollments (student_id INTEGER NOT NULL, course_id INTEGER NOT NULL, marks INTEGER, PRIMARY KEY (student_id, course_id))",
+     "INSERT INTO enrollments VALUES (1, 1, 82), (1, 2, 75), (2, 1, 91), (3, 3, 68)"
+    ],
+    "starter": "SELECT s.name, s.email, COUNT(e.course_id) AS courses, ROUND(AVG(e.marks), 1) AS avg_marks\nFROM students s\nLEFT JOIN enrollments e ON e.student_id = s.id\nGROUP BY s.id, s.name, s.email\nORDER BY avg_marks DESC;"
+   }
   },
   {
    "id": "dbms05",
@@ -1684,7 +1742,8 @@
      ],
      "example": {
       "sql": "Student(id, name, email, date_of_birth)\nCourse(code, title, credits)\nEnrollment(student_id, course_code, grade)",
-      "output": "Three entity sets; Enrollment is the relationship record."
+      "output": "Three entity sets; Enrollment is the relationship record.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -1699,7 +1758,8 @@
      ],
      "example": {
       "sql": "Student 1 --- N Enrollment N --- 1 Course\nA student may have many enrolments; each enrolment belongs to one student.",
-      "output": "The relationship becomes an enrollments table with two foreign keys."
+      "output": "The relationship becomes an enrollments table with two foreign keys.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -1714,7 +1774,8 @@
      ],
      "example": {
       "sql": "Order(order_id, customer_id, placed_at)\nOrderItem(order_id, line_no, product_id, qty, price)\nPRIMARY KEY (order_id, line_no)",
-      "output": "OrderItem is weak: order_id plus line_no identifies it."
+      "output": "OrderItem is weak: order_id plus line_no identifies it.",
+      "mode": "pseudocode"
      }
     }
    ],
@@ -1995,7 +2056,18 @@
       "Can name the common mistakes in this module and the test that catches each one."
      ]
     }
-   ]
+   ],
+   "practice": {
+    "setup": [
+     "CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, city TEXT)",
+     "INSERT INTO customers VALUES (1, 'Meera', 'Delhi'), (2, 'Aarav', 'Pune'), (3, 'Kabir', 'Mumbai')",
+     "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, placed_at TEXT, total INTEGER)",
+     "INSERT INTO orders VALUES (101, 1, '2026-01-05', 2500), (102, 2, '2026-01-06', 1200), (103, 1, '2026-01-07', 900)",
+     "CREATE TABLE order_items (order_id INTEGER, line_no INTEGER, product_name TEXT, qty INTEGER, price INTEGER, PRIMARY KEY (order_id, line_no))",
+     "INSERT INTO order_items VALUES (101, 1, 'Keyboard', 1, 1500), (101, 2, 'Mouse', 2, 500), (102, 1, 'USB Cable', 3, 400), (103, 1, 'Stand', 1, 900)"
+    ],
+    "starter": "SELECT o.id AS order_id, c.name AS customer, COUNT(i.line_no) AS lines, SUM(i.qty * i.price) AS items_total\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nJOIN order_items i ON i.order_id = o.id\nGROUP BY o.id, c.name\nORDER BY o.id;"
+   }
   },
   {
    "id": "dbms06",
@@ -2017,7 +2089,8 @@
      ],
      "example": {
       "sql": "CREATE TABLE orders (order_id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL);\nCREATE TABLE order_items (\n  order_id INTEGER NOT NULL REFERENCES orders(order_id),\n  line_no INTEGER NOT NULL,\n  product_id INTEGER NOT NULL,\n  PRIMARY KEY (order_id, line_no)\n);",
-      "output": "OrderItem keeps its owner key and partial key."
+      "output": "OrderItem keeps its owner key and partial key.",
+      "mode": "sql"
      }
     },
     {
@@ -2032,7 +2105,8 @@
      ],
      "example": {
       "sql": "CREATE TABLE departments (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE employees (\n  id INTEGER PRIMARY KEY,\n  department_id INTEGER REFERENCES departments(id)\n);",
-      "output": "One department has many employees; the key sits on employees."
+      "output": "One department has many employees; the key sits on employees.",
+      "mode": "sql"
      }
     },
     {
@@ -2047,7 +2121,8 @@
      ],
      "example": {
       "sql": "CREATE TABLE student_phones (\n  student_id INTEGER NOT NULL REFERENCES students(id),\n  phone TEXT NOT NULL,\n  PRIMARY KEY (student_id, phone)\n);",
-      "output": "A student can have many phones without repeating the student row."
+      "output": "A student can have many phones without repeating the student row.",
+      "mode": "sql"
      }
     }
    ],
@@ -2328,7 +2403,24 @@
       "Can name the common mistakes in this module and the test that catches each one."
      ]
     }
-   ]
+   ],
+   "practice": {
+    "setup": [
+     "CREATE TABLE departments (id INTEGER PRIMARY KEY, name TEXT NOT NULL)",
+     "INSERT INTO departments VALUES (1, 'Engineering'), (2, 'Sales'), (3, 'Support')",
+     "CREATE TABLE employees (id INTEGER PRIMARY KEY, name TEXT NOT NULL, department_id INTEGER)",
+     "INSERT INTO employees VALUES (1, 'Meera', 1), (2, 'Aarav', 1), (3, 'Kabir', 2), (4, 'Zoya', 3), (5, 'Ira', 1)",
+     "CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT NOT NULL)",
+     "INSERT INTO students VALUES (1, 'Meera'), (2, 'Aarav'), (3, 'Kabir')",
+     "CREATE TABLE student_phones (student_id INTEGER, phone TEXT, PRIMARY KEY (student_id, phone))",
+     "INSERT INTO student_phones VALUES (1, '9876500001'), (1, '9123400001'), (2, '9988700002')",
+     "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, placed_at TEXT)",
+     "INSERT INTO orders VALUES (101, 1, '2026-01-05'), (102, 2, '2026-01-06')",
+     "CREATE TABLE order_items (order_id INTEGER, line_no INTEGER, product_id INTEGER, qty INTEGER, price INTEGER, PRIMARY KEY (order_id, line_no))",
+     "INSERT INTO order_items VALUES (101, 1, 1, 1, 1500), (101, 2, 2, 2, 500), (102, 1, 3, 3, 400)"
+    ],
+    "starter": "SELECT d.name AS department, COUNT(e.id) AS employees\nFROM departments d\nLEFT JOIN employees e ON e.department_id = d.id\nGROUP BY d.id, d.name\nORDER BY employees DESC;"
+   }
   },
   {
    "id": "dbms07",
@@ -2350,7 +2442,8 @@
      ],
      "example": {
       "sql": "π_name(σ_marks > 80 (Students))\n-- SQL equivalent:\nSELECT DISTINCT name FROM students WHERE marks > 80;",
-      "output": "Names of students above 80, without duplicates."
+      "output": "Names of students above 80, without duplicates.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -2365,7 +2458,8 @@
      ],
      "example": {
       "sql": "Students ⋈ Enrollments\n-- student rows paired with their enrolment rows\nSELECT s.name, e.course_id\nFROM students s JOIN enrollments e ON e.student_id = s.id;",
-      "output": "One row per student-course enrolment."
+      "output": "One row per student-course enrolment.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -2380,7 +2474,8 @@
      ],
      "example": {
       "sql": "{ t | t ∈ Students ∧ t.marks > 80 }\n-- domain form:\n{ <n> | ∃ i,m ( Students(i,n,m) ∧ m > 80 ) }",
-      "output": "The set of qualifying student tuples (or names)."
+      "output": "The set of qualifying student tuples (or names).",
+      "mode": "pseudocode"
      }
     }
    ],
@@ -2661,7 +2756,18 @@
       "Can name the common mistakes in this module and the test that catches each one."
      ]
     }
-   ]
+   ],
+   "practice": {
+    "setup": [
+     "CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT NOT NULL, marks INTEGER)",
+     "INSERT INTO students VALUES (1, 'Aarav', 82), (2, 'Meera', 91), (3, 'Kabir', 68), (4, 'Zoya', 77)",
+     "CREATE TABLE courses (id INTEGER PRIMARY KEY, title TEXT NOT NULL)",
+     "INSERT INTO courses VALUES (1, 'DBMS'), (2, 'SQL'), (3, 'Networks')",
+     "CREATE TABLE enrollments (student_id INTEGER, course_id INTEGER, grade TEXT, PRIMARY KEY (student_id, course_id))",
+     "INSERT INTO enrollments VALUES (1, 1, 'A'), (1, 2, 'B'), (2, 1, 'A'), (3, 3, 'C'), (4, 2, 'A')"
+    ],
+    "starter": "SELECT s.name, e.course_id, e.grade\nFROM students s\nJOIN enrollments e ON e.student_id = s.id\nWHERE s.marks > 80\nORDER BY s.name, e.course_id;"
+   }
   },
   {
    "id": "dbms08",
@@ -2683,7 +2789,8 @@
      ],
      "example": {
       "sql": "CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT NOT NULL);\nINSERT INTO students (id, name) VALUES (1, 'Aarav');\nSELECT name FROM students;",
-      "output": "Aarav"
+      "output": "Aarav",
+      "mode": "sql"
      }
     },
     {
@@ -2698,7 +2805,8 @@
      ],
      "example": {
       "sql": "SELECT c.title, COUNT(e.student_id) AS students\nFROM courses c LEFT JOIN enrollments e ON e.course_id = c.id\nGROUP BY c.id, c.title\nORDER BY students DESC;",
-      "output": "One row per course with its enrolment count, including zero."
+      "output": "One row per course with its enrolment count, including zero.",
+      "mode": "sql"
      }
     },
     {
@@ -2713,7 +2821,8 @@
      ],
      "example": {
       "sql": "BEGIN;\nUPDATE accounts SET balance = balance - 100 WHERE id = 1;\nUPDATE accounts SET balance = balance + 100 WHERE id = 2;\nCOMMIT;",
-      "output": "Both updates commit together, or neither does."
+      "output": "Both updates commit together, or neither does.",
+      "mode": "sql"
      }
     }
    ],
@@ -2996,7 +3105,18 @@
       "Can name the common mistakes in this module and the test that catches each one."
      ]
     }
-   ]
+   ],
+   "practice": {
+    "setup": [
+     "CREATE TABLE courses (id INTEGER PRIMARY KEY, title TEXT NOT NULL)",
+     "INSERT INTO courses VALUES (1, 'DBMS'), (2, 'SQL'), (3, 'Networks')",
+     "CREATE TABLE enrollments (student_id INTEGER, course_id INTEGER, marks INTEGER, PRIMARY KEY (student_id, course_id))",
+     "INSERT INTO enrollments VALUES (1, 1, 82), (1, 2, 75), (2, 1, 91), (3, 3, 68), (3, 2, 88)",
+     "CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT NOT NULL, balance INTEGER NOT NULL CHECK (balance >= 0))",
+     "INSERT INTO accounts VALUES (1, 'Meera', 5000), (2, 'Aarav', 2500)"
+    ],
+    "starter": "SELECT c.title, COUNT(e.student_id) AS students\nFROM courses c\nLEFT JOIN enrollments e ON e.course_id = c.id\nGROUP BY c.id, c.title\nORDER BY students DESC;"
+   }
   },
   {
    "id": "dbms09",
@@ -3018,7 +3138,8 @@
      ],
      "example": {
       "sql": "student_id -> name\n(student_id, course_id) -> grade\ncourse_id -> course_title",
-      "output": "name depends on the student alone; course_title on the course alone."
+      "output": "name depends on the student alone; course_title on the course alone.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -3033,7 +3154,8 @@
      ],
      "example": {
       "sql": "R(A,B,C,D), F = {A->B, B->C}\nA+ = A,B,C\nA does not determine D, so A is not a key unless D is added.",
-      "output": "Closure grows by repeated inference."
+      "output": "Closure grows by repeated inference.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -3048,7 +3170,8 @@
      ],
      "example": {
       "sql": "F = {A->BC, B->C}\nSplit: A->B, A->C, B->C\nA->C is redundant because A->B and B->C.",
-      "output": "Minimal cover: {A->B, B->C}."
+      "output": "Minimal cover: {A->B, B->C}.",
+      "mode": "pseudocode"
      }
     }
    ],
@@ -3300,7 +3423,18 @@
       "Can name the common mistakes in this module and the test that catches each one."
      ]
     }
-   ]
+   ],
+   "practice": {
+    "setup": [
+     "CREATE TABLE students (student_id INTEGER PRIMARY KEY, name TEXT NOT NULL)",
+     "INSERT INTO students VALUES (1, 'Meera'), (2, 'Aarav'), (3, 'Kabir')",
+     "CREATE TABLE courses (course_id INTEGER PRIMARY KEY, course_title TEXT NOT NULL)",
+     "INSERT INTO courses VALUES (1, 'DBMS'), (2, 'SQL'), (3, 'Networks')",
+     "CREATE TABLE enrollments (student_id INTEGER, course_id INTEGER, grade TEXT, PRIMARY KEY (student_id, course_id))",
+     "INSERT INTO enrollments VALUES (1, 1, 'A'), (1, 2, 'B'), (2, 1, 'A'), (3, 3, 'C'), (3, 2, 'A')"
+    ],
+    "starter": "SELECT s.student_id, s.name, GROUP_CONCAT(c.course_title, ' + ') AS courses, COUNT(*) AS total\nFROM enrollments e\nJOIN students s ON s.student_id = e.student_id\nJOIN courses c ON c.course_id = e.course_id\nGROUP BY s.student_id, s.name\nORDER BY total DESC, s.student_id;"
+   }
   },
   {
    "id": "dbms10",
@@ -3322,7 +3456,8 @@
      ],
      "example": {
       "sql": "UNNORMALIZED: student_id, name, phones='111,222'\n1NF: students(student_id,name) + student_phones(student_id,phone)",
-      "output": "Each phone is its own row."
+      "output": "Each phone is its own row.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -3337,7 +3472,8 @@
      ],
      "example": {
       "sql": "StudentCourse(student_id, course_id, student_name, course_title)\nPartial: student_id->student_name, course_id->course_title\n3NF split: students, courses, enrollments.",
-      "output": "Each fact is stored where its determinant lives."
+      "output": "Each fact is stored where its determinant lives.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -3352,7 +3488,8 @@
      ],
      "example": {
       "sql": "R(student, course, hobby) with student->>course and student->>hobby\n4NF: student_courses(student,course) + student_hobbies(student,hobby)",
-      "output": "Independent multivalued facts no longer multiply rows."
+      "output": "Independent multivalued facts no longer multiply rows.",
+      "mode": "pseudocode"
      }
     }
    ],
@@ -3604,7 +3741,16 @@
       "Can name the common mistakes in this module and the test that catches each one."
      ]
     }
-   ]
+   ],
+   "practice": {
+    "setup": [
+     "CREATE TABLE student_courses (student_id INTEGER, student_name TEXT, course_id INTEGER, course_title TEXT, phone TEXT)",
+     "INSERT INTO student_courses VALUES (1, 'Meera', 1, 'DBMS', '111'), (1, 'Meera', 2, 'SQL', '111'), (2, 'Aarav', 1, 'DBMS', '222'), (3, 'Kabir', 3, 'Networks', '333')",
+     "CREATE TABLE student_phones (student_id INTEGER, phone TEXT, PRIMARY KEY (student_id, phone))",
+     "INSERT INTO student_phones VALUES (1, '111'), (1, '444'), (2, '222'), (3, '333')"
+    ],
+    "starter": "SELECT student_id, student_name, COUNT(*) AS rows_stored,\n       COUNT(DISTINCT course_title) AS courses, COUNT(DISTINCT phone) AS phones\nFROM student_courses\nGROUP BY student_id, student_name\nORDER BY rows_stored DESC;"
+   }
   },
   {
    "id": "dbms11",
@@ -3626,7 +3772,8 @@
      ],
      "example": {
       "sql": "Requirement: a student may enrol in many courses.\nConceptual: Student—Enrollment—Course.\nLogical: three relations with keys.\nPhysical: index enrollments(course_id) for course rosters.",
-      "output": "The same fact becomes a physical access path."
+      "output": "The same fact becomes a physical access path.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -3641,7 +3788,8 @@
      ],
      "example": {
       "sql": "Normalized: orders + order_items + products\nRead model: order_summary(order_id, customer_name, item_count, total)\nRebuild it when an order changes.",
-      "output": "Fast dashboard reads with an explicit refresh rule."
+      "output": "Fast dashboard reads with an explicit refresh rule.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -3656,7 +3804,8 @@
      ],
      "example": {
       "sql": "Store order_total on orders for list pages, but recompute it from order_items in the checkout transaction.",
-      "output": "One authoritative calculation with a maintained cache."
+      "output": "One authoritative calculation with a maintained cache.",
+      "mode": "pseudocode"
      }
     }
    ],
@@ -3910,7 +4059,18 @@
       "Can name the common mistakes in this module and the test that catches each one."
      ]
     }
-   ]
+   ],
+   "practice": {
+    "setup": [
+     "CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price INTEGER NOT NULL)",
+     "INSERT INTO products VALUES (1, 'Keyboard', 1500), (2, 'Mouse', 500), (3, 'USB Cable', 400)",
+     "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_name TEXT, total INTEGER)",
+     "INSERT INTO orders VALUES (101, 'Meera', 2500), (102, 'Aarav', 1300)",
+     "CREATE TABLE order_items (order_id INTEGER, product_id INTEGER, qty INTEGER, price INTEGER)",
+     "INSERT INTO order_items VALUES (101, 1, 1, 1500), (101, 2, 2, 500), (102, 3, 3, 400)"
+    ],
+    "starter": "SELECT o.id, o.customer_name, o.total AS stored_total, SUM(i.qty * i.price) AS computed_total\nFROM orders o\nJOIN order_items i ON i.order_id = o.id\nGROUP BY o.id, o.customer_name, o.total\nORDER BY o.id;"
+   }
   },
   {
    "id": "dbms12",
@@ -3932,7 +4092,8 @@
      ],
      "example": {
       "sql": "-- Conceptual 4 KB page\n[header | slot directory | record 1 | record 2 | free space]\nA scan reads pages sequentially; a point lookup may read one page.",
-      "output": "The unit of disk transfer is the page."
+      "output": "The unit of disk transfer is the page.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -3947,7 +4108,8 @@
      ],
      "example": {
       "sql": "heap: append student records\nsequential: sorted by student_id\nhash: bucket = hash(student_id) % N",
-      "output": "Organization follows the dominant access pattern."
+      "output": "Organization follows the dominant access pattern.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -3962,7 +4124,8 @@
      ],
      "example": {
       "sql": "Buffer pool: [page 10: students][page 22: enrollments][free]\nA query needing page 10 hits memory; page 31 causes a read.",
-      "output": "Memory locality changes query latency."
+      "output": "Memory locality changes query latency.",
+      "mode": "pseudocode"
      }
     }
    ],
@@ -4214,7 +4377,16 @@
       "Can name the common mistakes in this module and the test that catches each one."
      ]
     }
-   ]
+   ],
+   "practice": {
+    "setup": [
+     "CREATE TABLE storage_pages (page_no INTEGER PRIMARY KEY, table_name TEXT, used_bytes INTEGER, free_bytes INTEGER)",
+     "INSERT INTO storage_pages VALUES (1, 'students', 3200, 896), (2, 'students', 4100, 0), (3, 'enrollments', 2048, 2048), (4, 'enrollments', 3000, 1096), (5, 'courses', 1024, 3072)",
+     "CREATE TABLE records (id INTEGER PRIMARY KEY, table_name TEXT, size_bytes INTEGER)",
+     "INSERT INTO records VALUES (1, 'students', 180), (2, 'students', 210), (3, 'enrollments', 96), (4, 'courses', 140)"
+    ],
+    "starter": "SELECT table_name, COUNT(*) AS pages, SUM(used_bytes) AS used_bytes, SUM(free_bytes) AS free_bytes,\n       ROUND(100.0 * SUM(used_bytes) / (SUM(used_bytes) + SUM(free_bytes)), 1) AS fill_pct\nFROM storage_pages\nGROUP BY table_name\nORDER BY fill_pct DESC;"
+   }
   },
   {
    "id": "dbms13",
@@ -4236,7 +4408,8 @@
      ],
      "example": {
       "sql": "CREATE INDEX idx_enrollments_course ON enrollments(course_id);\n-- supports: SELECT * FROM enrollments WHERE course_id = 10;",
-      "output": "The DBMS can find course 10 without scanning all enrolments."
+      "output": "The DBMS can find course 10 without scanning all enrolments.",
+      "mode": "sql"
      }
     },
     {
@@ -4251,7 +4424,8 @@
      ],
      "example": {
       "sql": "Insert 10,20,30 into a leaf with capacity 3 -> split\n[20] internal\n[10] [20,30] leaves\nSearch 30 follows the right child.",
-      "output": "The tree stays balanced after the split."
+      "output": "The tree stays balanced after the split.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -4266,7 +4440,8 @@
      ],
      "example": {
       "sql": "CREATE INDEX idx_orders_customer_date ON orders(customer_id, placed_at);\n-- helps (customer_id) and (customer_id, placed_at), not (placed_at) alone",
-      "output": "Column order is part of the index contract."
+      "output": "Column order is part of the index contract.",
+      "mode": "sql"
      }
     }
    ],
@@ -4518,7 +4693,16 @@
       "Can name the common mistakes in this module and the test that catches each one."
      ]
     }
-   ]
+   ],
+   "practice": {
+    "setup": [
+     "CREATE TABLE enrollments (student_id INTEGER, course_id INTEGER, marks INTEGER, PRIMARY KEY (student_id, course_id))",
+     "INSERT INTO enrollments VALUES (1, 1, 82), (1, 2, 75), (2, 1, 91), (3, 3, 68), (4, 2, 88), (4, 1, 73)",
+     "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, placed_at TEXT, total INTEGER)",
+     "INSERT INTO orders VALUES (101, 1, '2026-01-05', 2500), (102, 2, '2026-01-06', 1200), (103, 1, '2026-01-07', 900), (104, 3, '2026-01-08', 450)"
+    ],
+    "starter": "EXPLAIN QUERY PLAN\nSELECT * FROM orders WHERE customer_id = 1;"
+   }
   },
   {
    "id": "dbms14",
@@ -4540,7 +4724,8 @@
      ],
      "example": {
       "sql": "EXPLAIN QUERY PLAN\nSELECT c.title, COUNT(e.student_id)\nFROM courses c LEFT JOIN enrollments e ON e.course_id=c.id\nGROUP BY c.id;",
-      "output": "A scan/join/aggregate plan, with the chosen access method."
+      "output": "A scan/join/aggregate plan, with the chosen access method.",
+      "mode": "sql"
      }
     },
     {
@@ -4555,7 +4740,8 @@
      ],
      "example": {
       "sql": "SELECT * FROM students s JOIN enrollments e ON e.student_id=s.id;\n-- small students + indexed enrollments(student_id): nested loop\n-- large unsorted inputs: hash join",
-      "output": "The same logical join has several physical plans."
+      "output": "The same logical join has several physical plans.",
+      "mode": "sql"
      }
     },
     {
@@ -4570,7 +4756,8 @@
      ],
      "example": {
       "sql": "EXPLAIN QUERY PLAN\nSELECT * FROM orders WHERE customer_id=42 AND status='paid';\n-- look for SEARCH ... USING INDEX vs SCAN orders",
-      "output": "The plan names the access path; measure latency separately."
+      "output": "The plan names the access path; measure latency separately.",
+      "mode": "sql"
      }
     }
    ],
@@ -4822,7 +5009,20 @@
       "Can name the common mistakes in this module and the test that catches each one."
      ]
     }
-   ]
+   ],
+   "practice": {
+    "setup": [
+     "CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT NOT NULL)",
+     "INSERT INTO students VALUES (1, 'Meera'), (2, 'Aarav'), (3, 'Kabir'), (4, 'Zoya')",
+     "CREATE TABLE courses (id INTEGER PRIMARY KEY, title TEXT NOT NULL)",
+     "INSERT INTO courses VALUES (1, 'DBMS'), (2, 'SQL'), (3, 'Networks')",
+     "CREATE TABLE enrollments (student_id INTEGER, course_id INTEGER, marks INTEGER)",
+     "INSERT INTO enrollments VALUES (1, 1, 82), (1, 2, 75), (2, 1, 91), (3, 3, 68)",
+     "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, status TEXT, total INTEGER)",
+     "INSERT INTO orders VALUES (101, 1, 'paid', 2500), (102, 2, 'pending', 1200), (103, 1, 'paid', 900)"
+    ],
+    "starter": "EXPLAIN QUERY PLAN\nSELECT c.title, COUNT(e.student_id)\nFROM courses c\nLEFT JOIN enrollments e ON e.course_id = c.id\nGROUP BY c.title;"
+   }
   },
   {
    "id": "dbms15",
@@ -4844,7 +5044,8 @@
      ],
      "example": {
       "sql": "BEGIN;\nUPDATE accounts SET balance=balance-100 WHERE id=1;\nUPDATE accounts SET balance=balance+100 WHERE id=2;\nCOMMIT;",
-      "output": "Both updates become visible together."
+      "output": "Both updates become visible together.",
+      "mode": "sql"
      }
     },
     {
@@ -4859,7 +5060,8 @@
      ],
      "example": {
       "sql": "CHECK (balance >= 0) protects a business invariant;\nBEGIN/COMMIT protects the transfer's atomicity.",
-      "output": "Constraints and transactions solve different parts of the problem."
+      "output": "Constraints and transactions solve different parts of the problem.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -4874,7 +5076,8 @@
      ],
      "example": {
       "sql": "T1: SELECT balance FROM accounts WHERE id=1; -- 100\nT2: UPDATE accounts SET balance=50 WHERE id=1; COMMIT\nT1: SELECT balance ...; -- 50 => non-repeatable read",
-      "output": "The same row changed inside one transaction."
+      "output": "The same row changed inside one transaction.",
+      "mode": "pseudocode"
      }
     }
    ],
@@ -5126,7 +5329,16 @@
       "Can name the common mistakes in this module and the test that catches each one."
      ]
     }
-   ]
+   ],
+   "practice": {
+    "setup": [
+     "CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT NOT NULL, balance INTEGER NOT NULL CHECK (balance >= 0))",
+     "INSERT INTO accounts VALUES (1, 'Meera', 5000), (2, 'Aarav', 2500)",
+     "CREATE TABLE transfers (id INTEGER PRIMARY KEY, from_id INTEGER, to_id INTEGER, amount INTEGER, status TEXT)",
+     "INSERT INTO transfers VALUES (1, 1, 2, 100, 'pending')"
+    ],
+    "starter": "BEGIN;\nUPDATE accounts SET balance = balance - 100 WHERE id = 1;\nUPDATE accounts SET balance = balance + 100 WHERE id = 2;\nCOMMIT;\nSELECT id, owner, balance FROM accounts ORDER BY id;"
+   }
   },
   {
    "id": "dbms16",
@@ -5148,7 +5360,8 @@
      ],
      "example": {
       "sql": "S1: R1(A) W1(A) R2(A) W2(A)\nS2: R1(A) R2(A) W1(A) W2(A)",
-      "output": "The interleavings can produce different results."
+      "output": "The interleavings can produce different results.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -5163,7 +5376,8 @@
      ],
      "example": {
       "sql": "T1: R(A) W(A)\nT2: R(A) W(A)\nGraph edge T1->T2 if T2 reads/writes after T1's write.",
-      "output": "Acyclic graph => serializable order."
+      "output": "Acyclic graph => serializable order.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -5178,7 +5392,8 @@
      ],
      "example": {
       "sql": "T1 writes A; T2 reads A and commits; T1 aborts.\nT2's commit is not recoverable if it depended on T1's dirty write.",
-      "output": "Commit order must respect dependencies."
+      "output": "Commit order must respect dependencies.",
+      "mode": "pseudocode"
      }
     }
    ],
@@ -5430,7 +5645,16 @@
       "Can name the common mistakes in this module and the test that catches each one."
      ]
     }
-   ]
+   ],
+   "practice": {
+    "setup": [
+     "CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT NOT NULL, balance INTEGER)",
+     "INSERT INTO accounts VALUES (1, 'Meera', 5000), (2, 'Aarav', 2500)",
+     "CREATE TABLE schedule_log (step INTEGER, tx TEXT, op TEXT, resource TEXT)",
+     "INSERT INTO schedule_log VALUES (1, 'T1', 'R', 'A'), (2, 'T2', 'R', 'A'), (3, 'T1', 'W', 'A'), (4, 'T2', 'W', 'A')"
+    ],
+    "starter": "SELECT a.tx AS tx_a, b.tx AS tx_b, a.resource, a.op AS op_a, b.op AS op_b\nFROM schedule_log a\nJOIN schedule_log b ON a.resource = b.resource AND a.tx < b.tx AND a.op <> b.op\nORDER BY a.resource, a.tx, b.tx;"
+   }
   },
   {
    "id": "dbms17",
@@ -5452,7 +5676,8 @@
      ],
      "example": {
       "sql": "T1: S(A) read A; T2: S(A) read A (compatible)\nT3: X(A) write A waits for T1/T2 to release.",
-      "output": "Readers coexist; writer waits."
+      "output": "Readers coexist; writer waits.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -5467,7 +5692,8 @@
      ],
      "example": {
       "sql": "T1: lock A, lock B, write A, write B, commit, unlock\nT2: waits for A until T1 commits under strict 2PL.",
-      "output": "Serializable but potentially blocking."
+      "output": "Serializable but potentially blocking.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -5482,7 +5708,8 @@
      ],
      "example": {
       "sql": "Reader sees account balance version 5 while a writer creates version 6;\nthe reader does not block the writer.",
-      "output": "Snapshot reads from multiple versions."
+      "output": "Snapshot reads from multiple versions.",
+      "mode": "pseudocode"
      }
     }
    ],
@@ -5734,7 +5961,16 @@
       "Can name the common mistakes in this module and the test that catches each one."
      ]
     }
-   ]
+   ],
+   "practice": {
+    "setup": [
+     "CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT, balance INTEGER)",
+     "INSERT INTO accounts VALUES (1, 'Meera', 5000), (2, 'Aarav', 2500)",
+     "CREATE TABLE lock_table (tx TEXT, resource TEXT, mode TEXT)",
+     "INSERT INTO lock_table VALUES ('T1', 'A', 'S'), ('T2', 'A', 'S'), ('T3', 'A', 'X'), ('T1', 'B', 'X')"
+    ],
+    "starter": "SELECT w.tx AS waiting_tx, w.resource, w.mode AS wants, h.tx AS holder, h.mode AS holds\nFROM lock_table w\nJOIN lock_table h ON h.resource = w.resource AND h.tx <> w.tx\nWHERE w.mode = 'X' OR h.mode = 'X'\nORDER BY w.resource, waiting_tx, holder;"
+   }
   },
   {
    "id": "dbms18",
@@ -5756,7 +5992,8 @@
      ],
      "example": {
       "sql": "T1 holds A, waits B; T2 holds B, waits A.\nWait-for graph: T1 -> T2 -> T1",
-      "output": "A two-node cycle."
+      "output": "A two-node cycle.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -5771,7 +6008,8 @@
      ],
      "example": {
       "sql": "Always lock accounts in ascending id order:\nT1 locks 1 then 2; T2 locks 1 then 2, so no cycle.",
-      "output": "Ordering removes circular wait."
+      "output": "Ordering removes circular wait.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -5786,7 +6024,8 @@
      ],
      "example": {
       "sql": "Detected cycle T1->T2->T1\nChoose T2 (less work), rollback T2, release B, T1 proceeds.",
-      "output": "One transaction loses, the system progresses."
+      "output": "One transaction loses, the system progresses.",
+      "mode": "pseudocode"
      }
     }
    ],
@@ -6040,7 +6279,16 @@
       "Can name the common mistakes in this module and the test that catches each one."
      ]
     }
-   ]
+   ],
+   "practice": {
+    "setup": [
+     "CREATE TABLE lock_waits (tx TEXT, waits_for TEXT)",
+     "INSERT INTO lock_waits VALUES ('T1', 'T2'), ('T2', 'T1'), ('T3', 'T1')",
+     "CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT, balance INTEGER)",
+     "INSERT INTO accounts VALUES (1, 'Meera', 5000), (2, 'Aarav', 2500)"
+    ],
+    "starter": "SELECT w1.tx AS tx_a, w1.waits_for AS tx_b, w2.waits_for AS back_to\nFROM lock_waits w1\nJOIN lock_waits w2 ON w2.tx = w1.waits_for AND w2.waits_for = w1.tx\nORDER BY tx_a;"
+   }
   },
   {
    "id": "dbms19",
@@ -6062,7 +6310,8 @@
      ],
      "example": {
       "sql": "<T1, A, 100, 50>\n<T1, B, 200, 250>\n<T1, commit>",
-      "output": "The log can redo or undo T1's changes."
+      "output": "The log can redo or undo T1's changes.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -6077,7 +6326,8 @@
      ],
      "example": {
       "sql": "log: <T1,A,100,50> <T1,commit>\ncrash before page flush -> redo A=50\nlog: <T2,A,100,70> no commit -> undo A=100",
-      "output": "Committed work survives; uncommitted work disappears."
+      "output": "Committed work survives; uncommitted work disappears.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -6092,7 +6342,8 @@
      ],
      "example": {
       "sql": "checkpoint: active={T3}, dirty={P10,P11}, log=LSN 900\nrecovery starts near LSN 900, not at the beginning of time.",
-      "output": "Recovery scans a bounded log window."
+      "output": "Recovery scans a bounded log window.",
+      "mode": "pseudocode"
      }
     }
    ],
@@ -6344,7 +6595,16 @@
       "Can name the common mistakes in this module and the test that catches each one."
      ]
     }
-   ]
+   ],
+   "practice": {
+    "setup": [
+     "CREATE TABLE recovery_log (seq INTEGER PRIMARY KEY, tx TEXT, resource TEXT, before_value INTEGER, after_value INTEGER, committed INTEGER)",
+     "INSERT INTO recovery_log VALUES (1, 'T1', 'A', 100, 50, 0), (2, 'T1', 'B', 200, 250, 0), (3, 'T1', 'C', 400, 350, 1), (4, 'T2', 'A', 50, 70, 0)",
+     "CREATE TABLE data_pages (page_no INTEGER PRIMARY KEY, resource TEXT, value INTEGER)",
+     "INSERT INTO data_pages VALUES (10, 'A', 70), (11, 'B', 250), (12, 'C', 350)"
+    ],
+    "starter": "SELECT l.seq, l.tx, l.resource, l.before_value, l.after_value,\n       CASE WHEN l.committed = 0 THEN 'undo' ELSE 'keep' END AS recovery_action\nFROM recovery_log l\nORDER BY l.seq;"
+   }
   },
   {
    "id": "dbms20",
@@ -6366,7 +6626,8 @@
      ],
      "example": {
       "sql": "orders sharded by customer_id:\nnode A: customers 1-1000\nnode B: customers 1001-2000\nEach customer's orders stay together.",
-      "output": "Local reads for one customer; cross-customer reports fan out."
+      "output": "Local reads for one customer; cross-customer reports fan out.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -6381,7 +6642,8 @@
      ],
      "example": {
       "sql": "Coordinator -> prepare(node A), prepare(node B)\nall yes -> commit both\nany no -> abort both",
-      "output": "All participants agree on one outcome."
+      "output": "All participants agree on one outcome.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -6396,7 +6658,8 @@
      ],
      "example": {
       "sql": "A partition occurs between two replicas.\nCP: reject writes to the minority to preserve one truth.\nAP: accept writes on both sides and reconcile later.",
-      "output": "The business rule decides which trade-off is acceptable."
+      "output": "The business rule decides which trade-off is acceptable.",
+      "mode": "pseudocode"
      }
     }
    ],
@@ -6648,7 +6911,18 @@
       "Can name the common mistakes in this module and the test that catches each one."
      ]
     }
-   ]
+   ],
+   "practice": {
+    "setup": [
+     "CREATE TABLE shards (id INTEGER PRIMARY KEY, name TEXT, customer_min INTEGER, customer_max INTEGER, role TEXT)",
+     "INSERT INTO shards VALUES (1, 'shard-a', 1, 1000, 'leader'), (2, 'shard-b', 1001, 2000, 'leader'), (3, 'shard-a-replica', 1, 1000, 'replica')",
+     "CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, region TEXT)",
+     "INSERT INTO customers VALUES (1, 'Meera', 'west'), (2, 'Aarav', 'north'), (1500, 'Zoya', 'south')",
+     "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, total INTEGER)",
+     "INSERT INTO orders VALUES (101, 1, 2500), (102, 2, 1200), (103, 1500, 900)"
+    ],
+    "starter": "SELECT c.id, c.name, s.name AS shard, s.role\nFROM customers c\nJOIN shards s ON c.id BETWEEN s.customer_min AND s.customer_max\nORDER BY c.id, s.role;"
+   }
   },
   {
    "id": "dbms21",
@@ -6670,7 +6944,8 @@
      ],
      "example": {
       "sql": "Document: {id, name, variants:[...]}\nKey-value: user:42 -> blob\nWide-column: row key -> {cf1:..., cf2:...}\nGraph: (user)-[:FOLLOWS]->(user)",
-      "output": "The model follows the query."
+      "output": "The model follows the query.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -6685,7 +6960,8 @@
      ],
      "example": {
       "sql": "Order document embeds line items for one-read checkout history;\nproduct references product_id so price changes do not rewrite every order.",
-      "output": "A deliberate mix of embedding and referencing."
+      "output": "A deliberate mix of embedding and referencing.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -6700,7 +6976,8 @@
      ],
      "example": {
       "sql": "Session cache -> key-value\nProduct catalogue -> document\nFriend recommendations -> graph\nTime-series events -> wide-column",
-      "output": "One application can use several stores for different jobs."
+      "output": "One application can use several stores for different jobs.",
+      "mode": "pseudocode"
      }
     }
    ],
@@ -6952,7 +7229,18 @@
       "Can name the common mistakes in this module and the test that catches each one."
      ]
     }
-   ]
+   ],
+   "practice": {
+    "setup": [
+     "CREATE TABLE documents (id INTEGER PRIMARY KEY, kind TEXT, body TEXT)",
+     "INSERT INTO documents VALUES (1, 'product', '{\"name\":\"Laptop\",\"variants\":[\"16GB\",\"32GB\"]}'), (2, 'product', '{\"name\":\"Mouse\"}'), (3, 'order', '{\"id\":101,\"items\":2}')",
+     "CREATE TABLE key_values (k TEXT PRIMARY KEY, v TEXT)",
+     "INSERT INTO key_values VALUES ('session:42', 'cart=2;theme=dark'), ('feature:dark', 'on')",
+     "CREATE TABLE graph_edges (src TEXT, dst TEXT)",
+     "INSERT INTO graph_edges VALUES ('user:1', 'user:2'), ('user:2', 'user:3'), ('user:1', 'user:3')"
+    ],
+    "starter": "SELECT kind, COUNT(*) AS documents\nFROM documents\nGROUP BY kind\nORDER BY documents DESC;"
+   }
   },
   {
    "id": "dbms22",
@@ -6974,7 +7262,8 @@
      ],
      "example": {
       "sql": "CREATE ROLE reporting;\nGRANT SELECT ON orders TO reporting;\nGRANT reporting TO analyst;\n-- no INSERT/UPDATE/DELETE for the analyst",
-      "output": "The analyst can read orders but not change them."
+      "output": "The analyst can read orders but not change them.",
+      "mode": "engine"
      }
     },
     {
@@ -6989,7 +7278,8 @@
      ],
      "example": {
       "sql": "-- unsafe: \"... WHERE email='\" + input + \"'\"\n-- safe: SELECT id FROM users WHERE email = ?;\n-- bind input as a parameter",
-      "output": "Input cannot become SQL syntax."
+      "output": "Input cannot become SQL syntax.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -7004,7 +7294,8 @@
      ],
      "example": {
       "sql": "Production: encrypted disk + TLS connection + role-based access.\nAnalytics: masked email/phone columns, not raw PII.",
-      "output": "Layered controls with a smaller exposed surface."
+      "output": "Layered controls with a smaller exposed surface.",
+      "mode": "pseudocode"
      }
     }
    ],
@@ -7256,7 +7547,18 @@
       "Can name the common mistakes in this module and the test that catches each one."
      ]
     }
-   ]
+   ],
+   "practice": {
+    "setup": [
+     "CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT NOT NULL, role TEXT NOT NULL)",
+     "INSERT INTO users VALUES (1, 'meera@example.com', 'admin'), (2, 'aarav@example.com', 'analyst'), (3, 'kabir@example.com', 'analyst'), (4, 'zoya@example.com', 'reporting')",
+     "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_email TEXT, total INTEGER)",
+     "INSERT INTO orders VALUES (101, 'meera@example.com', 2500), (102, 'aarav@example.com', 1200)",
+     "CREATE TABLE audit_log (id INTEGER PRIMARY KEY, actor TEXT, action TEXT, at TEXT)",
+     "INSERT INTO audit_log VALUES (1, 'meera@example.com', 'login', '2026-01-05 09:00'), (2, 'aarav@example.com', 'select orders', '2026-01-05 09:05')"
+    ],
+    "starter": "SELECT u.role, COUNT(DISTINCT u.id) AS users, COUNT(o.id) AS orders_visible\nFROM users u\nLEFT JOIN orders o ON o.customer_email = u.email\nGROUP BY u.role\nORDER BY u.role;"
+   }
   },
   {
    "id": "dbms23",
@@ -7278,7 +7580,8 @@
      ],
      "example": {
       "sql": "Sun full; Mon incremental; Tue incremental\nRestore Tue: full + Mon + Tue\nRPO: data loss window; RTO: restore time",
-      "output": "Recovery objectives drive the backup plan."
+      "output": "Recovery objectives drive the backup plan.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -7293,7 +7596,8 @@
      ],
      "example": {
       "sql": "-- expand\nALTER TABLE users ADD COLUMN display_name TEXT;\n-- backfill and deploy dual-read\n-- contract after old code is gone\nALTER TABLE users DROP COLUMN name;",
-      "output": "Compatibility across deploy versions."
+      "output": "Compatibility across deploy versions.",
+      "mode": "sql"
      }
     },
     {
@@ -7308,7 +7612,8 @@
      ],
      "example": {
       "sql": "Metrics: p95 query latency, connections/max, replica lag seconds, disk %, failed backups\nRunbook: primary down -> promote replica -> repoint app",
-      "output": "Measured operations and a rehearsed response."
+      "output": "Measured operations and a rehearsed response.",
+      "mode": "pseudocode"
      }
     }
    ],
@@ -7562,7 +7867,16 @@
       "Can name the common mistakes in this module and the test that catches each one."
      ]
     }
-   ]
+   ],
+   "practice": {
+    "setup": [
+     "CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT)",
+     "INSERT INTO users VALUES (1, 'Meera', 'meera@example.com'), (2, 'Aarav', 'aarav@example.com')",
+     "CREATE TABLE backups (day TEXT, kind TEXT, status TEXT)",
+     "INSERT INTO backups VALUES ('2026-01-04', 'full', 'ok'), ('2026-01-05', 'incremental', 'ok'), ('2026-01-06', 'incremental', 'ok'), ('2026-01-07', 'incremental', 'failed')"
+    ],
+    "starter": "SELECT day, kind, status,\n       CASE WHEN kind = 'full' THEN 'base' ELSE 'apply after previous' END AS restore_step\nFROM backups\nORDER BY day;"
+   }
   },
   {
    "id": "dbms24",
@@ -7584,7 +7898,8 @@
      ],
      "example": {
       "sql": "OLTP: INSERT order; SELECT order by id.\nOLAP: SELECT region, month, SUM(total) FROM fact_sales GROUP BY 1,2;",
-      "output": "Different query shapes and storage choices."
+      "output": "Different query shapes and storage choices.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -7599,7 +7914,8 @@
      ],
      "example": {
       "sql": "source DB -> ETL/ELT -> warehouse facts/dimensions -> BI mart\nraw events -> lake -> curated tables -> warehouse",
-      "output": "Layered data flow with clear ownership."
+      "output": "Layered data flow with clear ownership.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -7614,7 +7930,8 @@
      ],
      "example": {
       "sql": "fact_sales(date_key, product_key, store_key, qty, revenue)\ndim_date(date_key, day, month, year)\ndim_product(product_key, name, category)\ndim_store(store_key, city, region)",
-      "output": "A star schema at the sale-line grain."
+      "output": "A star schema at the sale-line grain.",
+      "mode": "pseudocode"
      }
     }
    ],
@@ -7868,7 +8185,20 @@
       "Can name the common mistakes in this module and the test that catches each one."
      ]
     }
-   ]
+   ],
+   "practice": {
+    "setup": [
+     "CREATE TABLE dim_date (date_key INTEGER PRIMARY KEY, day INTEGER, month INTEGER, year INTEGER)",
+     "INSERT INTO dim_date VALUES (20260101, 1, 1, 2026), (20260102, 2, 1, 2026), (20260201, 1, 2, 2026)",
+     "CREATE TABLE dim_product (product_key INTEGER PRIMARY KEY, name TEXT, category TEXT)",
+     "INSERT INTO dim_product VALUES (1, 'Laptop', 'electronics'), (2, 'Mouse', 'electronics'), (3, 'Coffee', 'grocery')",
+     "CREATE TABLE dim_store (store_key INTEGER PRIMARY KEY, city TEXT, region TEXT)",
+     "INSERT INTO dim_store VALUES (1, 'Pune', 'west'), (2, 'Delhi', 'north')",
+     "CREATE TABLE fact_sales (date_key INTEGER, product_key INTEGER, store_key INTEGER, qty INTEGER, revenue INTEGER)",
+     "INSERT INTO fact_sales VALUES (20260101, 1, 1, 2, 150000), (20260101, 3, 2, 10, 3000), (20260102, 2, 1, 5, 2500), (20260201, 1, 2, 1, 75000)"
+    ],
+    "starter": "SELECT s.region, d.month, SUM(f.revenue) AS revenue\nFROM fact_sales f\nJOIN dim_store s ON s.store_key = f.store_key\nJOIN dim_date d ON d.date_key = f.date_key\nGROUP BY s.region, d.month\nORDER BY d.month, s.region;"
+   }
   },
   {
    "id": "dbms25",
@@ -7890,7 +8220,8 @@
      ],
      "example": {
       "sql": "E-commerce core: customers, products, orders, order_items, payments, inventory\nKeys and constraints protect money and stock;\nreporting reads from a derived model.",
-      "output": "A transactional core plus an analytical path."
+      "output": "A transactional core plus an analytical path.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -7905,7 +8236,8 @@
      ],
      "example": {
       "sql": "checkout transaction: create order, reserve stock, write payment intent\nread model: order summary cache, rebuild on order events\nindexes: orders(customer_id, created_at), inventory(product_id)",
-      "output": "Each concern has an owner and a failure plan."
+      "output": "Each concern has an owner and a failure plan.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -7920,7 +8252,8 @@
      ],
      "example": {
       "sql": "Primary -> synchronous replica for failover\nPrimary -> async read replica for reports\nPartition orders by month; archive old partitions",
-      "output": "Separate availability, read scaling and retention strategies."
+      "output": "Separate availability, read scaling and retention strategies.",
+      "mode": "pseudocode"
      }
     }
    ],
@@ -8174,7 +8507,24 @@
       "Can name the common mistakes in this module and the test that catches each one."
      ]
     }
-   ]
+   ],
+   "practice": {
+    "setup": [
+     "CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT)",
+     "INSERT INTO customers VALUES (1, 'Meera', 'meera@example.com'), (2, 'Aarav', 'aarav@example.com')",
+     "CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price INTEGER NOT NULL)",
+     "INSERT INTO products VALUES (1, 'Keyboard', 1500), (2, 'Mouse', 500), (3, 'Monitor', 12000)",
+     "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, status TEXT, total INTEGER)",
+     "INSERT INTO orders VALUES (101, 1, 'paid', 2000), (102, 2, 'pending', 12000)",
+     "CREATE TABLE order_items (order_id INTEGER, product_id INTEGER, qty INTEGER, price INTEGER)",
+     "INSERT INTO order_items VALUES (101, 1, 1, 1500), (101, 2, 1, 500), (102, 3, 1, 12000)",
+     "CREATE TABLE payments (id INTEGER PRIMARY KEY, order_id INTEGER, status TEXT, amount INTEGER)",
+     "INSERT INTO payments VALUES (1, 101, 'captured', 2000)",
+     "CREATE TABLE inventory (product_id INTEGER PRIMARY KEY, stock INTEGER NOT NULL)",
+     "INSERT INTO inventory VALUES (1, 25), (2, 80), (3, 4)"
+    ],
+    "starter": "SELECT p.name, i.stock, COALESCE(SUM(oi.qty), 0) AS sold\nFROM products p\nJOIN inventory i ON i.product_id = p.id\nLEFT JOIN order_items oi ON oi.product_id = p.id\nGROUP BY p.id, p.name, i.stock\nORDER BY sold DESC, p.name;"
+   }
   },
   {
    "id": "dbms26",
@@ -8196,7 +8546,8 @@
      ],
      "example": {
       "sql": "Domain: food delivery\nEntities: Customer, Restaurant, MenuItem, Order, OrderItem, Courier, Payment\nRules: one active payment per order; a courier can carry one active order.",
-      "output": "A concept model before tables."
+      "output": "A concept model before tables.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -8211,7 +8562,8 @@
      ],
      "example": {
       "sql": "orders(id PK, customer_id FK, status, total)\norder_items(order_id FK, line_no, product_id FK, qty, price, PK(order_id,line_no))\nindex orders(customer_id, created_at)\ncheckout: reserve stock + create order + payment intent in one boundary",
-      "output": "A schema tied to queries and invariants."
+      "output": "A schema tied to queries and invariants.",
+      "mode": "pseudocode"
      }
     },
     {
@@ -8226,7 +8578,8 @@
      ],
      "example": {
       "sql": "Deliverables: requirements, ERD, schema DDL, seed data, query pack, index report, transaction tests, security checklist, backup/restore plan, defence notes.",
-      "output": "A reviewable architecture package, not a diagram alone."
+      "output": "A reviewable architecture package, not a diagram alone.",
+      "mode": "pseudocode"
      }
     }
    ],
@@ -8478,7 +8831,26 @@
       "Can name the common mistakes in this module and the test that catches each one."
      ]
     }
-   ]
+   ],
+   "practice": {
+    "setup": [
+     "CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, city TEXT)",
+     "INSERT INTO customers VALUES (1, 'Meera', 'Delhi'), (2, 'Aarav', 'Pune')",
+     "CREATE TABLE restaurants (id INTEGER PRIMARY KEY, name TEXT, city TEXT)",
+     "INSERT INTO restaurants VALUES (1, 'Tandoor House', 'Delhi'), (2, 'Cafe Kokan', 'Pune')",
+     "CREATE TABLE menu_items (id INTEGER PRIMARY KEY, restaurant_id INTEGER, name TEXT, price INTEGER)",
+     "INSERT INTO menu_items VALUES (1, 1, 'Paneer Tikka', 320), (2, 1, 'Naan', 60), (3, 2, 'Filter Coffee', 120), (4, 2, 'Vada Pav', 80)",
+     "CREATE TABLE couriers (id INTEGER PRIMARY KEY, name TEXT, status TEXT)",
+     "INSERT INTO couriers VALUES (1, 'Kabir', 'available'), (2, 'Zoya', 'busy')",
+     "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, restaurant_id INTEGER, courier_id INTEGER, status TEXT)",
+     "INSERT INTO orders VALUES (101, 1, 1, 1, 'delivered'), (102, 2, 2, 2, 'delivered'), (103, 1, 1, 2, 'preparing')",
+     "CREATE TABLE order_items (order_id INTEGER, menu_item_id INTEGER, qty INTEGER, price INTEGER)",
+     "INSERT INTO order_items VALUES (101, 1, 1, 320), (101, 2, 2, 120), (102, 3, 2, 240), (102, 4, 1, 80), (103, 1, 1, 320)",
+     "CREATE TABLE payments (id INTEGER PRIMARY KEY, order_id INTEGER, status TEXT, amount INTEGER)",
+     "INSERT INTO payments VALUES (1, 101, 'captured', 560), (2, 102, 'captured', 560)"
+    ],
+    "starter": "SELECT r.name AS restaurant, COUNT(DISTINCT o.id) AS orders, SUM(oi.qty * oi.price) AS revenue\nFROM restaurants r\nJOIN menu_items m ON m.restaurant_id = r.id\nJOIN order_items oi ON oi.menu_item_id = m.id\nJOIN orders o ON o.id = oi.order_id\nWHERE o.status = 'delivered'\nGROUP BY r.id, r.name\nORDER BY revenue DESC;"
+   }
   }
  ]
 }

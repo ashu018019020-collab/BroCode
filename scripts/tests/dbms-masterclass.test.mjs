@@ -78,12 +78,52 @@ test('dbms: learner units are chapters and every chapter is open', () => {
   assert.match(page, /unit="chapter"/);
   assert.match(page, /unlockAll/);
   assert.match(page, /function ChapterPractice/);
-  assert.match(page, /SANDBOX_SETUP/);
-  assert.match(page, /SANDBOX_STARTER/);
+  assert.match(page, /module\.practice/);
+  assert.match(page, /example\.mode/);
+  assert.match(page, /EXAMPLE_MODE_LABEL/);
+  assert.match(page, /exampleMode === 'sql' \? \(/);
+  assert.match(page, /EXAMPLE_MODE_NOTE\[exampleMode\]/);
+  assert.doesNotMatch(page, /const SANDBOX_SETUP/);
+  assert.doesNotMatch(page, /SANDBOX_STARTER/);
   assert.match(page, /runSQL\(/);
   assert.match(page, /sqliteSchema\(/);
   assert.match(panel, /unit\?: 'module' \| 'chapter'/);
   assert.match(panel, /unlockAll \?\?|unlockAll \|\||unlockAll/);
+});
+
+test('dbms: every chapter owns a distinct practice sandbox and classified examples', () => {
+  const setups = new Set();
+  const starters = new Set();
+  const modes = new Set();
+
+  for (const module of artifact.modules) {
+    assert.ok(Array.isArray(module.practice?.setup), `${module.id}: practice setup`);
+    assert.ok(module.practice.setup.length >= 2, `${module.id}: two+ setup statements`);
+    assert.ok(module.practice.setup.some((statement) => /^CREATE TABLE/i.test(statement)), `${module.id}: creates a table`);
+    assert.ok(module.practice.starter.trim().length > 0, `${module.id}: starter query`);
+    setups.add(module.practice.setup.join('\n'));
+    starters.add(module.practice.starter);
+
+    for (const topic of module.topics) {
+      assert.ok(
+        ['sql', 'pseudocode', 'tables', 'engine'].includes(topic.example.mode),
+        `${module.id}/${topic.id}: example mode ${topic.example.mode}`,
+      );
+      modes.add(topic.example.mode);
+    }
+  }
+
+  // The old page loaded one shared school schema on every chapter; each chapter must differ now.
+  assert.equal(setups.size, artifact.modules.length, 'every chapter has its own tables');
+  assert.equal(starters.size, artifact.modules.length, 'every chapter has its own starter');
+  assert.ok(modes.has('sql'), 'some authored examples are runnable SQL');
+  assert.ok(modes.has('pseudocode'), 'pseudocode examples are marked');
+
+  // Spot-check chapters whose authored examples are not SQL at all.
+  const dependencies = artifact.modules.find((module) => module.id === 'dbms09');
+  assert.ok(dependencies.topics.every((topic) => topic.example.mode === 'pseudocode'));
+  const introduction = artifact.modules.find((module) => module.id === 'dbms01');
+  assert.ok(introduction.topics.every((topic) => topic.example.mode === 'sql'));
 });
 
 test('dbms: the generator is current and the native route/card are registered', () => {

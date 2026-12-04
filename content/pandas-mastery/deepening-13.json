@@ -133,9 +133,9 @@
    },
    {
     "title": "Adding a list to a number column in the label table",
-    "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"label\": [\"k2a\", \"k2b\", \"k2c\"], \"value\": [2,3,4], \"weight\": [20,40,60], \"tag\": [\"t2a\", \"t2b\", \"t2c\"]})\ns = df[\"value\"]\nprint(df[\"value\"] + [\"x\"])",
+    "broken": "import pandas as pd\n\ndf = pd.DataFrame({\"label\": [\"k2a\", \"k2b\", \"k2c\"], \"value\": [2,3,4], \"weight\": [20,40,60], \"tag\": [\"t2a\", \"t2b\", \"t2c\"]})\ns = df[\"value\"]\nprint(df[\"value\"] + [1, 2])",
     "fix": "import pandas as pd\n\ndf = pd.DataFrame({\"label\": [\"k2a\", \"k2b\", \"k2c\"], \"value\": [2,3,4], \"weight\": [20,40,60], \"tag\": [\"t2a\", \"t2b\", \"t2c\"]})\ns = df[\"value\"]\nprint(df[\"value\"] + 1)",
-    "error": "ValueError: Lengths of operands do not match: 1 != 3",
+    "error": "ValueError: operands could not be broadcast together with shapes (3,) (2,)",
     "fixedOutput": "0    3\n1    4\n2    5\nName: value, dtype: int64"
    },
    {

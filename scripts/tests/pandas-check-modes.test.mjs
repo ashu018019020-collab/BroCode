@@ -37,6 +37,7 @@ const COURSE_LIBS = [
   'pandas-fixture.cjs',
   'pandas-answer.cjs',
   'pandas-coverage.cjs',
+  'pandas-error.cjs',
   // The guards resolve the interpreter through this shared module, so a fixture that copies them
   // without it dies with MODULE_NOT_FOUND before it can reach the branch under test.
   'python.cjs',
@@ -250,7 +251,7 @@ const NO_PANDAS = pandasReady ? false : PYTHON ? `${PYTHON} with pandas is not i
 
 function auditFixture(output) {
   return {
-    libs: ['pandas-debug.cjs', 'pandas-fixture.cjs', 'pandas-samples.cjs', 'python.cjs'],
+    libs: ['pandas-debug.cjs', 'pandas-error.cjs', 'pandas-fixture.cjs', 'pandas-samples.cjs', 'python.cjs'],
     content: {
       'course.json': { course: { title: 'Audit fixture' } },
       'modules-01-05.json': [{

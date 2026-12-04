@@ -10,7 +10,8 @@ export interface SqlTopic {
   simple: string;
   pro: string;
   points: string[];
-  example: { sql: string; output: string };
+  /** `mode` is classified by the generator by executing the example against the module's sandbox. */
+  example: { sql: string; output: string; mode?: 'sql' | 'pseudocode' | 'tables' | 'engine' };
 }
 export interface SqlQuiz { q: string; options: string[]; answer: string; why: string }
 export interface SqlQA { q: string; answer: string }
@@ -25,6 +26,8 @@ export interface SqlModule {
   id: string; no: number; title: string; goal: string; level: string; hours: number;
   /** Module-local DDL/SQL that must run before this module's examples. */
   setup?: string[];
+  /** The chapter-specific practice sandbox the DBMS page preloads. */
+  practice?: { setup: string[]; starter: string };
   /** Optional authored deep-dive sections (the DBMS course publishes all 16). */
   sections?: MasterclassSection[];
   topics: SqlTopic[];

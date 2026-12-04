@@ -260,7 +260,7 @@
     "title": "qcut on too few distinct values",
     "broken": "import pandas as pd\n\nprint(pd.qcut(pd.Series([1, 1, 1, 1, 2]), 4).tolist())",
     "fix": "import pandas as pd\n\nprint(pd.qcut(pd.Series([1, 1, 1, 1, 2]), 4, duplicates=\"drop\").tolist())",
-    "error": "You can drop duplicate edges by setting the 'duplicates' kwarg",
+    "error": "ValueError: Bin edges must be unique",
     "fixedOutput": "[Interval(0.999, 2.0, closed='right'), Interval(0.999, 2.0, closed='right'), Interval(0.999, 2.0, closed='right'), Interval(0.999, 2.0, closed='right'), Interval(0.999, 2.0, closed='right')]"
    }
   ],

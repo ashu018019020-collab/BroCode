@@ -332,6 +332,7 @@ export const PATH_ROUTE_ALLOWLIST: string[] = [
   '/pandas',              // the Pandas Mastery course — same rule: modules, not path cards
   '/ml',                  // Machine Learning — same rule: modules, not path cards
   '/deep-learning',       // Deep Learning — same rule: modules, not path cards
+  '/nlp',                 // Natural Language Processing — same rule: modules, not path cards
   '/cpp',                 // the C++ Mastery course — same rule: modules, not path cards
   '/html',                // the HTML Mastery course — same rule: modules, not path cards
   '/css',                 // the CSS Mastery course — same rule: modules, not path cards

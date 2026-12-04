@@ -1,0 +1,294 @@
+{
+  "practices": {
+    "dbms01": {
+      "setup": [
+        "CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT NOT NULL, city TEXT, email TEXT)",
+        "INSERT INTO students VALUES (1, 'Aarav', 'Pune', 'aarav@example.com'), (2, 'Meera', 'Delhi', NULL), (3, 'Kabir', 'Pune', 'kabir@example.com'), (4, 'Zoya', 'Mumbai', 'zoya@example.com')",
+        "CREATE TABLE courses (id INTEGER PRIMARY KEY, title TEXT NOT NULL, credits INTEGER NOT NULL)",
+        "INSERT INTO courses VALUES (1, 'DBMS', 4), (2, 'SQL', 3), (3, 'Operating Systems', 4), (4, 'Networks', 3)",
+        "CREATE TABLE enrollments (student_id INTEGER, course_id INTEGER, marks INTEGER, PRIMARY KEY (student_id, course_id))",
+        "INSERT INTO enrollments VALUES (1, 1, 82), (1, 2, 75), (2, 1, 91), (3, 3, 68), (4, 2, 88)"
+      ],
+      "starter": "SELECT s.name, c.title, e.marks\nFROM students s\nJOIN enrollments e ON e.student_id = s.id\nJOIN courses c ON c.id = e.course_id\nORDER BY e.marks DESC;"
+    },
+    "dbms02": {
+      "setup": [
+        "CREATE TABLE services (id INTEGER PRIMARY KEY, name TEXT NOT NULL, tier TEXT NOT NULL)",
+        "INSERT INTO services VALUES (1, 'Auth API', 'critical'), (2, 'Search API', 'standard'), (3, 'Report Worker', 'batch')",
+        "CREATE TABLE requests (id INTEGER PRIMARY KEY, service_id INTEGER, status TEXT, ms INTEGER)",
+        "INSERT INTO requests VALUES (1, 1, 'ok', 12), (2, 1, 'ok', 18), (3, 1, 'error', 240), (4, 2, 'ok', 45), (5, 2, 'ok', 80), (6, 3, 'ok', 1200)",
+        "CREATE TABLE query_log (id INTEGER PRIMARY KEY, statement TEXT, plan TEXT, ms INTEGER)",
+        "INSERT INTO query_log VALUES (1, 'SELECT * FROM orders WHERE id = 1', 'SEARCH orders USING INTEGER PRIMARY KEY', 2), (2, 'SELECT * FROM orders ORDER BY total', 'SCAN orders', 95)"
+      ],
+      "starter": "SELECT s.name, s.tier, COUNT(r.id) AS requests, ROUND(AVG(r.ms), 1) AS avg_ms,\n       SUM(CASE WHEN r.status = 'error' THEN 1 ELSE 0 END) AS errors\nFROM services s\nLEFT JOIN requests r ON r.service_id = s.id\nGROUP BY s.id, s.name, s.tier\nORDER BY avg_ms DESC;"
+    },
+    "dbms03": {
+      "setup": [
+        "CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, category TEXT, attributes TEXT)",
+        "INSERT INTO products VALUES (1, 'Laptop', 'electronics', '{\"color\":\"silver\",\"ram\":16}'), (2, 'T-Shirt', 'apparel', '{\"size\":\"M\",\"color\":\"blue\"}'), (3, 'Coffee', 'grocery', NULL)",
+        "CREATE TABLE order_documents (id INTEGER PRIMARY KEY, customer TEXT, items TEXT, total INTEGER)",
+        "INSERT INTO order_documents VALUES (1, 'Meera', '[{\"sku\":\"Laptop\",\"qty\":1}]', 75000), (2, 'Aarav', '[{\"sku\":\"Coffee\",\"qty\":3}]', 900)"
+      ],
+      "starter": "SELECT name, category, attributes\nFROM products\nWHERE attributes IS NOT NULL\nORDER BY category, name;"
+    },
+    "dbms04": {
+      "setup": [
+        "CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT, marks INTEGER CHECK (marks BETWEEN 0 AND 100))",
+        "INSERT INTO students VALUES (1, 'Aarav', 'aarav@example.com', 82), (2, 'Meera', NULL, 91), (3, 'Kabir', 'kabir@example.com', 68), (4, 'Zoya', 'zoya@example.com', 77)",
+        "CREATE TABLE courses (id INTEGER PRIMARY KEY, title TEXT NOT NULL)",
+        "INSERT INTO courses VALUES (1, 'DBMS'), (2, 'SQL'), (3, 'Networks')",
+        "CREATE TABLE enrollments (student_id INTEGER NOT NULL, course_id INTEGER NOT NULL, marks INTEGER, PRIMARY KEY (student_id, course_id))",
+        "INSERT INTO enrollments VALUES (1, 1, 82), (1, 2, 75), (2, 1, 91), (3, 3, 68)"
+      ],
+      "starter": "SELECT s.name, s.email, COUNT(e.course_id) AS courses, ROUND(AVG(e.marks), 1) AS avg_marks\nFROM students s\nLEFT JOIN enrollments e ON e.student_id = s.id\nGROUP BY s.id, s.name, s.email\nORDER BY avg_marks DESC;"
+    },
+    "dbms05": {
+      "setup": [
+        "CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, city TEXT)",
+        "INSERT INTO customers VALUES (1, 'Meera', 'Delhi'), (2, 'Aarav', 'Pune'), (3, 'Kabir', 'Mumbai')",
+        "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, placed_at TEXT, total INTEGER)",
+        "INSERT INTO orders VALUES (101, 1, '2026-01-05', 2500), (102, 2, '2026-01-06', 1200), (103, 1, '2026-01-07', 900)",
+        "CREATE TABLE order_items (order_id INTEGER, line_no INTEGER, product_name TEXT, qty INTEGER, price INTEGER, PRIMARY KEY (order_id, line_no))",
+        "INSERT INTO order_items VALUES (101, 1, 'Keyboard', 1, 1500), (101, 2, 'Mouse', 2, 500), (102, 1, 'USB Cable', 3, 400), (103, 1, 'Stand', 1, 900)"
+      ],
+      "starter": "SELECT o.id AS order_id, c.name AS customer, COUNT(i.line_no) AS lines, SUM(i.qty * i.price) AS items_total\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nJOIN order_items i ON i.order_id = o.id\nGROUP BY o.id, c.name\nORDER BY o.id;"
+    },
+    "dbms06": {
+      "setup": [
+        "CREATE TABLE departments (id INTEGER PRIMARY KEY, name TEXT NOT NULL)",
+        "INSERT INTO departments VALUES (1, 'Engineering'), (2, 'Sales'), (3, 'Support')",
+        "CREATE TABLE employees (id INTEGER PRIMARY KEY, name TEXT NOT NULL, department_id INTEGER)",
+        "INSERT INTO employees VALUES (1, 'Meera', 1), (2, 'Aarav', 1), (3, 'Kabir', 2), (4, 'Zoya', 3), (5, 'Ira', 1)",
+        "CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT NOT NULL)",
+        "INSERT INTO students VALUES (1, 'Meera'), (2, 'Aarav'), (3, 'Kabir')",
+        "CREATE TABLE student_phones (student_id INTEGER, phone TEXT, PRIMARY KEY (student_id, phone))",
+        "INSERT INTO student_phones VALUES (1, '9876500001'), (1, '9123400001'), (2, '9988700002')",
+        "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, placed_at TEXT)",
+        "INSERT INTO orders VALUES (101, 1, '2026-01-05'), (102, 2, '2026-01-06')",
+        "CREATE TABLE order_items (order_id INTEGER, line_no INTEGER, product_id INTEGER, qty INTEGER, price INTEGER, PRIMARY KEY (order_id, line_no))",
+        "INSERT INTO order_items VALUES (101, 1, 1, 1, 1500), (101, 2, 2, 2, 500), (102, 1, 3, 3, 400)"
+      ],
+      "starter": "SELECT d.name AS department, COUNT(e.id) AS employees\nFROM departments d\nLEFT JOIN employees e ON e.department_id = d.id\nGROUP BY d.id, d.name\nORDER BY employees DESC;"
+    },
+    "dbms07": {
+      "setup": [
+        "CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT NOT NULL, marks INTEGER)",
+        "INSERT INTO students VALUES (1, 'Aarav', 82), (2, 'Meera', 91), (3, 'Kabir', 68), (4, 'Zoya', 77)",
+        "CREATE TABLE courses (id INTEGER PRIMARY KEY, title TEXT NOT NULL)",
+        "INSERT INTO courses VALUES (1, 'DBMS'), (2, 'SQL'), (3, 'Networks')",
+        "CREATE TABLE enrollments (student_id INTEGER, course_id INTEGER, grade TEXT, PRIMARY KEY (student_id, course_id))",
+        "INSERT INTO enrollments VALUES (1, 1, 'A'), (1, 2, 'B'), (2, 1, 'A'), (3, 3, 'C'), (4, 2, 'A')"
+      ],
+      "starter": "SELECT s.name, e.course_id, e.grade\nFROM students s\nJOIN enrollments e ON e.student_id = s.id\nWHERE s.marks > 80\nORDER BY s.name, e.course_id;"
+    },
+    "dbms08": {
+      "setup": [
+        "CREATE TABLE courses (id INTEGER PRIMARY KEY, title TEXT NOT NULL)",
+        "INSERT INTO courses VALUES (1, 'DBMS'), (2, 'SQL'), (3, 'Networks')",
+        "CREATE TABLE enrollments (student_id INTEGER, course_id INTEGER, marks INTEGER, PRIMARY KEY (student_id, course_id))",
+        "INSERT INTO enrollments VALUES (1, 1, 82), (1, 2, 75), (2, 1, 91), (3, 3, 68), (3, 2, 88)",
+        "CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT NOT NULL, balance INTEGER NOT NULL CHECK (balance >= 0))",
+        "INSERT INTO accounts VALUES (1, 'Meera', 5000), (2, 'Aarav', 2500)"
+      ],
+      "starter": "SELECT c.title, COUNT(e.student_id) AS students\nFROM courses c\nLEFT JOIN enrollments e ON e.course_id = c.id\nGROUP BY c.id, c.title\nORDER BY students DESC;"
+    },
+    "dbms09": {
+      "setup": [
+        "CREATE TABLE students (student_id INTEGER PRIMARY KEY, name TEXT NOT NULL)",
+        "INSERT INTO students VALUES (1, 'Meera'), (2, 'Aarav'), (3, 'Kabir')",
+        "CREATE TABLE courses (course_id INTEGER PRIMARY KEY, course_title TEXT NOT NULL)",
+        "INSERT INTO courses VALUES (1, 'DBMS'), (2, 'SQL'), (3, 'Networks')",
+        "CREATE TABLE enrollments (student_id INTEGER, course_id INTEGER, grade TEXT, PRIMARY KEY (student_id, course_id))",
+        "INSERT INTO enrollments VALUES (1, 1, 'A'), (1, 2, 'B'), (2, 1, 'A'), (3, 3, 'C'), (3, 2, 'A')"
+      ],
+      "starter": "SELECT s.student_id, s.name, GROUP_CONCAT(c.course_title, ' + ') AS courses, COUNT(*) AS total\nFROM enrollments e\nJOIN students s ON s.student_id = e.student_id\nJOIN courses c ON c.course_id = e.course_id\nGROUP BY s.student_id, s.name\nORDER BY total DESC, s.student_id;"
+    },
+    "dbms10": {
+      "setup": [
+        "CREATE TABLE student_courses (student_id INTEGER, student_name TEXT, course_id INTEGER, course_title TEXT, phone TEXT)",
+        "INSERT INTO student_courses VALUES (1, 'Meera', 1, 'DBMS', '111'), (1, 'Meera', 2, 'SQL', '111'), (2, 'Aarav', 1, 'DBMS', '222'), (3, 'Kabir', 3, 'Networks', '333')",
+        "CREATE TABLE student_phones (student_id INTEGER, phone TEXT, PRIMARY KEY (student_id, phone))",
+        "INSERT INTO student_phones VALUES (1, '111'), (1, '444'), (2, '222'), (3, '333')"
+      ],
+      "starter": "SELECT student_id, student_name, COUNT(*) AS rows_stored,\n       COUNT(DISTINCT course_title) AS courses, COUNT(DISTINCT phone) AS phones\nFROM student_courses\nGROUP BY student_id, student_name\nORDER BY rows_stored DESC;"
+    },
+    "dbms11": {
+      "setup": [
+        "CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price INTEGER NOT NULL)",
+        "INSERT INTO products VALUES (1, 'Keyboard', 1500), (2, 'Mouse', 500), (3, 'USB Cable', 400)",
+        "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_name TEXT, total INTEGER)",
+        "INSERT INTO orders VALUES (101, 'Meera', 2500), (102, 'Aarav', 1300)",
+        "CREATE TABLE order_items (order_id INTEGER, product_id INTEGER, qty INTEGER, price INTEGER)",
+        "INSERT INTO order_items VALUES (101, 1, 1, 1500), (101, 2, 2, 500), (102, 3, 3, 400)"
+      ],
+      "starter": "SELECT o.id, o.customer_name, o.total AS stored_total, SUM(i.qty * i.price) AS computed_total\nFROM orders o\nJOIN order_items i ON i.order_id = o.id\nGROUP BY o.id, o.customer_name, o.total\nORDER BY o.id;"
+    },
+    "dbms12": {
+      "setup": [
+        "CREATE TABLE storage_pages (page_no INTEGER PRIMARY KEY, table_name TEXT, used_bytes INTEGER, free_bytes INTEGER)",
+        "INSERT INTO storage_pages VALUES (1, 'students', 3200, 896), (2, 'students', 4100, 0), (3, 'enrollments', 2048, 2048), (4, 'enrollments', 3000, 1096), (5, 'courses', 1024, 3072)",
+        "CREATE TABLE records (id INTEGER PRIMARY KEY, table_name TEXT, size_bytes INTEGER)",
+        "INSERT INTO records VALUES (1, 'students', 180), (2, 'students', 210), (3, 'enrollments', 96), (4, 'courses', 140)"
+      ],
+      "starter": "SELECT table_name, COUNT(*) AS pages, SUM(used_bytes) AS used_bytes, SUM(free_bytes) AS free_bytes,\n       ROUND(100.0 * SUM(used_bytes) / (SUM(used_bytes) + SUM(free_bytes)), 1) AS fill_pct\nFROM storage_pages\nGROUP BY table_name\nORDER BY fill_pct DESC;"
+    },
+    "dbms13": {
+      "setup": [
+        "CREATE TABLE enrollments (student_id INTEGER, course_id INTEGER, marks INTEGER, PRIMARY KEY (student_id, course_id))",
+        "INSERT INTO enrollments VALUES (1, 1, 82), (1, 2, 75), (2, 1, 91), (3, 3, 68), (4, 2, 88), (4, 1, 73)",
+        "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, placed_at TEXT, total INTEGER)",
+        "INSERT INTO orders VALUES (101, 1, '2026-01-05', 2500), (102, 2, '2026-01-06', 1200), (103, 1, '2026-01-07', 900), (104, 3, '2026-01-08', 450)"
+      ],
+      "starter": "EXPLAIN QUERY PLAN\nSELECT * FROM orders WHERE customer_id = 1;"
+    },
+    "dbms14": {
+      "setup": [
+        "CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT NOT NULL)",
+        "INSERT INTO students VALUES (1, 'Meera'), (2, 'Aarav'), (3, 'Kabir'), (4, 'Zoya')",
+        "CREATE TABLE courses (id INTEGER PRIMARY KEY, title TEXT NOT NULL)",
+        "INSERT INTO courses VALUES (1, 'DBMS'), (2, 'SQL'), (3, 'Networks')",
+        "CREATE TABLE enrollments (student_id INTEGER, course_id INTEGER, marks INTEGER)",
+        "INSERT INTO enrollments VALUES (1, 1, 82), (1, 2, 75), (2, 1, 91), (3, 3, 68)",
+        "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, status TEXT, total INTEGER)",
+        "INSERT INTO orders VALUES (101, 1, 'paid', 2500), (102, 2, 'pending', 1200), (103, 1, 'paid', 900)"
+      ],
+      "starter": "EXPLAIN QUERY PLAN\nSELECT c.title, COUNT(e.student_id)\nFROM courses c\nLEFT JOIN enrollments e ON e.course_id = c.id\nGROUP BY c.title;"
+    },
+    "dbms15": {
+      "setup": [
+        "CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT NOT NULL, balance INTEGER NOT NULL CHECK (balance >= 0))",
+        "INSERT INTO accounts VALUES (1, 'Meera', 5000), (2, 'Aarav', 2500)",
+        "CREATE TABLE transfers (id INTEGER PRIMARY KEY, from_id INTEGER, to_id INTEGER, amount INTEGER, status TEXT)",
+        "INSERT INTO transfers VALUES (1, 1, 2, 100, 'pending')"
+      ],
+      "starter": "BEGIN;\nUPDATE accounts SET balance = balance - 100 WHERE id = 1;\nUPDATE accounts SET balance = balance + 100 WHERE id = 2;\nCOMMIT;\nSELECT id, owner, balance FROM accounts ORDER BY id;"
+    },
+    "dbms16": {
+      "setup": [
+        "CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT NOT NULL, balance INTEGER)",
+        "INSERT INTO accounts VALUES (1, 'Meera', 5000), (2, 'Aarav', 2500)",
+        "CREATE TABLE schedule_log (step INTEGER, tx TEXT, op TEXT, resource TEXT)",
+        "INSERT INTO schedule_log VALUES (1, 'T1', 'R', 'A'), (2, 'T2', 'R', 'A'), (3, 'T1', 'W', 'A'), (4, 'T2', 'W', 'A')"
+      ],
+      "starter": "SELECT a.tx AS tx_a, b.tx AS tx_b, a.resource, a.op AS op_a, b.op AS op_b\nFROM schedule_log a\nJOIN schedule_log b ON a.resource = b.resource AND a.tx < b.tx AND a.op <> b.op\nORDER BY a.resource, a.tx, b.tx;"
+    },
+    "dbms17": {
+      "setup": [
+        "CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT, balance INTEGER)",
+        "INSERT INTO accounts VALUES (1, 'Meera', 5000), (2, 'Aarav', 2500)",
+        "CREATE TABLE lock_table (tx TEXT, resource TEXT, mode TEXT)",
+        "INSERT INTO lock_table VALUES ('T1', 'A', 'S'), ('T2', 'A', 'S'), ('T3', 'A', 'X'), ('T1', 'B', 'X')"
+      ],
+      "starter": "SELECT w.tx AS waiting_tx, w.resource, w.mode AS wants, h.tx AS holder, h.mode AS holds\nFROM lock_table w\nJOIN lock_table h ON h.resource = w.resource AND h.tx <> w.tx\nWHERE w.mode = 'X' OR h.mode = 'X'\nORDER BY w.resource, waiting_tx, holder;"
+    },
+    "dbms18": {
+      "setup": [
+        "CREATE TABLE lock_waits (tx TEXT, waits_for TEXT)",
+        "INSERT INTO lock_waits VALUES ('T1', 'T2'), ('T2', 'T1'), ('T3', 'T1')",
+        "CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT, balance INTEGER)",
+        "INSERT INTO accounts VALUES (1, 'Meera', 5000), (2, 'Aarav', 2500)"
+      ],
+      "starter": "SELECT w1.tx AS tx_a, w1.waits_for AS tx_b, w2.waits_for AS back_to\nFROM lock_waits w1\nJOIN lock_waits w2 ON w2.tx = w1.waits_for AND w2.waits_for = w1.tx\nORDER BY tx_a;"
+    },
+    "dbms19": {
+      "setup": [
+        "CREATE TABLE recovery_log (seq INTEGER PRIMARY KEY, tx TEXT, resource TEXT, before_value INTEGER, after_value INTEGER, committed INTEGER)",
+        "INSERT INTO recovery_log VALUES (1, 'T1', 'A', 100, 50, 0), (2, 'T1', 'B', 200, 250, 0), (3, 'T1', 'C', 400, 350, 1), (4, 'T2', 'A', 50, 70, 0)",
+        "CREATE TABLE data_pages (page_no INTEGER PRIMARY KEY, resource TEXT, value INTEGER)",
+        "INSERT INTO data_pages VALUES (10, 'A', 70), (11, 'B', 250), (12, 'C', 350)"
+      ],
+      "starter": "SELECT l.seq, l.tx, l.resource, l.before_value, l.after_value,\n       CASE WHEN l.committed = 0 THEN 'undo' ELSE 'keep' END AS recovery_action\nFROM recovery_log l\nORDER BY l.seq;"
+    },
+    "dbms20": {
+      "setup": [
+        "CREATE TABLE shards (id INTEGER PRIMARY KEY, name TEXT, customer_min INTEGER, customer_max INTEGER, role TEXT)",
+        "INSERT INTO shards VALUES (1, 'shard-a', 1, 1000, 'leader'), (2, 'shard-b', 1001, 2000, 'leader'), (3, 'shard-a-replica', 1, 1000, 'replica')",
+        "CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, region TEXT)",
+        "INSERT INTO customers VALUES (1, 'Meera', 'west'), (2, 'Aarav', 'north'), (1500, 'Zoya', 'south')",
+        "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, total INTEGER)",
+        "INSERT INTO orders VALUES (101, 1, 2500), (102, 2, 1200), (103, 1500, 900)"
+      ],
+      "starter": "SELECT c.id, c.name, s.name AS shard, s.role\nFROM customers c\nJOIN shards s ON c.id BETWEEN s.customer_min AND s.customer_max\nORDER BY c.id, s.role;"
+    },
+    "dbms21": {
+      "setup": [
+        "CREATE TABLE documents (id INTEGER PRIMARY KEY, kind TEXT, body TEXT)",
+        "INSERT INTO documents VALUES (1, 'product', '{\"name\":\"Laptop\",\"variants\":[\"16GB\",\"32GB\"]}'), (2, 'product', '{\"name\":\"Mouse\"}'), (3, 'order', '{\"id\":101,\"items\":2}')",
+        "CREATE TABLE key_values (k TEXT PRIMARY KEY, v TEXT)",
+        "INSERT INTO key_values VALUES ('session:42', 'cart=2;theme=dark'), ('feature:dark', 'on')",
+        "CREATE TABLE graph_edges (src TEXT, dst TEXT)",
+        "INSERT INTO graph_edges VALUES ('user:1', 'user:2'), ('user:2', 'user:3'), ('user:1', 'user:3')"
+      ],
+      "starter": "SELECT kind, COUNT(*) AS documents\nFROM documents\nGROUP BY kind\nORDER BY documents DESC;"
+    },
+    "dbms22": {
+      "setup": [
+        "CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT NOT NULL, role TEXT NOT NULL)",
+        "INSERT INTO users VALUES (1, 'meera@example.com', 'admin'), (2, 'aarav@example.com', 'analyst'), (3, 'kabir@example.com', 'analyst'), (4, 'zoya@example.com', 'reporting')",
+        "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_email TEXT, total INTEGER)",
+        "INSERT INTO orders VALUES (101, 'meera@example.com', 2500), (102, 'aarav@example.com', 1200)",
+        "CREATE TABLE audit_log (id INTEGER PRIMARY KEY, actor TEXT, action TEXT, at TEXT)",
+        "INSERT INTO audit_log VALUES (1, 'meera@example.com', 'login', '2026-01-05 09:00'), (2, 'aarav@example.com', 'select orders', '2026-01-05 09:05')"
+      ],
+      "starter": "SELECT u.role, COUNT(DISTINCT u.id) AS users, COUNT(o.id) AS orders_visible\nFROM users u\nLEFT JOIN orders o ON o.customer_email = u.email\nGROUP BY u.role\nORDER BY u.role;"
+    },
+    "dbms23": {
+      "setup": [
+        "CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT)",
+        "INSERT INTO users VALUES (1, 'Meera', 'meera@example.com'), (2, 'Aarav', 'aarav@example.com')",
+        "CREATE TABLE backups (day TEXT, kind TEXT, status TEXT)",
+        "INSERT INTO backups VALUES ('2026-01-04', 'full', 'ok'), ('2026-01-05', 'incremental', 'ok'), ('2026-01-06', 'incremental', 'ok'), ('2026-01-07', 'incremental', 'failed')"
+      ],
+      "starter": "SELECT day, kind, status,\n       CASE WHEN kind = 'full' THEN 'base' ELSE 'apply after previous' END AS restore_step\nFROM backups\nORDER BY day;"
+    },
+    "dbms24": {
+      "setup": [
+        "CREATE TABLE dim_date (date_key INTEGER PRIMARY KEY, day INTEGER, month INTEGER, year INTEGER)",
+        "INSERT INTO dim_date VALUES (20260101, 1, 1, 2026), (20260102, 2, 1, 2026), (20260201, 1, 2, 2026)",
+        "CREATE TABLE dim_product (product_key INTEGER PRIMARY KEY, name TEXT, category TEXT)",
+        "INSERT INTO dim_product VALUES (1, 'Laptop', 'electronics'), (2, 'Mouse', 'electronics'), (3, 'Coffee', 'grocery')",
+        "CREATE TABLE dim_store (store_key INTEGER PRIMARY KEY, city TEXT, region TEXT)",
+        "INSERT INTO dim_store VALUES (1, 'Pune', 'west'), (2, 'Delhi', 'north')",
+        "CREATE TABLE fact_sales (date_key INTEGER, product_key INTEGER, store_key INTEGER, qty INTEGER, revenue INTEGER)",
+        "INSERT INTO fact_sales VALUES (20260101, 1, 1, 2, 150000), (20260101, 3, 2, 10, 3000), (20260102, 2, 1, 5, 2500), (20260201, 1, 2, 1, 75000)"
+      ],
+      "starter": "SELECT s.region, d.month, SUM(f.revenue) AS revenue\nFROM fact_sales f\nJOIN dim_store s ON s.store_key = f.store_key\nJOIN dim_date d ON d.date_key = f.date_key\nGROUP BY s.region, d.month\nORDER BY d.month, s.region;"
+    },
+    "dbms25": {
+      "setup": [
+        "CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT)",
+        "INSERT INTO customers VALUES (1, 'Meera', 'meera@example.com'), (2, 'Aarav', 'aarav@example.com')",
+        "CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price INTEGER NOT NULL)",
+        "INSERT INTO products VALUES (1, 'Keyboard', 1500), (2, 'Mouse', 500), (3, 'Monitor', 12000)",
+        "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, status TEXT, total INTEGER)",
+        "INSERT INTO orders VALUES (101, 1, 'paid', 2000), (102, 2, 'pending', 12000)",
+        "CREATE TABLE order_items (order_id INTEGER, product_id INTEGER, qty INTEGER, price INTEGER)",
+        "INSERT INTO order_items VALUES (101, 1, 1, 1500), (101, 2, 1, 500), (102, 3, 1, 12000)",
+        "CREATE TABLE payments (id INTEGER PRIMARY KEY, order_id INTEGER, status TEXT, amount INTEGER)",
+        "INSERT INTO payments VALUES (1, 101, 'captured', 2000)",
+        "CREATE TABLE inventory (product_id INTEGER PRIMARY KEY, stock INTEGER NOT NULL)",
+        "INSERT INTO inventory VALUES (1, 25), (2, 80), (3, 4)"
+      ],
+      "starter": "SELECT p.name, i.stock, COALESCE(SUM(oi.qty), 0) AS sold\nFROM products p\nJOIN inventory i ON i.product_id = p.id\nLEFT JOIN order_items oi ON oi.product_id = p.id\nGROUP BY p.id, p.name, i.stock\nORDER BY sold DESC, p.name;"
+    },
+    "dbms26": {
+      "setup": [
+        "CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, city TEXT)",
+        "INSERT INTO customers VALUES (1, 'Meera', 'Delhi'), (2, 'Aarav', 'Pune')",
+        "CREATE TABLE restaurants (id INTEGER PRIMARY KEY, name TEXT, city TEXT)",
+        "INSERT INTO restaurants VALUES (1, 'Tandoor House', 'Delhi'), (2, 'Cafe Kokan', 'Pune')",
+        "CREATE TABLE menu_items (id INTEGER PRIMARY KEY, restaurant_id INTEGER, name TEXT, price INTEGER)",
+        "INSERT INTO menu_items VALUES (1, 1, 'Paneer Tikka', 320), (2, 1, 'Naan', 60), (3, 2, 'Filter Coffee', 120), (4, 2, 'Vada Pav', 80)",
+        "CREATE TABLE couriers (id INTEGER PRIMARY KEY, name TEXT, status TEXT)",
+        "INSERT INTO couriers VALUES (1, 'Kabir', 'available'), (2, 'Zoya', 'busy')",
+        "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, restaurant_id INTEGER, courier_id INTEGER, status TEXT)",
+        "INSERT INTO orders VALUES (101, 1, 1, 1, 'delivered'), (102, 2, 2, 2, 'delivered'), (103, 1, 1, 2, 'preparing')",
+        "CREATE TABLE order_items (order_id INTEGER, menu_item_id INTEGER, qty INTEGER, price INTEGER)",
+        "INSERT INTO order_items VALUES (101, 1, 1, 320), (101, 2, 2, 120), (102, 3, 2, 240), (102, 4, 1, 80), (103, 1, 1, 320)",
+        "CREATE TABLE payments (id INTEGER PRIMARY KEY, order_id INTEGER, status TEXT, amount INTEGER)",
+        "INSERT INTO payments VALUES (1, 101, 'captured', 560), (2, 102, 'captured', 560)"
+      ],
+      "starter": "SELECT r.name AS restaurant, COUNT(DISTINCT o.id) AS orders, SUM(oi.qty * oi.price) AS revenue\nFROM restaurants r\nJOIN menu_items m ON m.restaurant_id = r.id\nJOIN order_items oi ON oi.menu_item_id = m.id\nJOIN orders o ON o.id = oi.order_id\nWHERE o.status = 'delivered'\nGROUP BY r.id, r.name\nORDER BY revenue DESC;"
+    }
+  }
+}

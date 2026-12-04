@@ -103,6 +103,9 @@ function collectPandasSamples(modules) {
         code: entry?.broken,
         stored: printsInsteadOfRaising ? entry?.brokenOutput ?? null : null,
         expectsRaise: !printsInsteadOfRaising,
+        // The Pyodide audit compares this class with the one the shipped runtime actually raises;
+        // a wrong-output lesson has no exception to compare.
+        expectedError: printsInsteadOfRaising ? null : entry?.error ?? null,
       });
       samples.push({
         key: `${module.id}:debug:${index}:fix`,

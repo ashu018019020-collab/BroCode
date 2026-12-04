@@ -25,6 +25,7 @@ const { execFileSync } = require('child_process');
 
 /** The interpreter CI and local runs use — resolved by `python.cjs` (PYTHON → python3 → python). */
 const { pythonWithPandas } = require('./python.cjs');
+const { errorClass, normalizeError } = require('./pandas-error.cjs');
 const PYTHON = pythonWithPandas();
 
 /** A fix may change at most this many non-blank lines. */
@@ -70,27 +71,6 @@ function normalizeOutput(value) {
     .replace(/\r\n?/g, '\n')
     .replace(/0x[0-9a-f]+/gi, '0xADDR')
     .replace(/\s+$/, '');
-}
-
-/**
- * Clean an exception line without claiming its exact wording is stable. The exception class is
- * compared separately by `errorClass`; the message is used for anchors and overlap.
- */
-function normalizeError(value) {
-  return String(value ?? '')
-    .replace(/\r\n?/g, '\n')
-    .replace(/\s+/g, ' ')
-    .replace(/\.?\s*Did you mean:.*$/i, '')
-    .replace(/0x[0-9a-f]+/gi, '0xADDR')
-    .replace(/\s+$/, '')
-    .trim();
-}
-
-/** Exception class, tolerant of module moves and the re.error -> re.PatternError rename. */
-function errorClass(value) {
-  const head = normalizeError(value).split(':', 1)[0].trim();
-  const leaf = head.split('.').pop().toLowerCase();
-  return leaf === 'patternerror' ? 'error' : leaf;
 }
 
 /** The explanatory text after the exception class. */
@@ -181,12 +161,16 @@ for sample in samples:
         with contextlib.redirect_stdout(buf):
             exec(compile(sample["code"], "<pandas-debug>", "exec"), {"__name__": "__main__"})
         results.append({"state": "ok", "stdout": buf.getvalue().rstrip()})
-    except BaseException:
-        traceback_lines = traceback.format_exc().strip().splitlines()
+    except BaseException as exc:
+        # format_exc().splitlines()[-1] is either a continuation line (MergeError's duplicate table)
+        # or a SyntaxError caret line. Pick the line that actually names this exception class.
+        lines = "".join(traceback.format_exception_only(type(exc), exc)).strip().splitlines()
+        name = type(exc).__name__
+        error = next((line for line in lines if line.split(":", 1)[0].rsplit(".", 1)[-1] == name), lines[-1] if lines else "")
         results.append({
             "state": "raised",
             "stdout": buf.getvalue().rstrip(),
-            "error": traceback_lines[-1] if traceback_lines else "",
+            "error": error,
         })
 json.dump(results, open(sys.argv[2], "w"))
 `;
@@ -354,6 +338,7 @@ module.exports = {
   MIN_TOKEN_SIMILARITY,
   SUPPORTED_RUNTIMES,
   debugDiff,
+  errorClass,
   inspectDebugChallenges,
   normalizeCode,
   normalizeError,
