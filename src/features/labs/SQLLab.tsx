@@ -134,7 +134,9 @@ export default function SQLLab() {
       const reference = await runSQL(referenceRun.sql, seedsFor(referenceRun.shadowed));
       if (!reference.ok) {
         // A PostgreSQL-only reference cannot be graded by this SQLite engine — say that, not "wrong".
-        setErr(`This exercise can’t be graded here: its reference solution does not run on SQLite (${reference.error}).`);
+        // The engine's sentence stays in the console: it names internals the learner cannot act on.
+        console.error('[BroCode] The authored SQL reference did not run on SQLite.', reference.error);
+        setErr('This exercise can’t be graded here because its reference solution does not run on this SQLite engine. Your own query can still be run.');
         setRevealReference(true);
         return;
       }

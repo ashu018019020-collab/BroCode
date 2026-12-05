@@ -433,10 +433,20 @@ function PerformanceLab() {
     setBusy(true);
     setNote('Starting the in-browser Python runtime…');
     setReport(null);
-    const run = await runPython(benchmarkSource(n, reps));
+    let run;
+    try {
+      run = await runPython(benchmarkSource(n, reps));
+    } catch (cause) {
+      console.error('[BroCode] The NumPy benchmark could not start.', cause);
+      setBusy(false);
+      setNote('The Python runtime could not start. Reload the page and try again.');
+      return;
+    }
     setBusy(false);
     if (!run.ok) {
-      setNote(run.error || 'The benchmark did not finish.');
+      // A traceback here is the runtime's, not the learner's code, so it is logged and not rendered.
+      console.error('[BroCode] The NumPy benchmark raised.', run.error);
+      setNote('The benchmark could not finish in this browser. Reload the page and try again.');
       return;
     }
     const parsed = parseBenchmark(run.output);

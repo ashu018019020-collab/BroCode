@@ -532,7 +532,9 @@ export class VoiceEngine {
     try {
       this.synthesis()?.speak(utterance);
     } catch (cause) {
-      this.fail(`The device voice could not start: ${String((cause as Error)?.message ?? cause)}`);
+      // The engine's exception is for the operator; the learner gets the action that still works.
+      console.error('[BroCode] The device voice could not start.', cause);
+      this.fail('The device voice could not start. Press Replay, or type your question.');
     }
   }
 

@@ -102,7 +102,9 @@ self.onmessage = (e: MessageEvent) => {
         const version = String(pyodide.runPython(`import ${name} as _pkg; _pkg.__version__`));
         post({ type: 'install-done', id, ok: true, message: `${name} ${version} installed from the bundled wheel (offline)` });
       } catch (err: any) {
-        post({ type: 'install-done', id, ok: false, message: `${name} could not be loaded: ${String(err?.message ?? err)}` });
+        // The wheel loader's exception stays in the worker console; the notebook shows what to do.
+        console.error('[BroCode] A bundled wheel could not be loaded.', err);
+        post({ type: 'install-done', id, ok: false, message: `${name} could not be loaded from the bundled wheel. Reload the page and try again.` });
       } finally {
         if (activeId === id) activeId = null;
       }
