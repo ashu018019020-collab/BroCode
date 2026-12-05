@@ -6,15 +6,18 @@
  * The full error belongs in the console, where `componentDidCatch` sends it,
  * and the retry path must still reload for a failed lazy-route import.
  *
- * The boundary is a `.tsx` component and the test loader resolves only `.ts`
- * (see AGENTS.md), so these are source contracts on the real file — the same
- * technique `layout.test.mjs` uses for route and guard internals.
+ * The source contracts below keep the boundary's structure honest. The render
+ * test is the behavioural half: it mounts the REAL boundary in jsdom, throws a
+ * real error from a child, and inspects the resulting DOM.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { register } from 'node:module';
+
+register('./_ts-resolve.mjs', import.meta.url);
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n?/g, '\n');
@@ -71,6 +74,92 @@ test('recovery: render passes no error data and the retry path stays intact', ()
     'a failed lazy import must reload instead of reusing the rejected module');
   assert.match(retry, /this\.setState\(\{ failed: false, reloadOnRetry: false \}\)/,
     'an ordinary render failure must retry inside the app');
+});
+
+test('recovery: a real thrown error renders only the generic recovery copy', async () => {
+  const { JSDOM } = await import('jsdom');
+  const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', {
+    url: 'https://mybrocode.test/',
+  });
+
+  // The boundary's real module graph reads `document` at import time (i18n does),
+  // so the browser globals are installed before the dynamic imports below.
+  const installed = [
+    'window', 'document', 'navigator', 'HTMLElement', 'Node', 'Event', 'MouseEvent',
+    'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'localStorage',
+  ];
+  const previous = new Map(installed.map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  for (const key of installed) {
+    Object.defineProperty(globalThis, key, {
+      value: dom.window[key], configurable: true, writable: true,
+    });
+  }
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+  const rawMessage = 'RAW_SECRET_DATABASE_PASSWORD_AND_INTERNAL_PATH';
+  const logged = [];
+  const originalError = console.error;
+  console.error = (...args) => { logged.push(args.map(String).join(' ')); };
+  let throws = 0;
+
+  try {
+    const React = await import('react');
+    const { createRoot } = await import('react-dom/client');
+    const { act } = await import('react-dom/test-utils');
+    const { ErrorBoundary } = await import('../../src/components/ui/ErrorBoundary.tsx');
+    const { I18nProvider } = await import('../../src/app/i18n/index.tsx');
+
+    function Explodes() {
+      throws += 1;
+      const error = new Error(`${rawMessage}\n    at Explodes (src/RawInternalStack.tsx:42:7)`);
+      throw error;
+    }
+
+    const container = document.getElementById('root');
+    assert.ok(container, 'the DOM must provide the mount point');
+    const root = createRoot(container);
+    try {
+      await act(async () => {
+        root.render(React.createElement(I18nProvider, null,
+          React.createElement(ErrorBoundary, null, React.createElement(Explodes))));
+      });
+
+      assert.ok(throws > 0, 'the child must really throw and reach the boundary');
+
+      const html = container.innerHTML;
+      const text = container.textContent ?? '';
+
+      // The generic recovery surface is present…
+      assert.match(text, /BROCODE · RECOVERY MODE/);
+      assert.match(text, /Something/);
+      assert.match(text, /Went Off Track/);
+      assert.match(text, /Your learning progress is preserved/);
+      assert.match(text, /Try Again/);
+
+      // …and the exception is nowhere in the DOM: no message, stack frame,
+      // component stack, diagnostics label or preformatted block.
+      assert.doesNotMatch(text, new RegExp(rawMessage));
+      assert.doesNotMatch(text, /Explodes \(src\/RawInternalStack\.tsx/);
+      assert.doesNotMatch(text, /\bat .*\.tsx:\d+:\d+/, 'no stack frame may be rendered');
+      assert.doesNotMatch(html, /<pre|<code|dangerouslySetInnerHTML/i);
+      assert.doesNotMatch(html, /Advanced Diagnostics|Technical details|componentStack/i);
+
+      // The console still receives the full failure for the operator.
+      assert.ok(logged.some((line) => line.includes(rawMessage)),
+        'componentDidCatch must log the original exception to the console');
+    } finally {
+      await act(async () => { root.unmount(); });
+    }
+  } finally {
+    console.error = originalError;
+    dom.window.close();
+    for (const key of installed) {
+      const descriptor = previous.get(key);
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
+    delete globalThis.IS_REACT_ACT_ENVIRONMENT;
+  }
 });
 
 test('recovery: no diagnostics copy or styling remains anywhere', () => {
