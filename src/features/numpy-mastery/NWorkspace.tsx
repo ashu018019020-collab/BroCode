@@ -622,7 +622,7 @@ export interface NBankBreakdown {
 
 /** Everything that differs between the courses sharing this workspace. */
 export interface NCourseWorkspace {
-  id: 'numpy' | 'ml' | 'deep-learning' | 'nlp';
+  id: 'numpy' | 'ml' | 'deep-learning' | 'nlp' | 'dsa';
   pageTitle: string;
   route: string;
   sectionKey: (moduleId: string, section: NSectionKey) => string;

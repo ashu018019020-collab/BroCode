@@ -90,6 +90,7 @@ async function buildAiIndex() {
     { dir: 'html-course', slug: 'html-mastery', prefix: 'html', route: '/html', source: 'HTML Mastery course' },
     { dir: 'css-course', slug: 'css-mastery', prefix: 'css', route: '/css', source: 'CSS Mastery course' },
     { dir: 'nlp-course', slug: 'nlp', prefix: 'nlp', route: '/nlp', source: 'Natural Language Processing course' },
+    { dir: 'dsa-course', slug: 'dsa', prefix: 'dsa', route: '/dsa', source: 'Data Structures & Algorithms course' },
   ].map((course) => ({ ...course, path: path.join(GENERATED, course.dir, 'index.json') }));
   /**
    * Java and C publish their lessons in `course.json` and their banks in sibling files; SQL publishes

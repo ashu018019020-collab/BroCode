@@ -1,0 +1,61 @@
+{
+  "title": "DSA Capstone — Study Planner & Interview Console",
+  "brief": "Ship one small but complete tool that combines the course's core structures: an LRU module cache, a heap-based review scheduler, a prerequisite graph and a complexity report. The capstone is assessed on correctness, explainability and honest measurement, not on visual polish.",
+  "dataset": "A JSON file you author: 12 modules with id, title, estimated hours and prerequisite ids, plus a review log with module id and due day.",
+  "tiers": [
+    {
+      "name": "Core — Study planner",
+      "goal": "Load the modules, store them in a hash map, schedule the next review with a heap and print a readable plan.",
+      "requirements": [
+        "Every module is addressable by id in O(1) expected time.",
+        "The next review is the earliest due module, with ties broken by id.",
+        "A missing module id returns a clear message instead of raising.",
+        "The README states the complexity of add, lookup and next-review."
+      ],
+      "deliverables": ["A runnable Python file and a short README."],
+      "stretch": ["Persist and reload the planner state from JSON."]
+    },
+    {
+      "name": "Advanced — Prerequisite engine",
+      "goal": "Add prerequisite edges, detect cycles and produce a valid study order.",
+      "requirements": [
+        "The graph is stored as an adjacency list.",
+        "Kahn's algorithm returns a full order or reports the cycle.",
+        "A learner can ask which modules are unlocked after completing one module.",
+        "At least three tests cover a chain, a diamond and a cycle."
+      ],
+      "deliverables": ["The planner extended with a graph report and tests."],
+      "stretch": ["Compute the longest prerequisite chain with dynamic programming."]
+    },
+    {
+      "name": "Interview — Console and defence",
+      "goal": "Add an LRU cache for recently opened modules, a top-k report and a five-minute defence of every trade-off.",
+      "requirements": [
+        "LRU get and put are O(1) expected time.",
+        "The top-k report uses a heap rather than a full sort.",
+        "The program prints a complexity table for every operation.",
+        "Three edge cases are demonstrated: empty input, duplicate due day and a missing prerequisite."
+      ],
+      "deliverables": ["The complete console app, tests and a defence script."],
+      "stretch": ["Add a small benchmark that measures the cache hit ratio."]
+    }
+  ],
+  "milestones": [
+    "Day 1: model the data and write the first failing test.",
+    "Day 2: implement the hash map and heap scheduler.",
+    "Day 3: add the prerequisite graph and cycle report.",
+    "Day 4: add the LRU cache and top-k report.",
+    "Day 5: benchmark, document complexity and rehearse the defence."
+  ],
+  "rubric": [
+    { "criterion": "Correctness on normal and edge inputs", "weight": 30, "evidence": "Tests pass for empty, duplicate and cyclic cases." },
+    { "criterion": "Right structure for each operation", "weight": 25, "evidence": "Map, heap, graph and cache are used where their costs fit." },
+    { "criterion": "Complexity analysis is accurate", "weight": 20, "evidence": "Every operation has a stated bound and a reason." },
+    { "criterion": "Code is readable and explainable", "weight": 15, "evidence": "Names, small functions and a short README." },
+    { "criterion": "Defence handles trade-off questions", "weight": 10, "evidence": "A five-minute walkthrough with one rejected alternative." }
+  ],
+  "assessment": {
+    "pass": "All core requirements work, the graph report is correct and the complexity table is accurate.",
+    "excellent": "The advanced and interview tiers work, tests cover the stated edge cases, and the defence explains a real trade-off with a measurement."
+  }
+}

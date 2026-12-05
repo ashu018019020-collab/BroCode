@@ -98,7 +98,7 @@ test('the AI index corpus is plain strings everywhere — a localized { en, hi }
   assert.ok(titled.every((document) => typeof document.courseTitle === 'string'));
   assert.deepEqual([...new Set(titled.map((document) => document.courseTitle))].sort(), [
     'AI Career Foundations', 'Agentic AI', 'Build, Production & System Design', 'C Programming',
-    'C++ Mastery', 'CSS Mastery', 'Data Engineering', 'Generative AI', 'HTML Mastery',
+    'C++ Mastery', 'CSS Mastery', 'Data Engineering', 'Data Structures & Algorithms', 'Generative AI', 'HTML Mastery',
     'Interview & Career', 'Java Programming', 'Machine Learning & NLP',
     'Machine Learning — Zero to Professional', 'Natural Language Processing', 'NumPy & Pandas', 'NumPy Mastery',
     'Pandas Mastery', 'Python', 'SQL', 'SQL Masterclass', 'Statistics & Data Analysis',

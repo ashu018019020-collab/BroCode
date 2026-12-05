@@ -8,7 +8,7 @@
 import type { Attempt } from '../../types';
 import { N_SECTIONS } from './ncourse';
 
-export type CourseId = 'numpy' | 'c' | 'java' | 'ml' | 'deep-learning' | 'nlp';
+export type CourseId = 'numpy' | 'c' | 'java' | 'ml' | 'deep-learning' | 'nlp' | 'dsa';
 
 export interface CourseSignals {
   /** NumPy sections recorded (`nmod:<module>:<section>`), one per section. */
@@ -28,7 +28,7 @@ export interface CourseSignals {
 /** XP for finishing a section/module, paid once. */
 export function sectionXp(course: CourseId): number {
   if (course === 'numpy') return 12;
-  if (course === 'ml' || course === 'deep-learning' || course === 'nlp') return 10;
+  if (course === 'ml' || course === 'deep-learning' || course === 'nlp' || course === 'dsa') return 10;
   return 30;
 }
 
