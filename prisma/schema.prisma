@@ -60,6 +60,9 @@ model ProgressSnapshot {
   /// The Deep Learning course's own `dmod:` section records and `dlcap` checklist. A third
   /// dedicated column keeps each course save independent from the other two.
   dlPerCourse      Json     @default("{}") @map("dl_per_course")
+  /// The DSA course's own `dsamod:` section records and `dsacap` checklist. A fourth dedicated
+  /// column keeps every course save independent from the other three.
+  dsaPerCourse     Json     @default("{}") @map("dsa_per_course")
   updatedAt        DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
   user             Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
 

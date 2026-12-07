@@ -169,6 +169,29 @@ export function createSupabaseStore(prisma = new PrismaClient()) {
       });
     },
 
+    /**
+     * The caller's own DSA payload, stored on the snapshot row beside — never inside — the other
+     * three courses' payloads. A missing row is null; malformed JSON is null rather than a crash.
+     */
+    async getDsaProgress(userId) {
+      const row = await prisma.progressSnapshot.findUnique({
+        where: { userId },
+        select: { dsaPerCourse: true },
+      });
+      if (!row) return null;
+      const parsed = row.dsaPerCourse;
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+    },
+
+    /** Course-only DSA write: no counters, no resume position, no other course payload. */
+    async saveDsaProgress(userId, payload, now = new Date()) {
+      return prisma.progressSnapshot.upsert({
+        where: { userId },
+        create: { userId, dsaPerCourse: payload, updatedAt: now },
+        update: { dsaPerCourse: payload, updatedAt: now },
+      });
+    },
+
     async listAdminUsers() {
       const profiles = await prisma.profile.findMany({
         include: { progress: true },

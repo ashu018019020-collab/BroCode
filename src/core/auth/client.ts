@@ -5,6 +5,7 @@ import type { ProgressSummary } from './progress';
 import type { NumpySyncPayload } from '../learning/numpy-sync';
 import type { MlSyncPayload } from '../learning/ml-sync';
 import { dlSchemaGap, type DlSyncPayload } from '../learning/dl-sync';
+import { dsaSchemaGap, type DsaSyncPayload } from '../learning/dsa-sync';
 
 /**
  * Set the first time this host answers an account route with its HTML 404 — "no API here".
@@ -410,31 +411,26 @@ export function profileFromSession(session: Session): AuthUser {
  * from the signed JWT (`auth.uid()`), re-validates every counter and the lesson position the same
  * way `server/app.mjs` does, and upserts ONE row — the caller's own. Table writes stay revoked for
  * clients; this RPC is the only direct-write path, so a forged body can never touch another
- * account's row. Returns true when the snapshot reached the database.
+ * account's row. Resolves when the snapshot reached the database and THROWS the Supabase error when
+ * it did not: the caller decides how to report it, so the real cause is never swallowed here.
  */
 async function saveProgressDirectly(
   progress: ProgressSummary & { lastSectionId?: string; lastStage?: string },
   perCourse?: NumpySyncPayload,
-): Promise<boolean> {
-  try {
-    const { error } = await getSupabaseClient().rpc('save_my_progress', {
-      xp: progress.xp,
-      streak_current: progress.streakCurrent,
-      practiced_count: progress.practicedCount,
-      done_records: progress.doneRecords,
-      study_minutes: progress.studyMinutes,
-      study_days: progress.studyDays,
-      open_mistakes: progress.openMistakes,
-      last_section_id: progress.lastSectionId ?? null,
-      last_stage: progress.lastStage ?? null,
-      per_course: perCourse ?? null,
-    });
-    if (error) throw authError(error);
-    return true;
-  } catch (error) {
-    console.warn('[BroCode] Could not save the progress snapshot directly to Supabase.', error);
-    return false;
-  }
+): Promise<void> {
+  const { error } = await getSupabaseClient().rpc('save_my_progress', {
+    xp: progress.xp,
+    streak_current: progress.streakCurrent,
+    practiced_count: progress.practicedCount,
+    done_records: progress.doneRecords,
+    study_minutes: progress.studyMinutes,
+    study_days: progress.studyDays,
+    open_mistakes: progress.openMistakes,
+    last_section_id: progress.lastSectionId ?? null,
+    last_stage: progress.lastStage ?? null,
+    per_course: perCourse ?? null,
+  });
+  if (error) throw authError(error);
 }
 
 /**
@@ -594,6 +590,66 @@ export async function saveOwnDlProgress(payload: DlSyncPayload): Promise<OwnDlSa
     return { ok: true };
   } catch (error) {
     console.warn('[BroCode] Could not save Deep Learning progress directly to Supabase.', error);
+    return { ok: false, reason: 'unavailable' };
+  }
+}
+
+/**
+ * The DSA course payload on the caller's OWN snapshot row.
+ *
+ * This reads `dsa_per_course`, never NumPy's `per_course`, ML's `ml_per_course` or Deep Learning's
+ * `dl_per_course`; the existing SELECT policy already limits the row to `auth.uid() = user_id`, so no
+ * new table grant or policy is needed. A missing row is `{}` (nothing synced yet). A missing column is
+ * reported separately so the UI can say the migration is pending instead of pretending this
+ * deployment has no account API.
+ */
+export type OwnDsaLoadResult =
+  | { ok: true; payload: DsaSyncPayload }
+  | { ok: false; reason: 'missing-schema' | 'unavailable' };
+
+export async function loadOwnDsaProgress(): Promise<OwnDsaLoadResult> {
+  try {
+    const { data, error } = await getSupabaseClient()
+      .from('progress_snapshots')
+      .select('dsa_per_course')
+      .maybeSingle();
+    if (error) {
+      if (dsaSchemaGap(error)) return { ok: false, reason: 'missing-schema' };
+      console.warn('[BroCode] Could not read DSA progress directly from Supabase.', error);
+      return { ok: false, reason: 'unavailable' };
+    }
+    const raw = data?.dsa_per_course;
+    if (raw === undefined || raw === null) return { ok: true, payload: {} };
+    if (typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, reason: 'unavailable' };
+    return { ok: true, payload: raw as DsaSyncPayload };
+  } catch (error) {
+    console.warn('[BroCode] Could not read DSA progress directly from Supabase.', error);
+    return { ok: false, reason: 'unavailable' };
+  }
+}
+
+/** A direct write's outcome; a missing RPC and a rejected payload stay distinguishable. */
+export type OwnDsaSaveResult =
+  | { ok: true }
+  | { ok: false; reason: 'missing-schema' | 'rejected' | 'unavailable' };
+
+/**
+ * Course-only write for deployments without the account API.
+ * `save_my_dsa_progress` touches only `dsa_per_course`, so it cannot overwrite XP, the resume
+ * position, or NumPy's, ML's or Deep Learning's records.
+ */
+export async function saveOwnDsaProgress(payload: DsaSyncPayload): Promise<OwnDsaSaveResult> {
+  try {
+    const { error } = await getSupabaseClient().rpc('save_my_dsa_progress', { per_course: payload });
+    if (error) {
+      if (dsaSchemaGap(error)) return { ok: false, reason: 'missing-schema' };
+      if (error.code === 'P0001') return { ok: false, reason: 'rejected' };
+      console.warn('[BroCode] Could not save DSA progress directly to Supabase.', error);
+      return { ok: false, reason: 'unavailable' };
+    }
+    return { ok: true };
+  } catch (error) {
+    console.warn('[BroCode] Could not save DSA progress directly to Supabase.', error);
     return { ok: false, reason: 'unavailable' };
   }
 }
@@ -768,9 +824,16 @@ export const authApi = {
         method: 'POST',
         body: JSON.stringify(progress),
       });
-    } catch (error) {
-      if (await saveProgressDirectly(progress, perCourse)) return { ok: true };
-      throw error;
+    } catch {
+      try {
+        await saveProgressDirectly(progress, perCourse);
+        return { ok: true };
+      } catch (directError) {
+        // The direct write is the last resort, so ITS failure is the reason the sync failed. The
+        // account-API error only means "this host serves no `/api`" and must never be reported as
+        // the cause: that names a missing route instead of the database error the learner can act on.
+        throw directError;
+      }
     }
   },
 };

@@ -108,6 +108,19 @@ test('progress sync falls back to Supabase directly when the account API is abse
     'a new device reads its OWN saved lesson position for resume');
 });
 
+test('a failed direct save reports the Supabase error, not the missing account API', () => {
+  const client = code('src/core/auth/client.ts');
+  // "No account API on this host" explains WHY the fallback ran; it is not why the save failed. When
+  // the database write fails too, the error that reaches the log must be the database's, or the live
+  // console names a missing route while the real cause (a missing RPC, a revoked grant) stays hidden.
+  assert.doesNotMatch(client, /Could not save the progress snapshot directly to Supabase/,
+    'the direct writer must not swallow the Supabase error into a warning');
+  assert.doesNotMatch(client, /if \(await saveProgressDirectly/,
+    'a boolean result cannot carry the database error that the caller must report');
+  assert.match(client, /catch \(directError\)[\s\S]{0,400}throw directError/,
+    'saveProgress rethrows the direct-save failure instead of the account-API failure');
+});
+
 test('the direct-sync migration is identity-bound, validated, and additive', () => {
   const sql = read('prisma/migrations/20261020120000_progress_direct_sync/migration.sql');
 

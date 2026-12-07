@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   BookOpen, ChevronLeft, ChevronRight, FlaskConical, GraduationCap, Play, Search,
@@ -10,7 +10,10 @@ import { N_SECTION_LABEL, searchCourse } from '../../core/learning/ncourse';
 import {
   DSA_CAPSTONE_KEY, dsaCertificate, dsaIsModuleComplete, dsaNextPlace, dsaProgress, dsaSectionsDone,
 } from '../../core/learning/dsacourse';
-import { saveAnswer, useStore } from '../../core/storage/store';
+import { saveAnswer, setState, useStore } from '../../core/storage/store';
+import { useAuth } from '../../core/auth/AuthProvider';
+import { collectDsaProgress, mergeDsaProgress, dsaSyncStatus, dsaSyncSummary } from '../../core/learning/dsa-sync';
+import { loadDsaProgress, saveDsaProgress } from '../../core/data/dsa-progress';
 import { NModuleWorkspace, type NCourseWorkspace } from '../numpy-mastery/NWorkspace';
 import { DsaLogo } from './DsaLogo';
 
@@ -55,6 +58,68 @@ export default function DsaCoursePage() {
     const nextList = checked.includes(criterion) ? checked.filter((item) => item !== criterion) : [...checked, criterion];
     saveAnswer(DSA_CAPSTONE_KEY, JSON.stringify(nextList));
   };
+
+  const { user } = useAuth();
+  /*
+   * Dedicated DSA sync. Only `dsamod:` section records and the exact `dsacap` checklist are
+   * collected, sent to `/api/dsa/progress`, or written through `save_my_dsa_progress`; NumPy's,
+   * ML's and Deep Learning's keys never enter this path. Pull once on account arrival, merge
+   * local-first, then push a debounced copy after changes.
+   */
+  const [syncState, setSyncState] = useState<'idle' | 'pulling' | 'synced' | 'local' | 'saving' | 'rejected' | 'migration'>('idle');
+  const [syncEpoch, setSyncEpoch] = useState(0);
+  const pushed = useRef('');
+  const pulled = useRef(false);
+  const syncPayload = useMemo(() => collectDsaProgress(state.attempts), [state.attempts]);
+  const syncSignature = useMemo(() => JSON.stringify(syncPayload), [syncPayload]);
+
+  useEffect(() => { pulled.current = false; setSyncState('idle'); }, [user?.id]);
+
+  useEffect(() => {
+    if (!user || pulled.current) return;
+    pulled.current = true;
+    setSyncState('pulling');
+    let alive = true;
+    loadDsaProgress().then((result) => {
+      if (!alive) return;
+      if (!result.ok) {
+        setSyncState(dsaSyncStatus(result.reason));
+        return;
+      }
+      const merged = mergeDsaProgress(syncPayload, result.payload);
+      if (merged.added.length) {
+        // Apply only the keys the merge added. For `dsacap`, the added value is the UNION of this
+        // device's ticks and the account's, so spreading the old local attempts over it would undo
+        // the very merge that made the certificate portable.
+        const patch = Object.fromEntries(merged.added.map((key) => [key, merged.payload[key]]));
+        setState((s) => ({ ...s, attempts: { ...s.attempts, ...patch } }));
+      }
+      // The remote copy is the baseline we just observed. If this device has a record the remote
+      // does not, the save effect still needs one run to upload the local-first merge instead of
+      // waiting for the learner to complete another section.
+      pushed.current = JSON.stringify(result.payload);
+      setSyncState('synced');
+      setSyncEpoch((epoch) => epoch + 1);
+    });
+    return () => { alive = false; };
+  }, [user, syncPayload]);
+
+  useEffect(() => {
+    if (!user || !pulled.current) return;
+    if (!Object.keys(syncPayload).length || syncSignature === pushed.current) return;
+    const timer = window.setTimeout(() => {
+      setSyncState('saving');
+      saveDsaProgress(syncPayload).then((result) => {
+        if (result.ok) {
+          pushed.current = syncSignature;
+          setSyncState('synced');
+        } else {
+          setSyncState(dsaSyncStatus(result.reason));
+        }
+      });
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [user, syncPayload, syncSignature, syncEpoch]);
 
   const phases = useMemo(() => {
     const grouped = new Map<string, typeof modules>();
@@ -142,6 +207,22 @@ export default function DsaCoursePage() {
           <Bar pct={progress.pct} />
           <p className="small muted" style={{ margin: '6px 0 0' }}>
             {progress.sectionsDone} / {progress.sectionsTotal} section records · {progress.modulesDone} / {progress.modulesTotal} modules complete
+          </p>
+          <p className="small muted" style={{ margin: '4px 0 0' }}>
+            <b>Account sync · </b>
+            {syncState === 'synced'
+              ? `saved to your account (${dsaSyncSummary(syncPayload)})`
+              : syncState === 'saving'
+                ? `saving ${dsaSyncSummary(syncPayload)}…`
+                : syncState === 'pulling'
+                  ? 'loading this account\u2019s DSA section records…'
+                  : syncState === 'migration'
+                    ? 'account sync is awaiting its database migration (missing dsa_per_course / save_my_dsa_progress) — progress stays on this device'
+                    : syncState === 'rejected'
+                      ? 'the account API rejected this payload; progress stays on this device'
+                      : syncState === 'local'
+                        ? 'no account API on this deployment — progress stays on this device'
+                        : 'sign in to sync dsamod section records across devices'}
           </p>
         </div>
       </div>

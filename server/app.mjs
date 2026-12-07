@@ -205,6 +205,11 @@ const DL_SYNC_EXACT = ['dlcap'];
 const DL_MAX_DRAFT = 20_000;
 const DL_MAX_BYTES = 64 * 1024;
 
+const DSA_SYNC_PREFIX = 'dsamod:';
+const DSA_SYNC_EXACT = ['dsacap'];
+const DSA_MAX_DRAFT = 20_000;
+const DSA_MAX_BYTES = 64 * 1024;
+
 function validateNumpyPayload(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new HttpError(400, 'NumPy progress must be an object.');
@@ -294,6 +299,39 @@ function validateDlPayload(input) {
   }
   if (JSON.stringify(clean).length > DL_MAX_BYTES) {
     throw new HttpError(413, 'Deep Learning progress exceeds the payload limit.');
+  }
+  return clean;
+}
+
+/**
+ * The DSA payload, validated independently from NumPy, ML and Deep Learning. `dsamod:` section
+ * records and the exact `dsacap` evidence checklist may travel; every other course's key is rejected
+ * before it can reach storage.
+ */
+function validateDsaPayload(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new HttpError(400, 'DSA progress must be an object.');
+  }
+  const entries = Object.entries(input);
+  if (entries.length > 600) throw new HttpError(413, 'DSA progress holds too many records.');
+  const clean = {};
+  for (const [key, value] of entries) {
+    if (!DSA_SYNC_EXACT.includes(key) && !key.startsWith(DSA_SYNC_PREFIX)) {
+      throw new HttpError(400, `DSA progress key ${key} is not allowed.`);
+    }
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      throw new HttpError(400, `DSA progress record ${key} must be an object.`);
+    }
+    if (value.answer !== undefined && typeof value.answer !== 'string') {
+      throw new HttpError(400, `DSA progress record ${key} has a non-string answer.`);
+    }
+    if (typeof value.answer === 'string' && value.answer.length > DSA_MAX_DRAFT) {
+      throw new HttpError(413, `DSA progress record ${key} exceeds the draft limit.`);
+    }
+    clean[key] = value;
+  }
+  if (JSON.stringify(clean).length > DSA_MAX_BYTES) {
+    throw new HttpError(413, 'DSA progress exceeds the payload limit.');
   }
   return clean;
 }
@@ -815,6 +853,30 @@ export function createAuthServer({
         if (action === 'save') {
           const payload = validateDlPayload(input.payload);
           await store.saveDlProgress(user.profile.id, payload, new Date(now()));
+          json(response, 200, { ok: true, saved: Object.keys(payload).length }, headers);
+          return;
+        }
+        throw new HttpError(400, 'action must be load or save.');
+      }
+
+      /**
+       * Per-course DSA progress. Same shape as Deep Learning but its own route, column and key
+       * family: a DSA save can never replace NumPy, ML or Deep Learning records, and their keys are
+       * rejected. A static deployment has no API here; the client falls back to save_my_dsa_progress.
+       */
+      if (request.method === 'POST' && url.pathname === '/api/dsa/progress') {
+        ensureSameOrigin(request, allowedOrigin);
+        const user = await requireUser(request);
+        const input = await readJson(request);
+        const action = input?.action;
+        if (action === 'load') {
+          const payload = await store.getDsaProgress(user.profile.id);
+          json(response, 200, { ok: true, payload: payload ?? {} }, headers);
+          return;
+        }
+        if (action === 'save') {
+          const payload = validateDsaPayload(input.payload);
+          await store.saveDsaProgress(user.profile.id, payload, new Date(now()));
           json(response, 200, { ok: true, saved: Object.keys(payload).length }, headers);
           return;
         }
