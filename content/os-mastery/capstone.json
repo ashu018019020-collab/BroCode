@@ -1,0 +1,90 @@
+{
+  "title": "OS Capstone — Five Portfolio Systems",
+  "brief": "Build one of five complete systems that combine the course's core ideas, then defend it. The assessment rewards correctness, explainability and honest measurement, not visual polish. Every project must run from a clean checkout, state its invariants, and show one failing case it fixed.",
+  "dataset": "No external dataset. Each project defines its own deterministic input: a process table, a reference string, a resource matrix, a directory tree or a scheduler trace.",
+  "projects": [
+    {
+      "name": "CPU Scheduling Visualizer",
+      "level": "Intermediate",
+      "goal": "Compare FCFS, SJF, SRTF, Priority and Round Robin on one process table and explain which metric each policy wins.",
+      "requirements": [
+        "Compute completion, turnaround, waiting and response time for every process.",
+        "Render a Gantt chart from the same data used for the metrics.",
+        "Support a configurable quantum and show the effect on switch count.",
+        "Test a hand-computed case and an idle-CPU case."
+      ],
+      "deliverables": ["A runnable app and a README with the comparison table."],
+      "stretch": ["Add a multilevel feedback queue and compare it against Round Robin."]
+    },
+    {
+      "name": "Memory Management Simulator",
+      "level": "Intermediate",
+      "goal": "Allocate a request sequence with first, best and worst fit and show internal and external fragmentation after each step.",
+      "requirements": [
+        "Model holes and allocations explicitly, including coalescing on free.",
+        "Report the largest allocatable block and the total free space separately.",
+        "Show a request that succeeds under one policy and fails under another.",
+        "Test the empty-memory and exact-fit boundaries."
+      ],
+      "deliverables": ["The simulator, a fragmentation table and a short analysis."],
+      "stretch": ["Add compaction and measure how many requests it rescues."]
+    },
+    {
+      "name": "Deadlock Detection System",
+      "level": "Advanced",
+      "goal": "Detect cycles in a wait-for graph and decide safe states with Banker's algorithm for multiple resource instances.",
+      "requirements": [
+        "Detect and print a cycle path, or state that none exists.",
+        "Run the Banker safety check and print the safe sequence or the blocking set.",
+        "Reject a request that would leave an unsafe state, with the reason.",
+        "Test a single-instance cycle and a multiple-instance safe and unsafe table."
+      ],
+      "deliverables": ["The detector, a test suite and a defence of the two algorithms."],
+      "stretch": ["Add victim selection with a documented cost function."]
+    },
+    {
+      "name": "Mini File System Simulator",
+      "level": "Advanced",
+      "goal": "Model inodes, directories, permissions and contiguous, linked and indexed allocation on a fixed block device.",
+      "requirements": [
+        "Create, write, read and delete files with link counts and a free-block bitmap.",
+        "Resolve a path component by component and report a missing component.",
+        "Enforce permission bits on every open.",
+        "Compare read cost for a sequential and a random access pattern."
+      ],
+      "deliverables": ["The simulator, a bitmap trace and a comparison table."],
+      "stretch": ["Add a journal that replays after a simulated crash."]
+    },
+    {
+      "name": "BroCode OS Lab Workbench",
+      "level": "Capstone",
+      "goal": "Integrate the course simulators behind one interface with shared input, saved runs and a report you can defend.",
+      "requirements": [
+        "Host at least four simulators with a consistent input and output contract.",
+        "Keep every algorithm in a pure, testable module with no UI dependency.",
+        "Save and reload a run, and show the same result after reload.",
+        "Produce a report with the metric table and the chosen trade-offs."
+      ],
+      "deliverables": ["The workbench, its test suite and a five-minute demo script."],
+      "stretch": ["Add a benchmark page that measures the simulators on large inputs."]
+    }
+  ],
+  "milestones": [
+    "Day 1: pick one project, write the invariants and the first failing test.",
+    "Day 2: implement the pure algorithm and validate it against a hand-computed case.",
+    "Day 3: render the trace and handle the boundary inputs.",
+    "Day 4: add the comparison or report and measure one thing honestly.",
+    "Day 5: write the README, rehearse the defence and record the known limitation."
+  ],
+  "rubric": [
+    { "criterion": "Algorithmic correctness on normal and boundary inputs", "weight": 30, "evidence": "Hand-computed cases and boundary tests pass." },
+    { "criterion": "Right mechanism for the problem", "weight": 20, "evidence": "The chosen structure and policy are justified by the operation that dominates." },
+    { "criterion": "Trace and explanation quality", "weight": 20, "evidence": "Every rendered step maps to a real computed state." },
+    { "criterion": "Testing and failure evidence", "weight": 20, "evidence": "A failing case is shown, diagnosed and fixed." },
+    { "criterion": "Defence and honest limitation", "weight": 10, "evidence": "A five-minute walkthrough with one measured trade-off and one stated gap." }
+  ],
+  "assessment": {
+    "pass": "The core requirements work, the metrics are computed from real state, and the boundary tests pass.",
+    "excellent": "The project adds the stretch goal, measures a real trade-off, and the defence names a limitation with its effect."
+  }
+}

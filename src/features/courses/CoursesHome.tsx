@@ -21,6 +21,7 @@ import { MLogo } from '../ml-mastery/MLogo';
 import { DLogo } from '../deep-learning/DLogo';
 import { NlpLogo } from '../nlp-mastery/NlpLogo';
 import { DsaLogo } from '../dsa-mastery/DsaLogo';
+import { OsLogo } from '../os-mastery/OsLogo';
 import { PLogo } from '../pandas-mastery/PLogo';
 import { CppLogo } from '../cpp-mastery/CppLogo';
 import { HtmlLogo } from '../html-mastery/HtmlLogo';
@@ -349,6 +350,20 @@ export default function CoursesHome() {
     </Link>
   );
 
+  /** Operating Systems is authored too: the card is unconditional and the page verifies its artifact. */
+  const renderOs = () => (
+    <Link
+      to="/os"
+      className="course-card cc-simple tone-cyan"
+      data-agent-action="course:os"
+      data-agent-label="Operating Systems"
+      title="Operating Systems — Beginner to Advanced to Interview Ready"
+    >
+      <span className="cc-logo"><OsLogo size={88} /></span>
+      <b className="cc-name">Operating Systems</b>
+    </Link>
+  );
+
   const renderDL = () => (
     <Link
       to="/deep-learning"
@@ -443,6 +458,7 @@ export default function CoursesHome() {
           {renderDL()}
           {renderNlp()}
           {renderDsa()}
+          {renderOs()}
           {renderCpp()}
           {renderMysql()}
           {renderSqlite()}

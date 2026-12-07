@@ -335,6 +335,8 @@ export const PATH_ROUTE_ALLOWLIST: string[] = [
   '/nlp',                 // Natural Language Processing — same rule: modules, not path cards
   '/dsa',                 // Data Structures & Algorithms — modules, not path cards
   '/dsa-lab',             // the eight-trace visual lab — a tool surface, not a path card
+  '/os',                  // Operating Systems — modules, not path cards
+  '/os-lab',              // the twelve-simulator OS lab — a tool surface, not a path card
   '/cpp',                 // the C++ Mastery course — same rule: modules, not path cards
   '/html',                // the HTML Mastery course — same rule: modules, not path cards
   '/css',                 // the CSS Mastery course — same rule: modules, not path cards

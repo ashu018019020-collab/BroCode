@@ -24,6 +24,8 @@ export const PAGES: { title: string; detail: string; route: string }[] = [
   { title: 'Natural Language Processing', detail: '20 modules, 10 sections each, from text cleaning and TF-IDF to BERT, RAG, Indic NLP and deployment', route: '/nlp' },
   { title: 'Data Structures & Algorithms', detail: '28 modules, 309 executable tasks, 8 visual labs and an interview capstone', route: '/dsa' },
   { title: 'DSA Visual Lab', detail: 'Eight real traces: pointers, binary search, sorts, BFS, DFS, stacks, linked lists and DP', route: '/dsa-lab' },
+  { title: 'Operating Systems', detail: '20 modules, 12 simulators: processes, scheduling, deadlocks, paging, files, disks and security', route: '/os' },
+  { title: 'OS Lab', detail: 'Twelve real simulators: CPU scheduling, Banker, page replacement, disk head movement and a safe virtual shell', route: '/os-lab' },
   { title: 'DBMS Masterclass', detail: '8 phases, 26 modules: database design, normalization, indexing, transactions, recovery, NoSQL and production architecture', route: '/dbms' },
   { title: 'Practice', detail: 'Question Bank, exams, review queue and mistakes', route: '/practice' },
   { title: 'Labs', detail: 'Every runnable lab: Python, SQL, NumPy + Pandas, AI, RAG, Agentic', route: '/labs' },
