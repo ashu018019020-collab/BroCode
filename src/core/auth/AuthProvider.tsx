@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { authApi, getSupabaseClient, takeRemoteResume, type AuthUser, type RegistrationResult } from './client';
+import { accountApiIsMissing, authApi, getSupabaseClient, takeRemoteResume, type AuthUser, type RegistrationResult } from './client';
 import { oauthErrorMessage, readOAuthCallback, withoutOAuthParams } from './oauth';
 import { announcePresence, broadcastSignIn } from './realtime';
 import { summarizeProgress } from './progress';
@@ -251,7 +251,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
          * working. A failed heartbeat must never be reported as a failed account service; it is
          * logged for the operator and the session continues unchanged.
          */
-        if (active) console.warn('[BroCode] Presence heartbeat failed; the session is unaffected.', error);
+        if (active && !accountApiIsMissing()) console.warn('[BroCode] Presence heartbeat failed; the session is unaffected.', error);
       }
     };
 

@@ -6,6 +6,25 @@ import type { NumpySyncPayload } from '../learning/numpy-sync';
 import type { MlSyncPayload } from '../learning/ml-sync';
 import { dlSchemaGap, type DlSyncPayload } from '../learning/dl-sync';
 
+/**
+ * Set the first time this host answers an account route with its HTML 404 — "no API here".
+ *
+ * The account API is OPTIONAL: it is the Node server in `server/`, not part of the static build.
+ * Without this flag a static deployment paid a doomed request before every progress save and lit
+ * up the console on every presence heartbeat, when it already knows only the Supabase path exists.
+ * One 404 is the answer; the rest of the session skips the API instead of probing it again.
+ */
+let accountApiMissing = false;
+
+/** True once this host has proved it serves no `/api` routes. */
+export function accountApiIsMissing(): boolean {
+  return accountApiMissing;
+}
+
+function accountApiMissingError(): Error {
+  return new Error('No account API on this host — using the Supabase path.');
+}
+
 export type AccountRole = 'user' | 'admin';
 export type AccountStatus = 'active' | 'disabled';
 export type SignInProvider = 'email' | 'google' | 'github' | 'other';
@@ -217,6 +236,7 @@ export function takeRemoteResume(): ResumePosition | null {
  * session-claims fallback instead of an infinite spinner.
  */
 async function request<T>(path: string, init: RequestInit = {}, session?: Session | null): Promise<T> {
+  if (accountApiMissing) throw accountApiMissingError();
   let token = session?.access_token;
   if (!token) {
     const { data, error } = await getSupabaseClient().auth.getSession();
@@ -234,6 +254,8 @@ async function request<T>(path: string, init: RequestInit = {}, session?: Sessio
       : undefined);
   const response = await fetch(path, { ...init, headers, ...(signal ? { signal } : {}) });
   if (!response.headers.get('content-type')?.toLowerCase().includes('application/json')) {
+    // A 404 from a static host means "this deployment has no API", not "the API is broken".
+    if (response.status === 404) accountApiMissing = true;
     throw new Error(`Account API returned HTTP ${response.status} without JSON; verify the API server is running.`);
   }
   let body: { error?: string } & T;
@@ -273,6 +295,9 @@ export async function apiJson<T>(
   if (!token) {
     return { ok: false, status: 401, code: 'signed-out', message: 'Sign in to use this feature.' };
   }
+  if (accountApiMissing) {
+    return { ok: false, status: 404, code: 'api-unreachable', message: 'The account API is not deployed on this host.' };
+  }
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), Math.max(2000, opts.timeoutMs ?? 15_000));
@@ -286,6 +311,7 @@ export async function apiJson<T>(
     // A static host answers an unknown path with its HTML 404 page. That is "no API here", not a
     // malformed API reply, and the caller must be able to tell the learner exactly that.
     if (!response.headers.get('content-type')?.toLowerCase().includes('application/json')) {
+      if (response.status === 404) accountApiMissing = true;
       return {
         ok: false,
         status: response.status,
@@ -331,7 +357,11 @@ async function fetchCurrentUser(session: Session): Promise<SessionResolution> {
     // The API server is not deployed alongside the static frontend (or is temporarily down). Fall
     // back to the signed Supabase session claims below so sign-in and email verification still
     // complete instead of surfacing "The account service is unavailable right now."
-    console.warn('[BroCode] The account API was unreachable; using the signed session claims.', error);
+    // A static host has no API by design, so the 404 that set the flag is not a warning;
+    // a real outage (network, 5xx) still reports itself.
+    if (!accountApiMissing) {
+      console.warn('[BroCode] The account API was unreachable; using the signed session claims.', error);
+    }
   }
   // The profile comes from the signed claims; the resume position comes from the learner's OWN
   // Supabase row (RLS-limited), so a new device can still continue where it left off.
