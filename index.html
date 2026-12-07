@@ -145,6 +145,18 @@
       ]
     }
     </script>
+    <!-- Plain paths: the host rewrites /dsa to this shell, so the document loads with the path in
+         `location.pathname` and no hash. The app routes on the hash, so translate once, before React
+         mounts: /dsa → /#/dsa keeps shared links working. A path containing a dot is a real file
+         (og image, icon, asset) and is left untouched. -->
+    <script>
+      (function () {
+        var path = location.pathname;
+        if (!path || path === '/' || location.hash) return;
+        if (path.indexOf('.') !== -1) return;
+        location.replace('/#' + path.replace(/\/+$/, '') + location.search);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
