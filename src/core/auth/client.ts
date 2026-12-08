@@ -7,6 +7,7 @@ import type { MlSyncPayload } from '../learning/ml-sync';
 import { dlSchemaGap, type DlSyncPayload } from '../learning/dl-sync';
 import { dsaSchemaGap, type DsaSyncPayload } from '../learning/dsa-sync';
 import { llmSchemaGap, type LlmSyncPayload } from '../learning/llm-sync';
+import { accountApiMissingAtBoot, currentHostname, normalizeAccountApiMode } from './account-api';
 
 /**
  * Set the first time this host answers an account route with its HTML 404 — "no API here".
@@ -16,7 +17,17 @@ import { llmSchemaGap, type LlmSyncPayload } from '../learning/llm-sync';
  * up the console on every presence heartbeat, when it already knows only the Supabase path exists.
  * One 404 is the answer; the rest of the session skips the API instead of probing it again.
  */
-let accountApiMissing = false;
+/*
+ * Known static hosts take the Supabase path from the first call, so a deployment with no API never
+ * requests `/api/auth/session` just to receive an HTML 404 and print a console error. The flag
+ * keeps its old meaning: a 404 from an unknown host still flips it at runtime.
+ */
+let accountApiMissing = accountApiMissingAtBoot({
+  hostname: currentHostname(),
+  mode: normalizeAccountApiMode(
+    (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env?.VITE_ACCOUNT_API,
+  ),
+});
 
 /** True once this host has proved it serves no `/api` routes. */
 export function accountApiIsMissing(): boolean {
