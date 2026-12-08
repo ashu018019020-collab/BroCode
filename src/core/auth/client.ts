@@ -415,11 +415,18 @@ export function profileFromSession(session: Session): AuthUser {
  * account's row. Resolves when the snapshot reached the database and THROWS the Supabase error when
  * it did not: the caller decides how to report it, so the real cause is never swallowed here.
  */
+/** PostgREST's "no function with that signature" code, plus the raw Postgres equivalent. */
+function isMissingProgressRpc(error: { code?: string | null; message?: string | null } | null): boolean {
+  const code = String(error?.code ?? '');
+  return code === 'PGRST202' || code === '42883'
+    || /Could not find the function .*save_my_progress/i.test(String(error?.message ?? ''));
+}
+
 async function saveProgressDirectly(
   progress: ProgressSummary & { lastSectionId?: string; lastStage?: string },
   perCourse?: NumpySyncPayload,
 ): Promise<void> {
-  const { error } = await getSupabaseClient().rpc('save_my_progress', {
+  const counters = {
     xp: progress.xp,
     streak_current: progress.streakCurrent,
     practiced_count: progress.practicedCount,
@@ -429,8 +436,22 @@ async function saveProgressDirectly(
     open_mistakes: progress.openMistakes,
     last_section_id: progress.lastSectionId ?? null,
     last_stage: progress.lastStage ?? null,
+  };
+  let { error } = await getSupabaseClient().rpc('save_my_progress', {
+    ...counters,
     per_course: perCourse ?? null,
   });
+  /*
+   * Backward compatibility for a deployment whose database predates
+   * `20261112130000_progress_per_course`: the same identity-bound writer exists with nine
+   * arguments and no `per_course`, so PostgREST rejects the ten-argument call with PGRST202 and
+   * every save is lost. Retrying the legacy signature keeps counters and resume position saving;
+   * the legacy function does not touch `per_course`, so the stored course payload is preserved.
+   * Any other error is a real validation/auth failure and is never retried.
+   */
+  if (error && isMissingProgressRpc(error)) {
+    ({ error } = await getSupabaseClient().rpc('save_my_progress', counters));
+  }
   if (error) throw authError(error);
 }
 

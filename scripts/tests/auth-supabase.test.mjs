@@ -236,6 +236,13 @@ test('a static deployment reads and writes the per-course column directly', () =
   assert.match(sync, /result\.status === 401\) return \{ ok: false, reason: 'signed-out' \}/);
 });
 
+test('an older nine-argument snapshot writer is retried without per_course', () => {
+  const client = code('src/core/auth/client.ts');
+  assert.match(client, /PGRST202/, 'PostgREST\u2019s missing-function code is recognised');
+  assert.match(client, /rpc\('save_my_progress', counters\)/,
+    'the retry uses the legacy signature without the course payload');
+});
+
 test('the generic snapshot never overwrites the course payload it does not own', () => {
   const provider = code('src/core/auth/AuthProvider.tsx');
   assert.doesNotMatch(provider, /collectNumpyProgress/,
