@@ -48,6 +48,7 @@ const SOURCES = [
   { file: 'ml-course/index.json', count: publishedBank },
   { file: 'deep-learning-course/index.json', count: publishedBank },
   { file: 'nlp-course/index.json', count: publishedBank },
+  { file: 'llm-course/index.json', count: publishedBank },
 ];
 
 function readArtifact(file, cache) {

@@ -1,0 +1,119 @@
+{
+  "title": "Production LLM Knowledge Assistant",
+  "brief": "Build a grounded assistant over a real document set: ingest and chunk the corpus, retrieve with hybrid search, answer with citations, refuse when evidence is missing, evaluate on a versioned golden set, and deploy behind an API with a cost and latency budget.",
+  "dataset": "A document set you are allowed to use: public product documentation, your own notes, or a small open corpus. Keep the source files, chunk ids and evaluation questions in the repository so the results are reproducible.",
+  "starter": {
+    "code": "def recall_at_k(retrieved, relevant, k):\n    top = set(retrieved[:k])\n    return round(len(top & set(relevant)) / len(set(relevant)), 2)\n\nqueries = {\n    \"refund window\": ([\"refund-1\", \"shipping-2\", \"refund-3\"], [\"refund-1\", \"refund-3\"]),\n    \"shipping time\": ([\"faq-9\", \"ship-2\", \"ship-4\"], [\"ship-4\"]),\n}\n\nfor name, (retrieved, relevant) in queries.items():\n    print(name, recall_at_k(retrieved, relevant, 2))\n",
+    "output": "refund window 0.5\nshipping time 0.0\n"
+  },
+  "tiers": [
+    {
+      "name": "Tier 1 · PDF question answering",
+      "goal": "A single-document assistant that answers from retrieved passages and cites them.",
+      "requirements": [
+        "Extract text and keep page numbers as chunk metadata.",
+        "Chunk with overlap and a stable chunk id.",
+        "Embed, retrieve top-k and answer only from the retrieved context.",
+        "Cite page and chunk ids, and refuse when the evidence is insufficient."
+      ],
+      "deliverables": [
+        "A repository with ingestion, index, query and evaluation scripts.",
+        "A README with setup, architecture and three measured example questions."
+      ],
+      "stretch": [
+        "Add a reranker and measure recall@5 before and after.",
+        "Add a small Streamlit or FastAPI interface."
+      ]
+    },
+    {
+      "name": "Tier 2 · Multi-document knowledge assistant",
+      "goal": "A permission-aware assistant over several documents with hybrid retrieval and a golden evaluation set.",
+      "requirements": [
+        "Hybrid dense and lexical retrieval with reciprocal rank fusion.",
+        "Metadata filters derived from the authenticated user, enforced in retrieval.",
+        "Parent–child retrieval or context compression to keep prompts small.",
+        "A 20-question golden set with retrieval and answer metrics."
+      ],
+      "deliverables": [
+        "A versioned evaluation report with recall@k, citation validity and refusal correctness.",
+        "A cost and latency table for the tested configuration."
+      ],
+      "stretch": [
+        "Add query rewriting with a measured gain.",
+        "Add a cache with a versioned key and measure the hit rate."
+      ]
+    },
+    {
+      "name": "Tier 3 · Production assistant with tools",
+      "goal": "A deployed assistant that combines retrieval with bounded tool use, monitoring and a safety policy.",
+      "requirements": [
+        "A server-side API with validation, rate limits, retries and a typed error contract.",
+        "One or two typed tools with least-privilege execution and approval for side effects.",
+        "Structured logs, p95 latency, cost per resolved request and a dashboard or report.",
+        "A safety suite covering prompt injection, PII redaction and unsafe tool arguments."
+      ],
+      "deliverables": [
+        "A deployed demo or a reproducible local deployment.",
+        "An architecture decision record, a safety policy and a rollback plan."
+      ],
+      "stretch": [
+        "Add a cheap-model router and measure cost per successful task.",
+        "Add a fallback provider behind the same interface."
+      ]
+    }
+  ],
+  "milestones": [
+    {
+      "title": "Corpus and retrieval baseline",
+      "detail": "Ingest, chunk, embed and answer ten questions with citations. Measure recall@5 before improving anything."
+    },
+    {
+      "title": "Evaluation harness",
+      "detail": "Version a golden set, compute retrieval and answer metrics, and fail the run when a metric crosses its threshold."
+    },
+    {
+      "title": "Safety and cost",
+      "detail": "Add access filters, injection tests, PII redaction and a token/cost budget with a measured p95 latency."
+    },
+    {
+      "title": "Defense",
+      "detail": "Present the architecture, the measured results, one real failure and the next iteration in ten minutes."
+    }
+  ],
+  "rubric": [
+    {
+      "criterion": "Problem framing and users",
+      "weight": 15,
+      "evidence": "A named user, a scoped task, explicit non-goals and a success metric with a denominator."
+    },
+    {
+      "criterion": "Data and retrieval",
+      "weight": 20,
+      "evidence": "Documented ingestion, chunking and index choices, with recall@k measured on a labelled set."
+    },
+    {
+      "criterion": "Architecture and code quality",
+      "weight": 20,
+      "evidence": "A readable repository, typed interfaces, secrets server-side, and a diagram that matches the code."
+    },
+    {
+      "criterion": "Evaluation",
+      "weight": 20,
+      "evidence": "A versioned golden set, retrieval and answer metrics, citation validity and at least one regression check."
+    },
+    {
+      "criterion": "Safety and privacy",
+      "weight": 15,
+      "evidence": "Access control in retrieval, injection tests, PII handling, refusal behaviour and a documented policy."
+    },
+    {
+      "criterion": "Communication and defense",
+      "weight": 10,
+      "evidence": "A clear README and a ten-minute defense that explains trade-offs, failures and the next iteration."
+    }
+  ],
+  "assessment": {
+    "pass": "70/100: a working grounded assistant with a measured evaluation and honest limitations.",
+    "excellent": "90/100: a production-shaped system with retrieval evaluation, safety tests, cost and latency evidence, and a defended rollback plan."
+  }
+}

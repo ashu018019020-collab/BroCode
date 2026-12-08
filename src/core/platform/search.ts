@@ -21,6 +21,7 @@ export const PAGES: { title: string; detail: string; route: string }[] = [
   { title: 'NumPy Mastery', detail: '20 modules, 10 sections each, runnable arrays, broadcasting and linear algebra', route: '/numpy' },
   { title: 'Machine Learning', detail: '27 modules, 10 sections each, from framing and data to deployment and responsible AI', route: '/ml' },
   { title: 'Deep Learning', detail: '26 modules, 10 sections each, from the first neuron to PyTorch, transformers and deployment', route: '/deep-learning' },
+  { title: 'Large Language Models', detail: '24 modules, 10 sections each, from tokenization and attention to RAG, agents, fine-tuning and deployment', route: '/llms' },
   { title: 'Natural Language Processing', detail: '20 modules, 10 sections each, from text cleaning and TF-IDF to BERT, RAG, Indic NLP and deployment', route: '/nlp' },
   { title: 'Data Structures & Algorithms', detail: '28 modules, 309 executable tasks, 8 visual labs and an interview capstone', route: '/dsa' },
   { title: 'DSA Visual Lab', detail: 'Eight real traces: pointers, binary search, sorts, BFS, DFS, stacks, linked lists and DP', route: '/dsa-lab' },

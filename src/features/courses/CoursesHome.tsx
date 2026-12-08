@@ -19,6 +19,7 @@ import { JLogo } from '../java-programming/JLogo';
 import { NLogo } from '../numpy-mastery/NLogo';
 import { MLogo } from '../ml-mastery/MLogo';
 import { DLogo } from '../deep-learning/DLogo';
+import { LlmLogo } from '../llms/LlmLogo';
 import { NlpLogo } from '../nlp-mastery/NlpLogo';
 import { DsaLogo } from '../dsa-mastery/DsaLogo';
 import { OsLogo } from '../os-mastery/OsLogo';
@@ -336,6 +337,20 @@ export default function CoursesHome() {
     </Link>
   );
 
+  /** Large Language Models is authored in this repo: the card ships with the build. */
+  const renderLlms = () => (
+    <Link
+      to="/llms"
+      className="course-card cc-simple tone-violet"
+      data-agent-action="course:llms"
+      data-agent-label="Large Language Models"
+      title="Large Language Models — Beginner to Advanced"
+    >
+      <span className="cc-logo"><LlmLogo size={88} /></span>
+      <b className="cc-name">Large Language Models</b>
+    </Link>
+  );
+
   /** DSA is an authored course: its card is unconditional, and the page verifies its own artifact. */
   const renderDsa = () => (
     <Link
@@ -409,7 +424,7 @@ export default function CoursesHome() {
               {/* Java and the five mastery banks are real cards below, so they are counted here
                   too — the header must agree with the grid. */}
               <span className="chip">
-                {visible.length + (cHidden ? 0 : 1) + 1 + 1 + 1 + 1 + 1
+                {visible.length + (cHidden ? 0 : 1) + 1 + 1 + 1 + 1 + 1 + 1
                   + ['numpy-mastery', 'pandas-mastery', 'cpp-mastery', 'html-mastery', 'css-mastery', 'mysql-masterclass', 'sqlite-masterclass', 'dbms-masterclass']
                     .filter((id) => publishedBanks.has(id)).length
                   + ownerVisible.length} {t('courses.coursesUnit')}
@@ -456,6 +471,7 @@ export default function CoursesHome() {
           {renderP()}
           {renderML()}
           {renderDL()}
+          {renderLlms()}
           {renderNlp()}
           {renderDsa()}
           {renderOs()}

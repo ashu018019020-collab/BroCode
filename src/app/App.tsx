@@ -53,6 +53,7 @@ const NumpyCoursePage = lazy(() => import('../features/numpy-mastery/NCoursePage
 const PandasCoursePage = lazy(() => import('../features/pandas-mastery/PCoursePage'));
 const MLCoursePage = lazy(() => import('../features/ml-mastery/MLCoursePage'));
 const DCoursePage = lazy(() => import('../features/deep-learning/DCoursePage'));
+const LlmCoursePage = lazy(() => import('../features/llms/LlmCoursePage'));
 const NlpCoursePage = lazy(() => import('../features/nlp-mastery/NlpCoursePage'));
 const DsaCoursePage = lazy(() => import('../features/dsa-mastery/DsaCoursePage'));
 const DsaLab = lazy(() => import('../features/dsa-mastery/DsaLab'));
@@ -959,6 +960,7 @@ function Shell() {
               <Route path="/pandas" element={<Protect><PandasCoursePage /></Protect>} />
               <Route path="/ml" element={<Protect><MLCoursePage /></Protect>} />
               <Route path="/deep-learning" element={<Protect><DCoursePage /></Protect>} />
+              <Route path="/llms" element={<Protect><LlmCoursePage /></Protect>} />
               <Route path="/nlp" element={<Protect><NlpCoursePage /></Protect>} />
               <Route path="/dsa" element={<Protect><DsaCoursePage /></Protect>} />
               <Route path="/dsa-lab" element={<Protect><DsaLab /></Protect>} />

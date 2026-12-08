@@ -226,7 +226,10 @@ after(() => {
 
 function send(port, path, { method = 'GET', headers = {}, body } = {}) {
   return new Promise((resolve, reject) => {
-    const call = httpRequest({ host: '127.0.0.1', port, path, method, headers }, (response) => {
+    // `agent: false` keeps each request on its own socket. Under the full parallel suite Node's
+    // global keep-alive agent occasionally reuses a socket the test server has just closed, which
+    // surfaces as an ECONNRESET before the handler runs; the assertions below are unchanged.
+    const call = httpRequest({ host: '127.0.0.1', port, path, method, headers, agent: false }, (response) => {
       const chunks = [];
       response.on('data', (chunk) => chunks.push(chunk));
       response.on('end', () => resolve({ status: response.statusCode, text: Buffer.concat(chunks).toString('utf8') }));

@@ -125,7 +125,9 @@
     "deep-learning-course:write": "node scripts/deep-learning-course.cjs --write",
     "nlp:fill": "node scripts/nlp-fill-outputs.cjs",
     "nlp-course": "node scripts/nlp-course.cjs",
-    "nlp-course:write": "node scripts/nlp-course.cjs --write"
+    "nlp-course:write": "node scripts/nlp-course.cjs --write",
+    "llm-course": "node scripts/llm-course.cjs",
+    "llm-course:write": "node scripts/llm-course.cjs --write"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",

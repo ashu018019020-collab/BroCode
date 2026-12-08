@@ -11,7 +11,7 @@
  * 44 MB of generated JSON. Nothing about the tab icon's cache-buster counter reaches this file.
  */
 const SHELL_CACHE = 'aiml-shell-720c1689'; // digest of everything cached cache-first: brand, datasets, pdf, sqljs, pyodide, root icons
-const CONTENT_CACHE = 'aiml-content-5542015aae63'; // digest of public/generated + public/notebooks
+const CONTENT_CACHE = 'aiml-content-75aff2e430dc'; // digest of public/generated + public/notebooks
 const CACHES = [SHELL_CACHE, CONTENT_CACHE];
 
 self.addEventListener('install', (e) => {
