@@ -210,6 +210,11 @@ const DSA_SYNC_EXACT = ['dsacap'];
 const DSA_MAX_DRAFT = 20_000;
 const DSA_MAX_BYTES = 64 * 1024;
 
+const LLM_SYNC_PREFIX = 'lmod:';
+const LLM_SYNC_EXACT = ['llmcap', 'llm:last'];
+const LLM_MAX_DRAFT = 20_000;
+const LLM_MAX_BYTES = 64 * 1024;
+
 function validateNumpyPayload(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new HttpError(400, 'NumPy progress must be an object.');
@@ -332,6 +337,39 @@ function validateDsaPayload(input) {
   }
   if (JSON.stringify(clean).length > DSA_MAX_BYTES) {
     throw new HttpError(413, 'DSA progress exceeds the payload limit.');
+  }
+  return clean;
+}
+
+/**
+ * The LLM payload, validated independently from the other four courses. `lmod:` section records,
+ * the exact `llmcap` evidence checklist and the exact `llm:last` resume pointer may travel; every
+ * other course's key is rejected before it can reach storage.
+ */
+function validateLlmPayload(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new HttpError(400, 'LLM progress must be an object.');
+  }
+  const entries = Object.entries(input);
+  if (entries.length > 600) throw new HttpError(413, 'LLM progress holds too many records.');
+  const clean = {};
+  for (const [key, value] of entries) {
+    if (!LLM_SYNC_EXACT.includes(key) && !key.startsWith(LLM_SYNC_PREFIX)) {
+      throw new HttpError(400, `LLM progress key ${key} is not allowed.`);
+    }
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      throw new HttpError(400, `LLM progress record ${key} must be an object.`);
+    }
+    if (value.answer !== undefined && typeof value.answer !== 'string') {
+      throw new HttpError(400, `LLM progress record ${key} has a non-string answer.`);
+    }
+    if (typeof value.answer === 'string' && value.answer.length > LLM_MAX_DRAFT) {
+      throw new HttpError(413, `LLM progress record ${key} exceeds the draft limit.`);
+    }
+    clean[key] = value;
+  }
+  if (JSON.stringify(clean).length > LLM_MAX_BYTES) {
+    throw new HttpError(413, 'LLM progress exceeds the payload limit.');
   }
   return clean;
 }
@@ -877,6 +915,30 @@ export function createAuthServer({
         if (action === 'save') {
           const payload = validateDsaPayload(input.payload);
           await store.saveDsaProgress(user.profile.id, payload, new Date(now()));
+          json(response, 200, { ok: true, saved: Object.keys(payload).length }, headers);
+          return;
+        }
+        throw new HttpError(400, 'action must be load or save.');
+      }
+
+      /**
+       * Per-course LLM progress. Same shape as DSA but its own route, column and key family: an LLM
+       * save can never replace NumPy, ML, Deep Learning or DSA records, and their keys are rejected.
+       * A static deployment has no API here; the client falls back to save_my_llm_progress.
+       */
+      if (request.method === 'POST' && url.pathname === '/api/llm/progress') {
+        ensureSameOrigin(request, allowedOrigin);
+        const user = await requireUser(request);
+        const input = await readJson(request);
+        const action = input?.action;
+        if (action === 'load') {
+          const payload = await store.getLlmProgress(user.profile.id);
+          json(response, 200, { ok: true, payload: payload ?? {} }, headers);
+          return;
+        }
+        if (action === 'save') {
+          const payload = validateLlmPayload(input.payload);
+          await store.saveLlmProgress(user.profile.id, payload, new Date(now()));
           json(response, 200, { ok: true, saved: Object.keys(payload).length }, headers);
           return;
         }

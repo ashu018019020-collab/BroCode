@@ -6,6 +6,7 @@ import type { NumpySyncPayload } from '../learning/numpy-sync';
 import type { MlSyncPayload } from '../learning/ml-sync';
 import { dlSchemaGap, type DlSyncPayload } from '../learning/dl-sync';
 import { dsaSchemaGap, type DsaSyncPayload } from '../learning/dsa-sync';
+import { llmSchemaGap, type LlmSyncPayload } from '../learning/llm-sync';
 
 /**
  * Set the first time this host answers an account route with its HTML 404 — "no API here".
@@ -650,6 +651,65 @@ export async function saveOwnDsaProgress(payload: DsaSyncPayload): Promise<OwnDs
     return { ok: true };
   } catch (error) {
     console.warn('[BroCode] Could not save DSA progress directly to Supabase.', error);
+    return { ok: false, reason: 'unavailable' };
+  }
+}
+
+/**
+ * The LLM payload on the caller's OWN snapshot row.
+ *
+ * This reads `llm_per_course`, never another course's column; the existing SELECT policy already
+ * limits the row to `auth.uid() = user_id`, so no new table grant or policy is needed. A missing row
+ * is `{}` (nothing synced yet). A missing column is reported separately so the UI can say the
+ * migration is pending instead of pretending this deployment has no account API.
+ */
+export type OwnLlmLoadResult =
+  | { ok: true; payload: LlmSyncPayload }
+  | { ok: false; reason: 'missing-schema' | 'unavailable' };
+
+export async function loadOwnLlmProgress(): Promise<OwnLlmLoadResult> {
+  try {
+    const { data, error } = await getSupabaseClient()
+      .from('progress_snapshots')
+      .select('llm_per_course')
+      .maybeSingle();
+    if (error) {
+      if (llmSchemaGap(error)) return { ok: false, reason: 'missing-schema' };
+      console.warn('[BroCode] Could not read LLM progress directly from Supabase.', error);
+      return { ok: false, reason: 'unavailable' };
+    }
+    const raw = data?.llm_per_course;
+    if (raw === undefined || raw === null) return { ok: true, payload: {} };
+    if (typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, reason: 'unavailable' };
+    return { ok: true, payload: raw as LlmSyncPayload };
+  } catch (error) {
+    console.warn('[BroCode] Could not read LLM progress directly from Supabase.', error);
+    return { ok: false, reason: 'unavailable' };
+  }
+}
+
+/** A direct write's outcome; a missing RPC and a rejected payload stay distinguishable. */
+export type OwnLlmSaveResult =
+  | { ok: true }
+  | { ok: false; reason: 'missing-schema' | 'rejected' | 'unavailable' };
+
+/**
+ * Course-only write for deployments without the account API.
+ * `save_my_llm_progress` touches only `llm_per_course`, so it cannot overwrite XP, the resume
+ * position, or any other course's records.
+ */
+export async function saveOwnLlmProgress(payload: LlmSyncPayload): Promise<OwnLlmSaveResult> {
+  try {
+    const { error } = await getSupabaseClient().rpc('save_my_llm_progress', { per_course: payload });
+    if (error) {
+      if (llmSchemaGap(error)) return { ok: false, reason: 'missing-schema' };
+      if (error.code === 'P0001') return { ok: false, reason: 'rejected' };
+      console.warn('[BroCode] Could not save LLM progress directly to Supabase.', error);
+      return { ok: false, reason: 'unavailable' };
+    }
+    return { ok: true };
+  } catch (error) {
+    console.warn('[BroCode] Could not save LLM progress directly to Supabase.', error);
     return { ok: false, reason: 'unavailable' };
   }
 }

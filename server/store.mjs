@@ -192,6 +192,29 @@ export function createSupabaseStore(prisma = new PrismaClient()) {
       });
     },
 
+    /**
+     * The caller's own LLM payload, stored on the snapshot row beside — never inside — the other
+     * four courses' payloads. A missing row is null; malformed JSON is null rather than a crash.
+     */
+    async getLlmProgress(userId) {
+      const row = await prisma.progressSnapshot.findUnique({
+        where: { userId },
+        select: { llmPerCourse: true },
+      });
+      if (!row) return null;
+      const parsed = row.llmPerCourse;
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+    },
+
+    /** Course-only LLM write: no counters, no resume position, no other course payload. */
+    async saveLlmProgress(userId, payload, now = new Date()) {
+      return prisma.progressSnapshot.upsert({
+        where: { userId },
+        create: { userId, llmPerCourse: payload, updatedAt: now },
+        update: { llmPerCourse: payload, updatedAt: now },
+      });
+    },
+
     async listAdminUsers() {
       const profiles = await prisma.profile.findMany({
         include: { progress: true },

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   BookOpen, ChevronLeft, ChevronRight, FlaskConical, GraduationCap, Play, Search,
@@ -10,7 +10,10 @@ import { N_SECTION_LABEL, searchCourse } from '../../core/learning/ncourse';
 import {
   L_CAPSTONE_KEY, lIsModuleComplete, lNextPlace, lProgress, lSectionsDone, llmCertificate,
 } from '../../core/learning/llmcourse';
-import { saveAnswer, useStore } from '../../core/storage/store';
+import { saveAnswer, setState, useStore } from '../../core/storage/store';
+import { useAuth } from '../../core/auth/AuthProvider';
+import { collectLlmProgress, mergeLlmProgress, llmSyncSummary, llmSyncStatus } from '../../core/learning/llm-sync';
+import { loadLlmProgress, saveLlmProgress } from '../../core/data/llm-progress';
 import { NModuleWorkspace, type NCourseWorkspace } from '../numpy-mastery/NWorkspace';
 import { LlmLogo } from './LlmLogo';
 
@@ -30,7 +33,8 @@ const LLM_WORKSPACE: NCourseWorkspace = {
  * Each module opens the same ten-section workspace as NumPy, ML and Deep Learning. The course owns
  * the `lmod:` progress family and `llmcap` checklist, so no other course's tally counts its
  * sections. The URL is shareable: `?module=llm16&section=learn` reopens the exact place after a
- * refresh. Progress is stored locally with the rest of the learner's records.
+ * refresh. Section records, the capstone checklist and the resume pointer sync to the account so a
+ * device change keeps the course where the learner left it.
  */
 export default function LlmCoursePage() {
   const file = useLlmCourse();
@@ -57,6 +61,67 @@ export default function LlmCoursePage() {
     saveAnswer(L_CAPSTONE_KEY, JSON.stringify(nextList));
   };
   const learnerName = (state.profile.name || 'Learner').trim();
+  const { user } = useAuth();
+  /*
+   * Dedicated LLM sync. Only `lmod:` section records, the exact `llmcap` checklist and the exact
+   * `llm:last` resume pointer are collected, sent to `/api/llm/progress`, or written through
+   * `save_my_llm_progress`; the other four courses' keys never enter this path. Pull once on account
+   * arrival, merge local-first, then push a debounced copy after changes.
+   */
+  const [syncState, setSyncState] = useState<'idle' | 'pulling' | 'synced' | 'local' | 'saving' | 'rejected' | 'migration'>('idle');
+  const [syncEpoch, setSyncEpoch] = useState(0);
+  const pushed = useRef('');
+  const pulled = useRef(false);
+  const syncPayload = useMemo(() => collectLlmProgress(state.attempts), [state.attempts]);
+  const syncSignature = useMemo(() => JSON.stringify(syncPayload), [syncPayload]);
+
+  useEffect(() => { pulled.current = false; setSyncState('idle'); }, [user?.id]);
+
+  useEffect(() => {
+    if (!user || pulled.current) return;
+    pulled.current = true;
+    setSyncState('pulling');
+    let alive = true;
+    loadLlmProgress().then((result) => {
+      if (!alive) return;
+      if (!result.ok) {
+        setSyncState(llmSyncStatus(result.reason));
+        return;
+      }
+      const merged = mergeLlmProgress(syncPayload, result.payload);
+      if (merged.added.length) {
+        // Apply only the keys the merge added. For `llmcap`, the added value is the UNION of this
+        // device's ticks and the account's, so spreading the old local attempts over it would undo
+        // the very merge that made the certificate portable.
+        const patch = Object.fromEntries(merged.added.map((key) => [key, merged.payload[key]]));
+        setState((s) => ({ ...s, attempts: { ...s.attempts, ...patch } }));
+      }
+      // The remote copy is the baseline we just observed. If this device has a record the remote
+      // does not, the save effect still needs one run to upload the local-first merge instead of
+      // waiting for the learner to complete another section.
+      pushed.current = JSON.stringify(result.payload);
+      setSyncState('synced');
+      setSyncEpoch((epoch) => epoch + 1);
+    });
+    return () => { alive = false; };
+  }, [user, syncPayload]);
+
+  useEffect(() => {
+    if (!user || !pulled.current) return;
+    if (!Object.keys(syncPayload).length || syncSignature === pushed.current) return;
+    const timer = window.setTimeout(() => {
+      setSyncState('saving');
+      saveLlmProgress(syncPayload).then((result) => {
+        if (result.ok) {
+          pushed.current = syncSignature;
+          setSyncState('synced');
+        } else {
+          setSyncState(llmSyncStatus(result.reason));
+        }
+      });
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [user, syncPayload, syncSignature, syncEpoch]);
 
   /** Phase grouping keeps the 24-card grid readable without inventing a second curriculum tree. */
   const phases = useMemo(() => {
@@ -235,9 +300,20 @@ export default function LlmCoursePage() {
       </div>
 
       <p className="small muted" style={{ margin: '8px 0 0' }}>
-        <b>Progress · </b>
-        section records are stored on this device with the rest of your BroCode progress, and
-        the course resumes from the first untouched section.
+        <b>Account sync · </b>
+        {syncState === 'synced'
+          ? `saved to your account (${llmSyncSummary(syncPayload)})`
+          : syncState === 'saving'
+            ? `saving ${llmSyncSummary(syncPayload)}…`
+            : syncState === 'pulling'
+              ? 'loading this account\u2019s LLM section records…'
+              : syncState === 'migration'
+                ? 'account sync is awaiting its database migration (missing llm_per_course / save_my_llm_progress) — progress stays on this device'
+                : syncState === 'rejected'
+                  ? 'the account API rejected this payload; progress stays on this device'
+                  : syncState === 'local'
+                    ? 'no account API on this deployment — progress stays on this device'
+                    : 'sign in to sync lmod section records across devices'}
       </p>
 
       <details className="card" style={{ marginTop: 10 }}>

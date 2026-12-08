@@ -63,6 +63,9 @@ model ProgressSnapshot {
   /// The DSA course's own `dsamod:` section records and `dsacap` checklist. A fourth dedicated
   /// column keeps every course save independent from the other three.
   dsaPerCourse     Json     @default("{}") @map("dsa_per_course")
+  /// The LLM course's own `lmod:` section records, `llmcap` checklist and `llm:last` resume pointer.
+  /// A fifth dedicated column keeps every course save independent from the other four.
+  llmPerCourse     Json     @default("{}") @map("llm_per_course")
   updatedAt        DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
   user             Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
 
