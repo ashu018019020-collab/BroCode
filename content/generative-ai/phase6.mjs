@@ -1,0 +1,141 @@
+import { t, l, m } from './_shared.mjs';
+
+/** Phase 6 — Job-ready portfolio: advanced engineering decisions and capstone preparation. */
+export default [
+  {
+    id: 'g23',
+    no: 23,
+    phase: 'Phase 6 · Job-Ready Portfolio',
+    phaseNo: 6,
+    title: 'Advanced Generative AI Engineering',
+    level: 'professional',
+    hours: 6,
+    goal: 'Design context, routing, orchestration, retrieval and evaluation for a production system with explicit trade-offs.',
+    topics: [
+      t(
+        'Context engineering and long-context applications',
+        'Context engineering selects what the model sees: system rules, task, retrieved evidence, examples, tool results and a compact history. A bigger window helps only when the right evidence is present. Rank, deduplicate, label and budget the context, then test what happens when it is missing.',
+        'Context engineering decide karti hai model kya dekhega: rules, task, evidence, examples, tools aur history. Bada window tabhi help karta hai jab sahi evidence ho.',
+        `budget = 1200\nparts = [("system", 120), ("task", 80), ("evidence", 700), ("history", 200)]\nused = sum(tokens for _, tokens in parts)\nprint(parts)\nprint("used", used, "left", budget - used)\nprint("drop history first" if used > budget else "fits")`,
+        { visual: 'goal → context candidates → rank/dedupe → budget → labelled prompt', mistakes: ['Filling the window with low-value history', 'Dropping the system rules to make room for a document'] },
+      ),
+      t(
+        'Structured generation, tool calling and model routing',
+        'Structured generation constrains output to a schema. Tool calling lets a model request a typed function; the application validates the arguments and decides whether to run it. Routing sends easy requests to a small model and hard ones to a larger model, with a fallback when the confidence is low.',
+        'Structured generation output ko schema mein rakhta hai. Tool calling typed function request karta hai; app validate karke run karta hai. Routing easy request chhote model par bhejta hai.',
+        `schema = {"name": "search", "required": ["query"], "types": {"query": "string"}}\ncall = {"name": "search", "arguments": {"query": "refund policy"}}\nvalid = call["name"] == schema["name"] and all(key in call["arguments"] for key in schema["required"])\nprint(valid)\nprint("route", "large" if len(call["arguments"]["query"]) > 40 else "small")`,
+        { visual: 'request → router → model A / model B → schema check → tool or answer' },
+      ),
+      t(
+        'Multi-model orchestration, caching and gateways',
+        'A multi-model system can use one model for extraction, another for writing and a third for review. A gateway centralises keys, quotas, retries and logs. Cache only safe results and include the model, prompt version and user scope in the key. Every extra model adds latency and a new failure mode.',
+        'Multi-model system extraction, writing aur review ke liye alag models use kar sakta hai. Gateway keys, quotas, retries aur logs centralise karta hai. Safe result cache karo.',
+        `steps = ["extract", "draft", "review"]\nfor step in steps:\n    print(step, "model")\nprint("gateway", "keys, quotas, retries, logs")\nprint("cache key includes user and prompt version")`,
+        { mistakes: ['Caching a private answer under a global key', 'Adding a model with no fallback or timeout'] },
+      ),
+      t(
+        'Advanced retrieval, evaluation and observability',
+        'Advanced retrieval combines query planning, hybrid search, reranking and evidence checks. Evaluation must cover each stage, and observability must capture the selected evidence and model settings. A production system needs a trace that can answer “why did this answer use that source?”',
+        'Advanced retrieval query planning, hybrid, rerank aur evidence checks combine karti hai. Har stage evaluate karo aur selected evidence trace karo.',
+        `trace = {\n    "request_id": "r1",\n    "query": "late refund",\n    "rewritten": "refund after 14 days",\n    "sources": ["p2"],\n    "model": "demo-1",\n    "latency_ms": 610,\n}\nprint(trace)\nprint("evidence present", bool(trace["sources"]))`,
+        { realWorld: 'A support answer cites a policy chunk. The trace links the request, rewritten query, chunk score and model version, so an auditor can replay the decision.' },
+      ),
+      t(
+        'Reliability, architecture decisions and the enterprise assistant',
+        'Reliability needs timeouts, bounded retries, circuit breakers, queues, idempotency and a degraded path. Record architecture decisions with context, options and consequences. An enterprise assistant adds permissions, audit logs, data residency and a human owner for each action.',
+        'Reliability ke liye timeout, bounded retry, circuit breaker, queue, idempotency aur degraded path chahiye. Architecture decisions record karo.',
+        `dependencies = [{"name": "provider", "up": False}, {"name": "cache", "up": True}]\nfor item in dependencies:\n    print(item["name"], "ok" if item["up"] else "degraded path")\nprint("serve cached public answer; refuse private action")`,
+        { mistakes: ['Retrying a non-idempotent write after a timeout', 'Having no degraded mode when the provider is down'] },
+      ),
+    ],
+    labs: [
+      l('Budget a context', 'Print the used tokens and the remaining budget for 1200 total and 900 used.', `total, used = 1200, 900\nprint(used, total - used)`, 'Budget is a hard limit, not a suggestion.'),
+      l('Validate a tool call', 'Print True when name is search and arguments has a query key.', `call = {"name": "search", "arguments": {"query": "refund"}}\nprint(call["name"] == "search" and "query" in call["arguments"])`, 'Check the name and required fields.'),
+      l('Choose a route', 'Print "large" when a query is longer than 40 characters, otherwise "small".', `query = "explain the refund policy for a late delivery"\nprint("large" if len(query) > 40 else "small")`, 'Routing can start with a simple measurable rule.'),
+    ],
+    mini: {
+      title: 'Enterprise knowledge assistant',
+      brief: 'Design a multi-model assistant with permissions, hybrid retrieval, a trace and a degraded path.',
+      steps: ['Write the request and permission model.', 'Choose a router and two models.', 'Define the retrieval and reranking stages.', 'Add a trace, a timeout and a fallback answer.'],
+    },
+    lab: {
+      title: 'Architecture decision record',
+      brief: 'Write an ADR for one major choice: orchestration framework, vector store or model router.',
+      milestones: ['State the context and constraints.', 'List three options with trade-offs.', 'Record the decision and its consequences.', 'Define the review date and the signal that would reverse it.'],
+    },
+    checkpoint: [
+      m('What is context engineering?', ['Selecting and structuring what the model sees', 'Increasing the parameter count', 'Training a new tokenizer'], 'Selecting and structuring what the model sees', 'The window is finite; relevant, labelled evidence matters more than volume.'),
+      m('What does a model router do?', ['Sends a request to a chosen model', 'Makes the context longer', 'Stores vectors'], 'Sends a request to a chosen model', 'Routing balances quality, latency and cost.'),
+      m('Why scope a shared answer cache by user?', ['To prevent private data crossing accounts', 'To improve the model', 'To avoid logs'], 'To prevent private data crossing accounts', 'A global key can return another user’s answer.'),
+      m('What is a degraded path?', ['A safe response when a dependency fails', 'A larger model', 'A longer prompt'], 'A safe response when a dependency fails', 'The product should fail closed or serve a limited safe answer.'),
+    ],
+  },
+  {
+    id: 'g24',
+    no: 24,
+    phase: 'Phase 6 · Job-Ready Portfolio',
+    phaseNo: 6,
+    title: 'Capstone Projects and Career Preparation',
+    level: 'professional',
+    hours: 5,
+    goal: 'Frame, build, test and present five portfolio projects with a clear README, demo and interview defence.',
+    topics: [
+      t(
+        'Choosing a capstone and framing the problem',
+        'A good capstone starts with a user, a task and a measurable outcome, not a model name. Define the input, the output, the failure cost and the human owner. A narrow problem that works is stronger evidence than a broad demo that only looks impressive.',
+        'Capstone user, task aur measurable outcome se shuru hota hai, model name se nahi. Input, output, failure cost aur human owner define karo.',
+        `project = {\n    "user": "support agent",\n    "task": "draft a policy answer",\n    "outcome": "approved answer in under 2 minutes",\n    "failure": "wrong refund promise",\n}\nfor key, value in project.items():\n    print(key, "=", value)`,
+        { visual: 'user → problem → measurable outcome → smallest working scope → evaluation', mistakes: ['Starting with “build a chatbot” and no user', 'Choosing a scope that cannot be finished'] },
+      ),
+      t(
+        'Architecture and stack decisions',
+        'Choose the smallest stack that supports the user and the risk. A static frontend, a small Python API and a managed database may be enough. Add a vector store only when retrieval is required, and a fine-tune only when a measured gap remains. Write the decision down.',
+        'Sabse chhota stack choose karo jo user aur risk support kare. Retrieval zaroori ho tab vector store add karo; measured gap ho tab fine-tune.',
+        `requirements = [("frontend", "chat"), ("backend", "auth and provider key"), ("storage", "conversation")]\nfor layer, need in requirements:\n    print(layer, "->", need)\nprint("add only a layer with a measured need")`,
+        { mistakes: ['Adding every framework from a tutorial', 'Putting the provider key in the frontend'] },
+      ),
+      t(
+        'Security, testing and monitoring plan',
+        'A capstone needs a threat model, a test set and a monitoring plan. Test ownership, prompt injection, missing evidence, provider failure and unsafe output. Monitor errors, latency, token spend and citation rate. A project that cannot explain its failures is not production-ready.',
+        'Capstone mein threat model, test set aur monitoring plan chahiye. Ownership, injection, missing evidence, provider failure aur unsafe output test karo.',
+        `tests = ["ownership", "injection", "missing evidence", "provider failure"]\nfor test in tests:\n    print("test:", test)\nmetrics = {"citation_rate": 0.96, "p95_ms": 900, "errors": 3}\nprint(metrics)`,
+        { realWorld: 'A document assistant answers 50 questions, refuses 5 with no evidence and blocks one cross-tenant request. Those results are stronger than a screenshot.' },
+      ),
+      t(
+        'Portfolio, README and demo',
+        'A portfolio project needs a one-paragraph problem, an architecture diagram, setup steps, a demo script, sample inputs, test results and limitations. The README must let another person run it. A short recorded demo should show a real failure and the safe handling.',
+        'Portfolio project mein problem, architecture, setup, demo, samples, test results aur limitations likho. README se doosra person project chala sake.',
+        `readme = ["problem", "architecture", "setup", "demo", "tests", "limitations", "next steps"]\nfor section in readme:\n    print(section)\nprint("sections", len(readme))`,
+        { mistakes: ['A README with no setup command', 'A demo that hides the failure states'] },
+      ),
+      t(
+        'Interview defence and career plan',
+        'An interviewer wants the decision trail: the user, the constraint, the alternative you rejected, the metric you moved and the failure you found. Prepare a two-minute walkthrough and a deeper architecture answer. A career plan turns the five projects into evidence for a target role.',
+        'Interviewer decision trail dekhta hai: user, constraint, rejected option, metric aur failure. Do-minute walkthrough aur architecture answer prepare karo.',
+        `questions = [\n    "Why RAG instead of fine-tuning?",\n    "How do you measure faithfulness?",\n    "What happens when the provider is down?",\n]\nfor question in questions:\n    print("prepare:", question)\nprint("evidence: five projects, tests, demo and README")`,
+        { visual: 'project → problem → decision → metric → failure → defence → role evidence' },
+      ),
+    ],
+    labs: [
+      l('Project brief', 'Print a user, task and success metric for one capstone.', `brief = {"user": "support agent", "task": "draft policy answers", "metric": "approval under 2 minutes"}\nfor key, value in brief.items():\n    print(key, value)`, 'A brief needs a user and a measurable outcome.'),
+      l('Test list', 'Print four tests: ownership, injection, missing evidence and provider failure.', `for test in ["ownership", "injection", "missing evidence", "provider failure"]:\n    print(test)`, 'Name the failure before you build.'),
+      l('README sections', 'Print seven required README sections.', `for section in ["problem", "architecture", "setup", "demo", "tests", "limitations", "next steps"]:\n    print(section)`, 'A reader must be able to run and judge the project.'),
+    ],
+    mini: {
+      title: 'Portfolio package',
+      brief: 'Assemble one project README, a two-minute demo script and a test-results table.',
+      steps: ['Write the problem and intended user.', 'Add the architecture and setup commands.', 'Record sample inputs and measured results.', 'List limitations and the next improvement.'],
+    },
+    lab: {
+      title: 'Capstone defence',
+      brief: 'Prepare a two-minute walkthrough and five likely interview questions for one capstone.',
+      milestones: ['State the user, problem and metric.', 'Explain one rejected alternative.', 'Show one real failure and its control.', 'Name the evidence a reviewer can inspect.'],
+    },
+    checkpoint: [
+      m('What should a capstone start with?', ['A user and a measurable problem', 'The largest model', 'A logo'], 'A user and a measurable problem', 'The model is an implementation choice, not the product goal.'),
+      m('What proves a project works?', ['Tests, measured results and a runnable README', 'A screenshot only', 'A long prompt'], 'Tests, measured results and a runnable README', 'Evidence must be inspectable by another person.'),
+      m('What should a demo show?', ['A real success and a safe failure path', 'Only the best answer', 'The model weights'], 'A real success and a safe failure path', 'Failure handling is part of the product.'),
+      m('What does an interviewer want?', ['The decision trail and its evidence', 'A list of libraries', 'A perfect demo'], 'The decision trail and its evidence', 'The reasoning and measured result matter more than a polished claim.'),
+    ],
+  },
+];

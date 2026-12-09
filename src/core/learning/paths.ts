@@ -333,6 +333,8 @@ export const PATH_ROUTE_ALLOWLIST: string[] = [
   '/ml',                  // Machine Learning — same rule: modules, not path cards
   '/deep-learning',       // Deep Learning — same rule: modules, not path cards
   '/llms',                // Large Language Models — same rule: modules, not path cards
+  '/agentic-ai',          // Agentic AI Engineering — same rule: modules, not path cards
+  '/generative-ai',       // Generative AI — same rule: modules, not path cards
   '/nlp',                 // Natural Language Processing — same rule: modules, not path cards
   '/dsa',                 // Data Structures & Algorithms — modules, not path cards
   '/dsa-lab',             // the eight-trace visual lab — a tool surface, not a path card

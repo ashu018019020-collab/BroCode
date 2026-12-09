@@ -127,7 +127,13 @@
     "nlp-course": "node scripts/nlp-course.cjs",
     "nlp-course:write": "node scripts/nlp-course.cjs --write",
     "llm-course": "node scripts/llm-course.cjs",
-    "llm-course:write": "node scripts/llm-course.cjs --write"
+    "llm-course:write": "node scripts/llm-course.cjs --write",
+    "agentic:fill": "node scripts/agentic-fill-outputs.cjs",
+    "agentic-course:check": "node scripts/agentic-course.cjs",
+    "agentic-course:write": "node scripts/agentic-course.cjs --write",
+    "generative:fill": "node scripts/generative-fill-outputs.cjs",
+    "generative-course:check": "node scripts/generative-course.cjs",
+    "generative-course:write": "node scripts/generative-course.cjs --write"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",

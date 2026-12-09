@@ -20,6 +20,8 @@ import {
 } from './realtime.mjs';
 
 const MAX_BODY_BYTES = 16 * 1024;
+/** Agentic AI carries per-topic code, so its one route gets a larger, still bounded body. */
+const AGENTIC_MAX_BODY_BYTES = 640 * 1024;
 const HSTS_MAX_AGE_SECONDS = 60 * 60 * 24 * 180;
 const ONLINE_WINDOW_MS = 2 * 60 * 1000;
 const PROGRESS_FIELDS = [
@@ -70,7 +72,7 @@ function json(response, status, body, headers = {}) {
   response.end(JSON.stringify(body));
 }
 
-async function readJson(request) {
+async function readJson(request, maxBytes = MAX_BODY_BYTES) {
   if (!request.headers['content-type']?.toLowerCase().startsWith('application/json')) {
     throw new HttpError(415, 'Send JSON using Content-Type: application/json.');
   }
@@ -78,7 +80,7 @@ async function readJson(request) {
   let size = 0;
   for await (const chunk of request) {
     size += chunk.length;
-    if (size > MAX_BODY_BYTES) throw new HttpError(413, 'Request body is too large.');
+    if (size > maxBytes) throw new HttpError(413, 'Request body is too large.');
     chunks.push(chunk);
   }
   try {
@@ -214,6 +216,12 @@ const LLM_SYNC_PREFIX = 'lmod:';
 const LLM_SYNC_EXACT = ['llmcap', 'llm:last'];
 const LLM_MAX_DRAFT = 20_000;
 const LLM_MAX_BYTES = 64 * 1024;
+
+const AGENTIC_SYNC_PREFIX = 'amod:';
+const AGENTIC_CODE_PREFIX = 'code:agentic-ai:';
+const AGENTIC_SYNC_EXACT = ['agentcap', 'agent:last'];
+const AGENTIC_MAX_DRAFT = 20_000;
+const AGENTIC_MAX_BYTES = 512 * 1024;
 
 function validateNumpyPayload(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
@@ -368,8 +376,44 @@ function validateLlmPayload(input) {
     }
     clean[key] = value;
   }
-  if (JSON.stringify(clean).length > LLM_MAX_BYTES) {
+  if (Buffer.byteLength(JSON.stringify(clean), 'utf8') > LLM_MAX_BYTES) {
     throw new HttpError(413, 'LLM progress exceeds the payload limit.');
+  }
+  return clean;
+}
+
+/**
+ * The Agentic AI payload, validated independently from the other five courses. `amod:` section
+ * records, the exact `agentcap` checklist, the exact `agent:last` resume pointer and
+ * `code:agentic-ai:` per-topic code may travel; every other course's key is rejected before it can
+ * reach storage.
+ */
+function validateAgenticPayload(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new HttpError(400, 'Agentic AI progress must be an object.');
+  }
+  const entries = Object.entries(input);
+  if (entries.length > 800) throw new HttpError(413, 'Agentic AI progress holds too many records.');
+  const clean = {};
+  for (const [key, value] of entries) {
+    if (!AGENTIC_SYNC_EXACT.includes(key)
+      && !key.startsWith(AGENTIC_SYNC_PREFIX)
+      && !key.startsWith(AGENTIC_CODE_PREFIX)) {
+      throw new HttpError(400, `Agentic AI progress key ${key} is not allowed.`);
+    }
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      throw new HttpError(400, `Agentic AI progress record ${key} must be an object.`);
+    }
+    if (value.answer !== undefined && typeof value.answer !== 'string') {
+      throw new HttpError(400, `Agentic AI progress record ${key} has a non-string answer.`);
+    }
+    if (typeof value.answer === 'string' && value.answer.length > AGENTIC_MAX_DRAFT) {
+      throw new HttpError(413, `Agentic AI progress record ${key} exceeds the draft limit.`);
+    }
+    clean[key] = value;
+  }
+  if (Buffer.byteLength(JSON.stringify(clean), 'utf8') > AGENTIC_MAX_BYTES) {
+    throw new HttpError(413, 'Agentic AI progress exceeds the payload limit.');
   }
   return clean;
 }
@@ -939,6 +983,31 @@ export function createAuthServer({
         if (action === 'save') {
           const payload = validateLlmPayload(input.payload);
           await store.saveLlmProgress(user.profile.id, payload, new Date(now()));
+          json(response, 200, { ok: true, saved: Object.keys(payload).length }, headers);
+          return;
+        }
+        throw new HttpError(400, 'action must be load or save.');
+      }
+
+      /**
+       * Per-course Agentic AI progress. Its own route, column and key family: section records,
+       * the capstone checklist, the resume pointer and per-topic saved code. Another course's key
+       * is rejected. A static deployment has no API here; the client falls back to
+       * save_my_agentic_progress. The larger body limit is only on this route.
+       */
+      if (request.method === 'POST' && url.pathname === '/api/agentic/progress') {
+        ensureSameOrigin(request, allowedOrigin);
+        const user = await requireUser(request);
+        const input = await readJson(request, AGENTIC_MAX_BODY_BYTES);
+        const action = input?.action;
+        if (action === 'load') {
+          const payload = await store.getAgenticProgress(user.profile.id);
+          json(response, 200, { ok: true, payload: payload ?? {} }, headers);
+          return;
+        }
+        if (action === 'save') {
+          const payload = validateAgenticPayload(input.payload);
+          await store.saveAgenticProgress(user.profile.id, payload, new Date(now()));
           json(response, 200, { ok: true, saved: Object.keys(payload).length }, headers);
           return;
         }

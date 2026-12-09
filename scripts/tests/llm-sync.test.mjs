@@ -58,8 +58,7 @@ test('a fresh sign-in restores the account payload into an empty device', () => 
   };
   const merged = sync.mergeLlmProgress({}, remote);
   assert.deepEqual(merged.payload, remote);
-  assert.deepEqual(merged.added.sort(), Object.keys(remote).sort());
-  assert.equal(merged.kept, 0);
+  assert.deepEqual(merged.changed.sort(), Object.keys(remote).sort());
   assert.equal(course.lSectionsDone('llm01', merged.payload), 2);
   assert.equal(course.lNextPlace([{ id: 'llm01' }], merged.payload).section, 'coding');
 });
@@ -72,7 +71,7 @@ test('the local device wins a conflict, while the remote fills gaps', () => {
   assert.equal(merged.payload['lmod:llm01:learn'].tries, 3);
   assert.equal(merged.payload['lmod:llm01:logic'].done, true);
   assert.equal(merged.payload['llm:last'].answer, 'llm01:learn');
-  assert.deepEqual(merged.added, ['lmod:llm01:logic']);
+  assert.deepEqual(merged.changed, ['lmod:llm01:logic']);
 });
 
 test('capstone ticks are unioned across devices, never replaced', () => {
@@ -81,7 +80,36 @@ test('capstone ticks are unioned across devices, never replaced', () => {
     { llmcap: { answer: '["evidence"]' } },
   );
   assert.deepEqual(JSON.parse(merged.payload.llmcap.answer).sort(), ['evidence', 'problem']);
-  assert.deepEqual(merged.added, ['llmcap'], 'a union with no new key must still be applied');
+  assert.deepEqual(merged.changed, ['llmcap'], 'a union with no new key must still be applied');
+});
+
+test('a completion from another device survives a local section that was only opened', () => {
+  const merged = sync.mergeLlmProgress(
+    { 'lmod:llm04:learn': { answer: 'my notes', ts: 200 } },
+    { 'lmod:llm04:learn': { done: true, tries: 2, ts: 100 } },
+  );
+  assert.equal(merged.payload['lmod:llm04:learn'].done, true, 'done is never erased by a newer open');
+  assert.equal(merged.payload['lmod:llm04:learn'].answer, 'my notes', 'the newer answer still wins');
+  assert.equal(merged.payload['lmod:llm04:learn'].tries, 2);
+  assert.deepEqual(merged.changed, ['lmod:llm04:learn'], 'the patched value must differ from local');
+});
+
+test('the newer record decides fields, while completion stays monotonic', () => {
+  const merged = sync.mergeLlmProgress(
+    { 'lmod:llm05:learn': { done: true, answer: 'old', ts: 100 } },
+    { 'lmod:llm05:learn': { done: false, answer: 'new', ts: 300 } },
+  );
+  assert.equal(merged.payload['lmod:llm05:learn'].answer, 'new', 'the newer answer wins');
+  assert.equal(merged.payload['lmod:llm05:learn'].done, true, 'a reopened section does not lose its pass');
+  assert.equal(merged.payload['lmod:llm05:learn'].ts, 300);
+});
+
+test('the newer resume pointer wins, including after a fresh sign-in', () => {
+  const merged = sync.mergeLlmProgress(
+    { 'llm:last': { answer: 'llm01:learn', ts: 100 } },
+    { 'llm:last': { answer: 'llm07:logic', ts: 400 } },
+  );
+  assert.equal(merged.payload['llm:last'].answer, 'llm07:logic');
 });
 
 test('merge discards foreign keys from a malformed response', () => {
@@ -91,6 +119,14 @@ test('merge discards foreign keys from a malformed response', () => {
     'dsamod:dsa01:learn': section,
   });
   assert.deepEqual(Object.keys(merged.payload), ['lmod:llm01:learn']);
+});
+
+test('the byte budget is UTF-8, matching octet_length in SQL', () => {
+  const emoji = '\u{1F600}'.repeat(9000); // 18,000 UTF-16 units, 36,000 UTF-8 bytes
+  const payload = { 'lmod:llm01:learn': { answer: emoji }, 'lmod:llm02:learn': { answer: emoji } };
+  assert.ok(JSON.stringify(payload).length < sync.LLM_SYNC_MAX_BYTES, 'fits the old string-length check');
+  assert.ok(sync.llmPayloadBytes(payload) > sync.LLM_SYNC_MAX_BYTES, 'but not the real byte budget');
+  assert.equal(sync.isValidLlmPayload(payload), false);
 });
 
 test('validation enforces the same allowlist and budgets as SQL and the API', () => {

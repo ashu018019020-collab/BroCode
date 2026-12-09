@@ -22,6 +22,8 @@ export const PAGES: { title: string; detail: string; route: string }[] = [
   { title: 'Machine Learning', detail: '27 modules, 10 sections each, from framing and data to deployment and responsible AI', route: '/ml' },
   { title: 'Deep Learning', detail: '26 modules, 10 sections each, from the first neuron to PyTorch, transformers and deployment', route: '/deep-learning' },
   { title: 'Large Language Models', detail: '24 modules, 10 sections each, from tokenization and attention to RAG, agents, fine-tuning and deployment', route: '/llms' },
+  { title: 'Agentic AI Engineering', detail: '16 modules, 10 sections each, 80 topic editors and 48 labs: tools, planning, memory, RAG, multi-agent systems, security and deployment', route: '/agentic-ai' },
+  { title: 'Generative AI', detail: '24 modules, 10 sections each, 120 topic editors and 72 labs: Python, transformers, LLMs, prompts, APIs, RAG, multimodal, fine-tuning, security and deployment', route: '/generative-ai' },
   { title: 'Natural Language Processing', detail: '20 modules, 10 sections each, from text cleaning and TF-IDF to BERT, RAG, Indic NLP and deployment', route: '/nlp' },
   { title: 'Data Structures & Algorithms', detail: '28 modules, 309 executable tasks, 8 visual labs and an interview capstone', route: '/dsa' },
   { title: 'DSA Visual Lab', detail: 'Eight real traces: pointers, binary search, sorts, BFS, DFS, stacks, linked lists and DP', route: '/dsa-lab' },

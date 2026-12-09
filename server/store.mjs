@@ -215,6 +215,30 @@ export function createSupabaseStore(prisma = new PrismaClient()) {
       });
     },
 
+    /**
+     * The caller's own Agentic AI payload, stored on the snapshot row beside — never inside — the
+     * other five courses' payloads. A missing row is null; malformed JSON is null rather than a
+     * crash.
+     */
+    async getAgenticProgress(userId) {
+      const row = await prisma.progressSnapshot.findUnique({
+        where: { userId },
+        select: { agenticPerCourse: true },
+      });
+      if (!row) return null;
+      const parsed = row.agenticPerCourse;
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+    },
+
+    /** Course-only Agentic AI write: no counters, no resume position, no other course payload. */
+    async saveAgenticProgress(userId, payload, now = new Date()) {
+      return prisma.progressSnapshot.upsert({
+        where: { userId },
+        create: { userId, agenticPerCourse: payload, updatedAt: now },
+        update: { agenticPerCourse: payload, updatedAt: now },
+      });
+    },
+
     async listAdminUsers() {
       const profiles = await prisma.profile.findMany({
         include: { progress: true },

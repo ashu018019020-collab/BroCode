@@ -42,6 +42,8 @@ const COUNTS = [
   { id: 'deep-learning', modules: 26, questions: 1026 },
   { id: 'nlp', modules: 20, questions: 1017 },
   { id: 'llms', modules: 24, questions: 1034 },
+  { id: 'agentic-ai', modules: 16, questions: 704 },
+  { id: 'generative-ai', modules: 24, questions: 960 },
 ];
 
 /** The invented cards beside the subject boxes: identity and destination, never the counts. */

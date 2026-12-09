@@ -1,0 +1,101 @@
+{
+  "title": "Five Generative AI Capstones",
+  "brief": "Build five portfolio projects that move from a secure chat to a production document assistant. Each project has a user, a measurable outcome, a security review and a demo you can defend.",
+  "dataset": "Use your own documents and public sample data. Do not upload private files to a hosted provider without consent. Keep a small test corpus with known answers.",
+  "starter": {
+    "code": "checks = {\"problem\": True, \"architecture\": True, \"demo\": True, \"tests\": True, \"limitations\": True}\nprint(\"portfolio gate:\", all(checks.values()))\nprint(\"ready:\", sum(checks.values()), \"of\", len(checks))",
+    "output": "portfolio gate: True\nready: 5 of 5"
+  },
+  "tiers": [
+    {
+      "name": "Capstone 1 — AI Chatbot",
+      "goal": "Ship a secure multi-turn chat with history, streaming, error states and a clear conversation action.",
+      "problem": "A learner needs a small assistant that remembers the current conversation but does not expose the provider key or another user’s messages.",
+      "stack": ["Python backend", "LLM API", "SQLite or Postgres", "Responsive web UI"],
+      "requirements": [
+        "A backend endpoint owns the provider key and sets a timeout.",
+        "Conversation history is stored with an owner id and a deletion path.",
+        "The UI shows connecting, streaming, complete and error states.",
+        "The user can clear a conversation and retry a failed message."
+      ],
+      "deliverables": ["Runnable app", "README with setup", "Demo script", "Test log"],
+      "stretch": ["Add a source citation for policy answers.", "Add a per-user token budget."]
+    },
+    {
+      "name": "Capstone 2 — Chat With PDF",
+      "goal": "Build a document assistant that extracts, chunks and indexes a PDF, then answers with page citations.",
+      "problem": "A reader needs to ask a question about a long document and check the exact page that supports the answer.",
+      "stack": ["PDF text extraction", "Chunking", "Embeddings", "Vector store", "RAG prompt"],
+      "requirements": [
+        "Clean the extracted text and keep page numbers.",
+        "Chunk with overlap and store source metadata.",
+        "Retrieve top-k passages and refuse when evidence is missing.",
+        "Cite the page beside every supported answer."
+      ],
+      "deliverables": ["Working upload and answer flow", "Three cited answers", "One refusal case", "Architecture note"],
+      "stretch": ["Add hybrid keyword plus vector search.", "Add a reranker for the top candidates."]
+    },
+    {
+      "name": "Capstone 3 — AI Research Assistant",
+      "goal": "Build a multi-document research workflow that plans queries, gathers evidence, summarises and tracks sources.",
+      "problem": "A researcher needs a short brief from several documents without losing the link to the source passages.",
+      "stack": ["Multi-document ingestion", "Query planning", "Hybrid retrieval", "Evaluation set"],
+      "requirements": [
+        "Accept at least three documents and keep source ids.",
+        "Generate two query variants for a research question.",
+        "Merge candidates and produce a brief with citations.",
+        "Report one conflict between sources and how you resolved it."
+      ],
+      "deliverables": ["Research brief", "Source table", "Retrieval trace", "Evaluation report"],
+      "stretch": ["Add parent-child chunks.", "Add a second-pass evidence check."]
+    },
+    {
+      "name": "Capstone 4 — Multimodal AI Assistant",
+      "goal": "Build an assistant that accepts text plus an image or audio attachment and routes each modality safely.",
+      "problem": "A user needs to ask about a screenshot or a short recording without uploading an unlimited file or exposing private data.",
+      "stack": ["Upload validation", "Modality router", "Vision or speech API", "Retention policy"],
+      "requirements": [
+        "Accept text plus one image or audio file under a strict size limit.",
+        "Route each supported modality to a labelled handler.",
+        "Reject unsupported files with an actionable error.",
+        "State a retention and consent rule for raw media."
+      ],
+      "deliverables": ["Runnable demo", "Routing diagram", "Privacy note", "Failure tests"],
+      "stretch": ["Add a transcript with timestamps.", "Add a moderation gate on output."]
+    },
+    {
+      "name": "Capstone 5 — Production-Ready Generative AI Application",
+      "goal": "Combine the best work into a full-stack, secured, evaluated and monitored application with a deployed demo.",
+      "problem": "A team needs one application it can run, measure, secure and roll back without relying on a developer laptop.",
+      "stack": ["React frontend", "Python API", "Managed database", "Secret store", "CI and hosting"],
+      "requirements": [
+        "Frontend and backend have a typed request and response contract.",
+        "Secrets stay server-side and are scoped to the environment.",
+        "A fixed evaluation set measures quality, citations, p95 latency and cost.",
+        "A health check, three alerts and a rollback note exist.",
+        "The README lets another person run the app and inspect the evidence."
+      ],
+      "deliverables": ["Deployed demo", "Architecture diagram", "README", "Evaluation dashboard", "Security and rollback note"],
+      "stretch": ["Add a model router with a fallback.", "Add a cache with a tenant-safe key."]
+    }
+  ],
+  "milestones": [
+    { "title": "Frame the user", "detail": "Write the user, task, failure cost, measurable outcome and human owner." },
+    { "title": "Prove the smallest loop", "detail": "Build one request, one retrieval or modality step and one verified output." },
+    { "title": "Add evidence", "detail": "Add citations, a refusal path and a fixed test set." },
+    { "title": "Secure the boundary", "detail": "Move keys server-side, add ownership checks and validate input and output." },
+    { "title": "Ship and defend", "detail": "Deploy, monitor, write the README and record a demo with a real failure case." }
+  ],
+  "rubric": [
+    { "criterion": "Problem and user", "weight": 15, "evidence": "A named user, task, failure cost and measurable outcome." },
+    { "criterion": "Working core loop", "weight": 25, "evidence": "A runnable request that produces a verified answer or result." },
+    { "criterion": "Evidence and evaluation", "weight": 20, "evidence": "Citations, a refusal path and a fixed test set with results." },
+    { "criterion": "Security and privacy", "weight": 20, "evidence": "Server-side keys, ownership checks, validation and a retention rule." },
+    { "criterion": "Production readiness", "weight": 10, "evidence": "Health check, latency and cost view, alerts and rollback note." },
+    { "criterion": "Communication", "weight": 10, "evidence": "README, architecture note and a two-minute demo with a failure case." }
+  ],
+  "assessment": {
+    "pass": "70 or more, with no missing security evidence and at least one cited answer.",
+    "excellent": "90 or more, with measured evaluation, a deployed demo and a defended trade-off."
+  }
+}

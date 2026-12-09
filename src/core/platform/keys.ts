@@ -96,6 +96,12 @@ export const NOTEBOOK_CODE_PREFIX = 'nbc:';
  * would let a `startsWith` scan count one as the other (the bank page counts its own grades).
  */
 export const BANK_CODE_PREFIX = 'code:qb:';
+/**
+ * Agentic AI per-topic saved code: `code:agentic-ai:<module>:<entry>`. The course id is part of the
+ * key because the same editor serves Generative AI, and the sync allowlist must never upload the
+ * other course's code into the Agentic payload.
+ */
+export const AGENTIC_CODE_PREFIX = 'code:agentic-ai:';
 
 /**
  * ---- AI mentor and spoken interview ----

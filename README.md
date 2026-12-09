@@ -321,7 +321,8 @@ The V10 import (3,239 pages, 13,582 items) is a **dry run by default**, determin
 ## Data & Backup
 
 - Progress, XP, streak, attempts, mistakes, notes, bookmarks, saved code: `localStorage` (`aiml:state:v1`, versioned)
-- Large blobs use IndexedDB. **Nothing leaves your machine.**
+- When signed in, aggregate counters and the per-course records that opt in (including Agentic AI section records and per-topic code) sync to Supabase on the learner's own row. Notes, bookmarks and other free-form answers stay on this device.
+- Large blobs use IndexedDB.
 - **Settings → Export progress** saves `aiml-progress.json`; Import restores everything.
 
 ---

@@ -119,7 +119,9 @@ test('the LLM page pulls, merges and pushes its own family only', () => {
   const page = code('src/features/llms/LlmCoursePage.tsx');
   assert.match(page, /collectLlmProgress\(state\.attempts\)/);
   assert.match(page, /loadLlmProgress\(\)/);
-  assert.match(page, /mergeLlmProgress\(syncPayload, result\.payload\)/);
+  assert.match(page, /mergeLlmProgress\(collectLlmProgress\(s\.attempts\), result\.payload\)/,
+    'the pull merges against the latest store state, not a stale render snapshot');
+  assert.match(page, /merged\.changed/, 'the page patches every merged value, not only absent keys');
   assert.match(page, /saveLlmProgress\(syncPayload\)/);
   assert.match(page, /llmSyncSummary\(syncPayload\)/);
 });
@@ -129,6 +131,8 @@ test('the API validates LLMs independently from the other courses', () => {
   assert.match(server, /url\.pathname === '\/api\/llm\/progress'/);
   assert.match(server, /function validateLlmPayload/);
   assert.match(server, /key\.startsWith\(LLM_SYNC_PREFIX\)/);
+  assert.match(server, /Buffer\.byteLength\(JSON\.stringify\(clean\), 'utf8'\)/,
+    'the server measures the same UTF-8 bytes the SQL octet_length check does');
   assert.match(server, /LLM_SYNC_EXACT = \['llmcap', 'llm:last'\]/);
   for (const prefix of ['DSA_SYNC_PREFIX', 'DL_SYNC_PREFIX', 'ML_SYNC_PREFIX', 'NUMPY_SYNC_PREFIXES']) {
     assert.doesNotMatch(server, new RegExp(`function validateLlmPayload[\\s\\S]{0,1400}${prefix}`),

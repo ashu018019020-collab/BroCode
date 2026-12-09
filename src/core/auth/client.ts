@@ -7,6 +7,7 @@ import type { MlSyncPayload } from '../learning/ml-sync';
 import { dlSchemaGap, type DlSyncPayload } from '../learning/dl-sync';
 import { dsaSchemaGap, type DsaSyncPayload } from '../learning/dsa-sync';
 import { llmSchemaGap, type LlmSyncPayload } from '../learning/llm-sync';
+import { agenticSchemaGap, type AgenticSyncPayload } from '../learning/agentic-sync';
 import { accountApiMissingAtBoot, currentHostname, normalizeAccountApiMode } from './account-api';
 
 /**
@@ -742,6 +743,65 @@ export async function saveOwnLlmProgress(payload: LlmSyncPayload): Promise<OwnLl
     return { ok: true };
   } catch (error) {
     console.warn('[BroCode] Could not save LLM progress directly to Supabase.', error);
+    return { ok: false, reason: 'unavailable' };
+  }
+}
+
+/**
+ * The Agentic AI payload on the caller's OWN snapshot row.
+ *
+ * This reads `agentic_per_course`, never another course's column; the existing SELECT policy
+ * already limits the row to `auth.uid() = user_id`, so no new table grant or policy is needed. A
+ * missing row is `{}` (nothing synced yet). A missing column is reported separately so the UI can
+ * say the migration is pending instead of pretending this deployment has no account API.
+ */
+export type OwnAgenticLoadResult =
+  | { ok: true; payload: AgenticSyncPayload }
+  | { ok: false; reason: 'missing-schema' | 'unavailable' };
+
+export async function loadOwnAgenticProgress(): Promise<OwnAgenticLoadResult> {
+  try {
+    const { data, error } = await getSupabaseClient()
+      .from('progress_snapshots')
+      .select('agentic_per_course')
+      .maybeSingle();
+    if (error) {
+      if (agenticSchemaGap(error)) return { ok: false, reason: 'missing-schema' };
+      console.warn('[BroCode] Could not read Agentic AI progress directly from Supabase.', error);
+      return { ok: false, reason: 'unavailable' };
+    }
+    const raw = data?.agentic_per_course;
+    if (raw === undefined || raw === null) return { ok: true, payload: {} };
+    if (typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, reason: 'unavailable' };
+    return { ok: true, payload: raw as AgenticSyncPayload };
+  } catch (error) {
+    console.warn('[BroCode] Could not read Agentic AI progress directly from Supabase.', error);
+    return { ok: false, reason: 'unavailable' };
+  }
+}
+
+/** A direct write's outcome; a missing RPC and a rejected payload stay distinguishable. */
+export type OwnAgenticSaveResult =
+  | { ok: true }
+  | { ok: false; reason: 'missing-schema' | 'rejected' | 'unavailable' };
+
+/**
+ * Course-only write for deployments without the account API.
+ * `save_my_agentic_progress` touches only `agentic_per_course`, so it cannot overwrite XP, the
+ * resume position, or another course's records.
+ */
+export async function saveOwnAgenticProgress(payload: AgenticSyncPayload): Promise<OwnAgenticSaveResult> {
+  try {
+    const { error } = await getSupabaseClient().rpc('save_my_agentic_progress', { per_course: payload });
+    if (error) {
+      if (agenticSchemaGap(error)) return { ok: false, reason: 'missing-schema' };
+      if (error.code === 'P0001') return { ok: false, reason: 'rejected' };
+      console.warn('[BroCode] Could not save Agentic AI progress directly to Supabase.', error);
+      return { ok: false, reason: 'unavailable' };
+    }
+    return { ok: true };
+  } catch (error) {
+    console.warn('[BroCode] Could not save Agentic AI progress directly to Supabase.', error);
     return { ok: false, reason: 'unavailable' };
   }
 }

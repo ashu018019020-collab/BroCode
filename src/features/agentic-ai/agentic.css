@@ -1,0 +1,72 @@
+/* Agentic AI workspace: 55/45 desktop split and Learn/Code tabs on a phone. */
+.agentic-tabs {
+  display: none;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+.agentic-split {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.agentic-pane {
+  min-width: 0;
+}
+
+.agentic-pane-learn {
+  flex: 0 0 55%;
+  max-width: 55%;
+}
+
+.agentic-pane-code {
+  flex: 1 1 45%;
+}
+
+.agentic-pane-code > .card {
+  position: sticky;
+  top: 12px;
+}
+
+.agentic-back-to-learn {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .agentic-tabs {
+    display: flex;
+    position: sticky;
+    top: 4px;
+    z-index: 4;
+    padding: 6px;
+    border: 1px solid var(--line, #e3e8ef);
+    border-radius: 12px;
+    background: var(--bg, #fff);
+  }
+
+  .agentic-split {
+    display: block;
+  }
+
+  .agentic-pane,
+  .agentic-pane-learn,
+  .agentic-pane-code {
+    width: 100%;
+    max-width: none;
+    flex: none;
+  }
+
+  .agentic-pane-code > .card {
+    position: static;
+  }
+
+  .agentic-pane.mobile-pane-hidden {
+    display: none;
+  }
+
+  .agentic-back-to-learn {
+    display: inline-flex;
+    margin-top: 8px;
+  }
+}

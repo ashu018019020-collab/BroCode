@@ -184,6 +184,11 @@ export interface NCourseFile {
   stats: {
     modules: number;
     entries: number;
+    /** Agentic AI publishes these counters; earlier courses do not, so they stay optional. */
+    adjacentEditors?: number;
+    codingLabs?: number;
+    projects?: number;
+    capstones?: number;
     bySection: Record<string, number>;
     targetPerSection: number;
     targetTotal: number;
@@ -242,7 +247,13 @@ export interface NCourseFile {
     brief: string;
     dataset: string;
     starter: { code: string; output: string };
-    tiers: { name: string; goal: string; requirements: string[]; deliverables: string[]; stretch: string[] }[];
+    tiers: {
+      name: string; goal: string; requirements: string[]; deliverables: string[]; stretch: string[];
+      /** Optional project framing used by the Generative AI capstone cards. */
+      problem?: string; stack?: string[];
+    }[];
+    /** Optional fifth deliverable: the portfolio capstone after the guided projects. */
+    finalProject?: { name: string; goal: string; requirements: string[]; deliverables: string[] };
     milestones: { title: string; detail: string }[];
     rubric: { criterion: string; weight: number; evidence: string }[];
     assessment: { pass: string; excellent: string };

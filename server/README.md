@@ -2,7 +2,9 @@
 
 Visitors must sign in before entering the learning app. Supabase Auth handles email/password and
 OAuth accounts; PostgreSQL stores protected account profiles, sign-in activity, and summary-only
-progress snapshots. Private answers, notes, and saved code stay in the browser and are not synced.
+progress snapshots. The courses that opt in sync their own records: Agentic AI stores its section
+records, capstone checklist and per-topic code in `progress_snapshots.agentic_per_course`. Notes,
+bookmarks and free-form answers outside those course payloads stay in the browser.
 
 ## Configure Supabase
 

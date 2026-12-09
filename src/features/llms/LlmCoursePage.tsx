@@ -69,7 +69,6 @@ export default function LlmCoursePage() {
    * arrival, merge local-first, then push a debounced copy after changes.
    */
   const [syncState, setSyncState] = useState<'idle' | 'pulling' | 'synced' | 'local' | 'saving' | 'rejected' | 'migration'>('idle');
-  const [syncEpoch, setSyncEpoch] = useState(0);
   const pushed = useRef('');
   const pulled = useRef(false);
   const syncPayload = useMemo(() => collectLlmProgress(state.attempts), [state.attempts]);
@@ -88,23 +87,25 @@ export default function LlmCoursePage() {
         setSyncState(llmSyncStatus(result.reason));
         return;
       }
-      const merged = mergeLlmProgress(syncPayload, result.payload);
-      if (merged.added.length) {
-        // Apply only the keys the merge added. For `llmcap`, the added value is the UNION of this
-        // device's ticks and the account's, so spreading the old local attempts over it would undo
-        // the very merge that made the certificate portable.
-        const patch = Object.fromEntries(merged.added.map((key) => [key, merged.payload[key]]));
-        setState((s) => ({ ...s, attempts: { ...s.attempts, ...patch } }));
-      }
+      /*
+       * Merge against the LATEST store state, not the snapshot this effect closed over. A section
+       * completed while the request was in flight must not be overwritten by the older response;
+       * the functional update sees that newer record and the merge keeps it.
+       */
+      setState((s) => {
+        const merged = mergeLlmProgress(collectLlmProgress(s.attempts), result.payload);
+        if (!merged.changed.length) return s;
+        const patch = Object.fromEntries(merged.changed.map((key) => [key, merged.payload[key]]));
+        return { ...s, attempts: { ...s.attempts, ...patch } };
+      });
       // The remote copy is the baseline we just observed. If this device has a record the remote
-      // does not, the save effect still needs one run to upload the local-first merge instead of
+      // does not, the save effect still needs one run to upload the merged payload instead of
       // waiting for the learner to complete another section.
       pushed.current = JSON.stringify(result.payload);
       setSyncState('synced');
-      setSyncEpoch((epoch) => epoch + 1);
     });
     return () => { alive = false; };
-  }, [user, syncPayload]);
+  }, [user]);
 
   useEffect(() => {
     if (!user || !pulled.current) return;
@@ -121,7 +122,7 @@ export default function LlmCoursePage() {
       });
     }, 2000);
     return () => window.clearTimeout(timer);
-  }, [user, syncPayload, syncSignature, syncEpoch]);
+  }, [user, syncPayload, syncSignature]);
 
   /** Phase grouping keeps the 24-card grid readable without inventing a second curriculum tree. */
   const phases = useMemo(() => {

@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft, BookOpen, Check, ChevronLeft, ChevronRight, Code2, Copy, Download, Eye, EyeOff, Play, RotateCcw, Terminal,
 } from 'lucide-react';
-import { useStore, recordAttempt, useSavedAnswer, addXp, bumpStreak } from '../../core/storage/store';
+import { useStore, recordAttempt, useSavedAnswer, saveAnswer, addXp, bumpStreak } from '../../core/storage/store';
 import { N_LAST_KEY, N_LEVEL_KEY, N_SECTIONS, N_SECTION_LABEL, decodeTicks, encodeTicks, nSectionKey, nWrittenAnswerKey, nWrittenTicksKey, outputMatches, type NEntry, type NModule, type NSectionKey, N_BANK_CATEGORY_ORDER, N_BANK_CATEGORY_LABEL, bankItems, type NBankFilter } from '../../core/learning/ncourse';
 import { completionAward } from '../../core/learning/course-signals';
+import { codeSlot } from '../../core/platform/keys';
 import { NLogo } from './NLogo';
 import { NTools } from './NTools';
 import { usePublishTutorScope } from '../../components/shared/tutorScope';
@@ -272,24 +273,73 @@ function QuizCard({ entry, done, onPass }: { entry: NEntry; done: boolean; onPas
  * graded by its hidden check. Program input is passed as stdin, the same contract Code Bro uses.
  */
 function CodePanel({
-  entry, cells, index, onMove, scope, done, onDone,
+  entry, cells, index, onMove, scope, done, onDone, persist = false,
 }: {
   entry: NEntry | undefined; cells: NEntry[]; index: number;
   onMove: (i: number) => void; scope: string; done: boolean; onDone: () => void;
+  persist?: boolean;
 }) {
   const source = entry ? (entry.code ?? entry.starter ?? extraOf(entry).solution ?? '') : '';
   const expected = entry ? (entry.kind === 'task' ? (entry.expected ?? '') : (entry.output ?? entry.expected ?? '')) : '';
-  const [code, setCode] = useState(source);
+  const agenticStore = useStore();
+  // `code:` is a persisted family owned by keys.ts. A lesson code slot is per module and entry, so
+  // each Agentic topic keeps its own working copy instead of sharing one editor buffer.
+  const codeKey = persist ? codeSlot.lesson(scope.split(':')[0], scope.split(':')[1], scope.split(':').slice(2).join(':') || 'cell') : '';
+  const savedCode = persist ? (agenticStore.attempts[codeKey]?.answer ?? '') : '';
+  const saveTimer = useRef<number | undefined>(undefined);
+  const [code, setCode] = useState(savedCode || source);
   const [stdin, setStdin] = useState('');
   const [out, setOut] = useState<{ run: RunResult; graded: 'pass' | 'fail' | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [showExpected, setShowExpected] = useState(false);
+  /** Tracks the last STORED copy and whether the editor has unsaved keystrokes. */
+  const lastStoredCode = useRef(savedCode);
+  const codeDirty = useRef(false);
+  const latest = useRef({ codeKey, code, persist, stored: savedCode });
+  latest.current = { codeKey, code, persist, stored: savedCode };
 
   useEffect(() => {
-    setCode(entry ? (entry.code ?? entry.starter ?? extraOf(entry).solution ?? '') : '');
+    setCode(savedCode || (entry ? (entry.code ?? entry.starter ?? extraOf(entry).solution ?? '') : ''));
     setOut(null);
     setShowExpected(false);
-  }, [entry?.id, entry?.code, entry?.starter]);
+    lastStoredCode.current = savedCode;
+    codeDirty.current = false;
+    // The saved record for the newly opened cell is read from this render's store snapshot.
+    // Deliberately not keyed on `savedCode`: a debounced save must not reset the live editor.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scope, entry?.id]);
+
+  /*
+   * Adopt code restored from the account AFTER the panel mounted (the Agentic sync pull is async).
+   * Only a clean editor is replaced: if the learner has typed, the remote copy must never erase
+   * the local draft they are still working on.
+   */
+  useEffect(() => {
+    if (!persist) return;
+    if (savedCode !== lastStoredCode.current) {
+      lastStoredCode.current = savedCode;
+      if (!codeDirty.current) setCode(savedCode || source);
+    }
+    if (savedCode === code) codeDirty.current = false;
+  }, [savedCode, code, source, persist]);
+
+  const editCode = (value: string) => {
+    setCode(value);
+    codeDirty.current = true;
+    if (!persist) return;
+    if (saveTimer.current !== undefined) window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(() => saveAnswer(codeKey, value), 400);
+  };
+
+  useEffect(() => () => {
+    if (saveTimer.current !== undefined) window.clearTimeout(saveTimer.current);
+    // A last-moment edit must not be lost when the learner moves to another topic before the
+    // 400 ms debounce fires. Only a real unsaved change is written.
+    const pending = latest.current;
+    if (pending.persist && codeDirty.current && pending.code !== pending.stored) {
+      saveAnswer(pending.codeKey, pending.code);
+    }
+  }, []);
 
   async function run(text: string) {
     if (!entry || !text.trim()) return;
@@ -327,7 +377,7 @@ function CodePanel({
         <button type="button" className="btn small primary" disabled={busy || !entry} onClick={() => void run(code)}>
           <Play size={12} /> {busy ? 'Running…' : 'Run all'}
         </button>
-        <button type="button" className="btn small ghost" disabled={!entry} onClick={() => { setCode(source); setOut(null); }}>
+        <button type="button" className="btn small ghost" disabled={!entry} onClick={() => { editCode(source); setOut(null); }}>
           <RotateCcw size={12} /> Reset cell
         </button>
         <button
@@ -337,8 +387,17 @@ function CodePanel({
         >
           <Copy size={12} /> Copy
         </button>
+        <button
+          type="button"
+          className="btn small ghost"
+          onClick={() => {
+            const panel = document.querySelector('.agentic-pane-code > .card');
+            if (panel instanceof HTMLElement) void panel.requestFullscreen?.();
+          }}
+          title="Open the code panel in fullscreen"
+        >Fullscreen</button>
         {entry?.code && (
-          <button type="button" className="btn small ghost" disabled={busy} onClick={() => { setCode(entry.code!); void run(entry.code!); }}>
+          <button type="button" className="btn small ghost" disabled={busy} onClick={() => { editCode(entry.code!); void run(entry.code!); }}>
             <Play size={12} /> Try this code
           </button>
         )}
@@ -357,7 +416,7 @@ function CodePanel({
           </div>
           <textarea
             value={code}
-            onChange={(e) => setCode(e.target.value)}
+            onChange={(e) => editCode(e.target.value)}
             onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); void run(code); } }}
             spellCheck={false}
             aria-label={`Code cell for ${entry.title ?? entry.id}`}
@@ -367,7 +426,19 @@ function CodePanel({
               fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 13, lineHeight: 1.5,
             }}
           />
-          <p className="small muted" style={{ margin: '6px 0 0' }}>Ctrl/Cmd + Enter runs this cell · Python loads once, then runs locally.</p>
+          <p className="small muted" style={{ margin: '6px 0 0' }}>
+            Ctrl/Cmd + Enter runs this cell · Python loads once, then runs locally.
+            {persist ? ' Your edits are saved to this cell as you type.' : ''}
+          </p>
+          {entry.hint && (
+            <p className="small" style={{ margin: '6px 0 0' }}><b>Hint · </b><span className="muted">{entry.hint}</span></p>
+          )}
+          {entry.kind === 'task' && entry.solution && (
+            <details style={{ marginTop: 6 }}>
+              <summary className="small muted" style={{ cursor: 'pointer' }}>Show solution after you try</summary>
+              <pre className="codeblock" style={{ margin: '6px 0 0', whiteSpace: 'pre-wrap' }}>{entry.solution}</pre>
+            </details>
+          )}
           <details style={{ marginTop: 8 }}>
             <summary className="small muted" style={{ cursor: 'pointer' }}>Program input — one value per line, for input()</summary>
             <textarea
@@ -622,7 +693,7 @@ export interface NBankBreakdown {
 
 /** Everything that differs between the courses sharing this workspace. */
 export interface NCourseWorkspace {
-  id: 'numpy' | 'ml' | 'deep-learning' | 'nlp' | 'dsa' | 'os' | 'llms';
+  id: 'numpy' | 'ml' | 'deep-learning' | 'nlp' | 'dsa' | 'os' | 'llms' | 'agentic-ai' | 'generative-ai';
   pageTitle: string;
   route: string;
   sectionKey: (moduleId: string, section: NSectionKey) => string;
@@ -631,6 +702,12 @@ export interface NCourseWorkspace {
   logo: ReactNode;
   /** `null` hides the tool shelf for a course that has no tools yet. */
   tools?: ReactNode;
+  /** On phones, show one pane at a time with Learn/Code tabs instead of stacking both. */
+  mobileTabs?: boolean;
+  /** Desktop reading/code split; `55/45` keeps the lesson wider than the editor. */
+  split?: '55/45';
+  /** The explanation shown before the learner chooses a language. */
+  defaultLevel?: 'simple' | 'pro';
 }
 
 const NUMPY_WORKSPACE: NCourseWorkspace = {
@@ -654,8 +731,9 @@ export function NModuleWorkspace({
   course?: NCourseWorkspace;
   courseTitle?: string;
 }) {
-  const { id, pageTitle, route, sectionKey, lastKey, xpLabel, logo, tools } = course;
+  const { id, pageTitle, route, sectionKey, lastKey, xpLabel, logo, tools, mobileTabs, split, defaultLevel } = course;
   const state = useStore();
+  const [mobilePane, setMobilePane] = useState<'learn' | 'code'>('learn');
   const [section, setSection] = useState<NSectionKey>(() => (
     N_SECTIONS.some((s) => s.key === initialSection) ? (initialSection as NSectionKey) : 'learn'
   ));
@@ -693,7 +771,7 @@ export function NModuleWorkspace({
   /* "Resume" needs a real place: every section change records it, so the course page can jump back. */
   const [, saveLast] = useSavedAnswer(lastKey);
   useEffect(() => { saveLast(`${module.id}:${section}`); }, [module.id, section, saveLast]);
-  const level: 'simple' | 'pro' = levelRaw === 'pro' ? 'pro' : 'simple';
+  const level: 'simple' | 'pro' = levelRaw === 'pro' || levelRaw === 'simple' ? levelRaw : (defaultLevel ?? 'simple');
   /*
    * The module publishes the SAME scoped tutor the step pages publish, so the footer assistant already
    * knows the module, the section and the exact record on screen — no second chat system, no repeated
@@ -726,7 +804,7 @@ export function NModuleWorkspace({
     && (e.code || e.starter || extraOf(e).solution)), [entries]);
   const cellIndex = Math.max(0, cells.findIndex((c) => c.id === entry?.id));
 
-  useEffect(() => { setIndex(0); }, [module.id]);
+  useEffect(() => { setIndex(0); setMobilePane('learn'); }, [module.id, section]);
 
   return (
     <div>
@@ -909,8 +987,30 @@ export function NModuleWorkspace({
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-        <div style={{ flex: '1 1 0', minWidth: 'min(320px, 100%)' }}>
+      {mobileTabs && (
+        <div className="agentic-tabs" role="tablist" aria-label="Lesson and code panes">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobilePane === 'learn'}
+            className={`btn small ${mobilePane === 'learn' ? 'primary' : 'ghost'}`}
+            onClick={() => setMobilePane('learn')}
+          ><BookOpen size={13} /> Learn</button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobilePane === 'code'}
+            className={`btn small ${mobilePane === 'code' ? 'primary' : 'ghost'}`}
+            onClick={() => setMobilePane('code')}
+          ><Code2 size={13} /> Code</button>
+        </div>
+      )}
+
+      <div className={split ? 'agentic-split' : ''} style={split ? undefined : { display: 'flex', gap: 12, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+        <div
+          className={`${split ? 'agentic-pane agentic-pane-learn' : ''}${mobileTabs && mobilePane !== 'learn' ? ' mobile-pane-hidden' : ''}`}
+          style={split ? undefined : { flex: '1 1 0', minWidth: 'min(320px, 100%)' }}
+        >
           <div className="row spread" style={{ gap: 8, marginBottom: 6, flexWrap: 'wrap' }}>
             <b className="small">{N_SECTION_LABEL[section]}</b>
             <button type="button" className="btn small primary" onClick={onDone} disabled={done}>
@@ -927,7 +1027,10 @@ export function NModuleWorkspace({
               ? <ShortAnswerCard key={entry.id} entry={entry} done={done} onPass={onDone} />
               : <TopicCard key={entry.id} entry={entry} level={level} />)}
         </div>
-        <div style={{ flex: '1 1 0', minWidth: 'min(320px, 100%)' }}>
+        <div
+          className={`${split ? 'agentic-pane agentic-pane-code' : ''}${mobileTabs && mobilePane !== 'code' ? ' mobile-pane-hidden' : ''}`}
+          style={split ? undefined : { flex: '1 1 0', minWidth: 'min(320px, 100%)' }}
+        >
           <CodePanel
             entry={cells.length ? (entry && cells.some((c) => c.id === entry.id) ? entry : cells[0]) : undefined}
             cells={cells}
@@ -940,7 +1043,13 @@ export function NModuleWorkspace({
             scope={`${id}:${module.id}:${entry?.id ?? 'cell'}`}
             done={done}
             onDone={onDone}
+            persist={id === 'agentic-ai' || id === 'generative-ai'}
           />
+          {mobileTabs && (
+            <button type="button" className="btn small ghost agentic-back-to-learn" onClick={() => setMobilePane('learn')}>
+              Back to lesson <ChevronRight size={12} />
+            </button>
+          )}
         </div>
       </div>
 

@@ -38,19 +38,53 @@ function capstoneCriteria(attempt: Attempt | undefined): string[] {
   }
 }
 
+/** Which record was written last. The store stamps every attempt with `ts`. */
+function newerRecord(localRecord: Attempt | undefined, remoteRecord: Attempt | undefined): 'local' | 'remote' {
+  const localTs = typeof localRecord?.ts === 'number' ? localRecord.ts : -Infinity;
+  const remoteTs = typeof remoteRecord?.ts === 'number' ? remoteRecord.ts : -Infinity;
+  return remoteTs > localTs ? 'remote' : 'local';
+}
+
+/**
+ * Section records are merged field-wise, not replaced wholesale.
+ *
+ * A section opened on this device can carry an answer but no completion; blindly preferring the
+ * local copy would erase a `done: true` recorded elsewhere. Completion is monotonic across devices,
+ * `tries` keeps the larger count, and the newer timestamp decides the remaining fields (answer,
+ * score). Equal or missing timestamps keep the local copy, so an offline device never loses what it
+ * just wrote.
+ */
+function mergeSection(localRecord: Attempt | undefined, remoteRecord: Attempt | undefined): Attempt | undefined {
+  if (!localRecord) return remoteRecord;
+  if (!remoteRecord) return localRecord;
+  const newer = newerRecord(localRecord, remoteRecord) === 'remote' ? remoteRecord : localRecord;
+  const older = newer === localRecord ? remoteRecord : localRecord;
+  const merged: Attempt = { ...older, ...newer };
+  if (localRecord.done === true || remoteRecord.done === true) merged.done = true;
+  const localTries = typeof localRecord.tries === 'number' ? localRecord.tries : 0;
+  const remoteTries = typeof remoteRecord.tries === 'number' ? remoteRecord.tries : 0;
+  if (localTries || remoteTries) merged.tries = Math.max(localTries, remoteTries);
+  if (typeof localRecord.ts === 'number' || typeof remoteRecord.ts === 'number') {
+    merged.ts = Math.max(localRecord.ts ?? -Infinity, remoteRecord.ts ?? -Infinity);
+  }
+  return merged;
+}
+
 /**
  * Two devices can tick different rubric rows. The certificate needs the rubric total, so the merge is
- * the union of criteria — never "last writer wins" — and the local attempt's other fields win.
+ * the union of criteria — never "last writer wins" — while the newer record supplies the other fields.
  */
 function mergeCapstone(localRecord: Attempt | undefined, remoteRecord: Attempt | undefined): Attempt | undefined {
   if (!localRecord && !remoteRecord) return undefined;
+  const newer = newerRecord(localRecord, remoteRecord) === 'remote' ? remoteRecord : localRecord;
+  const older = newer === localRecord ? remoteRecord : localRecord;
   const criteria = [...new Set([
     ...capstoneCriteria(localRecord),
     ...capstoneCriteria(remoteRecord),
   ])];
   return {
-    ...(remoteRecord ?? {}),
-    ...(localRecord ?? {}),
+    ...(older ?? {}),
+    ...(newer ?? {}),
     answer: JSON.stringify(criteria),
   };
 }
@@ -68,14 +102,17 @@ export function collectLlmProgress(attempts: Record<string, Attempt>): LlmSyncPa
 }
 
 /**
- * Local first, remote as a gap filler. A section recorded on this device is never overwritten by an
- * older copy from another one, and a section opened elsewhere still appears here. `llm:last` follows
- * the same rule: the device the learner is using now is the freshest resume position. Both sides are
- * filtered to the LLM family before merging, so a malformed response cannot inject another key family.
+ * Merge this device's records with the account's.
+ *
+ * Section records merge field-wise (see `mergeSection`): the newer timestamp wins, completion is
+ * never lost, and `llm:last` prefers the newer resume pointer. `llmcap` unions its rubric ticks.
+ * Both sides are filtered to the LLM family first, so a malformed response cannot inject another
+ * course's keys. `changed` lists every key whose merged value differs from what is already local —
+ * including a value both sides had — because the page only patches those keys into the store.
  */
 export function mergeLlmProgress(
   local: LlmSyncPayload, remote: LlmSyncPayload | null | undefined,
-): { payload: LlmSyncPayload; added: string[]; kept: number } {
+): { payload: LlmSyncPayload; changed: string[] } {
   const safe = (source: LlmSyncPayload | null | undefined): LlmSyncPayload => {
     const out: LlmSyncPayload = {};
     for (const [key, value] of Object.entries(source || {})) {
@@ -86,21 +123,32 @@ export function mergeLlmProgress(
   const localSafe = safe(local);
   const remoteSafe = safe(remote);
   const payload: LlmSyncPayload = { ...remoteSafe, ...localSafe };
+  for (const key of Object.keys(payload)) {
+    if (key === L_CAPSTONE_KEY || key === L_LAST_KEY) continue;
+    const merged = mergeSection(localSafe[key], remoteSafe[key]);
+    if (merged) payload[key] = merged;
+  }
   const mergedCapstone = mergeCapstone(localSafe[L_CAPSTONE_KEY], remoteSafe[L_CAPSTONE_KEY]);
   if (mergedCapstone) payload[L_CAPSTONE_KEY] = mergedCapstone;
-  const added = Object.keys(remoteSafe).filter((key) => !(key in localSafe));
-  // When both sides have a checklist, the union can add a row without adding a new key. Mark it so
-  // the page applies the merged payload instead of leaving the local state untouched.
-  if (capstoneCriteria(remoteSafe[L_CAPSTONE_KEY]).some(
-    (criterion) => !capstoneCriteria(localSafe[L_CAPSTONE_KEY]).includes(criterion),
-  ) && !added.includes(L_CAPSTONE_KEY)) {
-    added.push(L_CAPSTONE_KEY);
+  if (localSafe[L_LAST_KEY] || remoteSafe[L_LAST_KEY]) {
+    payload[L_LAST_KEY] = mergeSection(localSafe[L_LAST_KEY], remoteSafe[L_LAST_KEY]) as Attempt;
   }
-  return { payload, added, kept: Object.keys(localSafe).length };
+  const changed = Object.keys(payload).filter(
+    (key) => JSON.stringify(localSafe[key]) !== JSON.stringify(payload[key]),
+  );
+  return { payload, changed };
 }
 
+/**
+ * UTF-8 bytes, not JavaScript string length.
+ *
+ * The SQL validator measures `octet_length(payload::text)`. A payload full of non-ASCII text can
+ * fit in 64,000 UTF-16 units and still exceed 64 KB on the wire, so the client and server must
+ * measure the same thing the database does.
+ */
 export function llmPayloadBytes(payload: LlmSyncPayload): number {
-  return JSON.stringify(payload).length;
+  const text = JSON.stringify(payload);
+  return typeof TextEncoder === 'undefined' ? text.length : new TextEncoder().encode(text).length;
 }
 
 /** Shape plus budget check, used by the client before sending and mirrored by the server. */

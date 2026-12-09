@@ -1,0 +1,140 @@
+{
+  "title": "BroCode AI Learning Agent",
+  "brief": "Build an agent that understands a learner's goal, retrieves BroCode course material, explains a concept, generates practice, evaluates an answer, gives a hint and recommends the next activity. It must refuse when its retrieved evidence is insufficient.",
+  "dataset": "The BroCode generated course artifacts plus a small, committed sample of lesson passages; no private learner data in prompts or logs.",
+  "tiers": [
+    {
+      "name": "Project 1 — Personal AI Assistant",
+      "goal": "A bounded assistant with calculator, date and note tools, conversation history and clear error states.",
+      "requirements": [
+        "A typed tool registry with calculator, date and one custom tool.",
+        "A loop with a maximum step count and a final-answer condition.",
+        "Conversation history that is trimmed to a token budget.",
+        "Graceful handling of unknown tools and invalid arguments."
+      ],
+      "deliverables": [
+        "agent.py with the loop and tools",
+        "README with architecture and one trace",
+        "5 deterministic tests"
+      ],
+      "stretch": [
+        "Add a second provider behind one interface",
+        "Persist the transcript locally"
+      ]
+    },
+    {
+      "name": "Project 2 — RAG Research Agent",
+      "goal": "Answer questions from a small document set with grounded citations and an honest refusal path.",
+      "requirements": [
+        "Document loading, cleaning and overlapping chunking.",
+        "A vector index with cosine similarity and top-k retrieval.",
+        "A grounded answer template that quotes source ids.",
+        "An evaluation set with answer and citation checks."
+      ],
+      "deliverables": [
+        "rag.py with ingest, retrieve and answer functions",
+        "sample documents",
+        "evaluation report with retrieval and citation scores"
+      ],
+      "stretch": [
+        "Add a keyword first-stage retriever",
+        "Compare two chunk sizes"
+      ]
+    },
+    {
+      "name": "Project 3 — Customer Support Agent",
+      "goal": "Classify a support request, retrieve policy, prepare a ticket and escalate risky or unresolved cases.",
+      "requirements": [
+        "Intent classification with a deterministic fallback.",
+        "Policy retrieval with source references.",
+        "A ticket object validated before display.",
+        "A human-approval gate for refunds and account changes."
+      ],
+      "deliverables": [
+        "support_agent.py",
+        "policy documents",
+        "escalation rules",
+        "a table of allowed and blocked actions"
+      ],
+      "stretch": [
+        "Add a reviewer pass",
+        "Log every tool call with a correlation id"
+      ]
+    },
+    {
+      "name": "Project 4 — Multi-Agent Research System",
+      "goal": "Plan a research goal, collect evidence, verify it and write a reviewed report.",
+      "requirements": [
+        "Planner, Researcher, Reviewer and Writer roles with separate prompts.",
+        "A shared state object with explicit hand-offs.",
+        "A reviewer that can reject unsupported claims.",
+        "A human approval step before the final report is released."
+      ],
+      "deliverables": [
+        "multi_agent.py",
+        "execution trace per role",
+        "review checklist",
+        "final report template"
+      ],
+      "stretch": [
+        "Add a budget per role",
+        "Persist checkpoints between stages"
+      ]
+    }
+  ],
+  "finalProject": {
+    "name": "Final Capstone — BroCode AI Learning Agent",
+    "goal": "A portfolio-ready learning agent that grounds explanations in BroCode content, generates practice, evaluates answers and escalates uncertainty.",
+    "requirements": [
+      "Goal intake and a learner-safe plan.",
+      "Retrieval over published course artifacts with citations.",
+      "Explanation, practice generation, answer evaluation and hint modes.",
+      "Progress-aware next-activity suggestion from real records only.",
+      "Refusal and escalation when evidence is missing or confidence is low.",
+      "A test suite, trace log, cost estimate and deployment README."
+    ],
+    "deliverables": [
+      "Working agent with a CLI or FastAPI endpoint",
+      "Architecture diagram and threat model",
+      "Golden evaluation set and report",
+      "Portfolio README with limitations"
+    ]
+  },
+  "milestones": [
+    {
+      "title": "Contract and corpus",
+      "detail": "Define the tools, state shape, refusal policy and the exact BroCode passages the agent may cite."
+    },
+    {
+      "title": "Grounded answer path",
+      "detail": "Implement retrieval, citation rendering and an insufficient-evidence response before adding generation."
+    },
+    {
+      "title": "Practice and evaluation",
+      "detail": "Generate questions from retrieved material, grade with a rubric and compare against a human-written golden set."
+    },
+    {
+      "title": "Progress and recommendation",
+      "detail": "Read real section records, choose the next untouched activity and never invent a score."
+    },
+    {
+      "title": "Security and deployment",
+      "detail": "Add allowlisted tools, approval gates, redaction, rate limits, traces and a rollback plan."
+    }
+  ],
+  "rubric": [
+    { "criterion": "Grounded retrieval", "weight": 25, "evidence": "Answers cite real passages and refuse when the evidence is insufficient." },
+    { "criterion": "Agent loop and tools", "weight": 20, "evidence": "Bounded steps, validated arguments, explicit errors and no hidden retries." },
+    { "criterion": "Evaluation", "weight": 20, "evidence": "Golden tasks, measured accuracy, citation rate, latency and cost." },
+    { "criterion": "Safety and privacy", "weight": 20, "evidence": "Tool allowlist, approval gate, secret redaction and no learner PII in logs." },
+    { "criterion": "Communication", "weight": 15, "evidence": "Architecture, trade-offs, limitations and a reproducible demo." }
+  ],
+  "assessment": {
+    "pass": "70/100 and every rubric row attempted with evidence.",
+    "excellent": "90/100 with an evaluation report, a defended trade-off and a reproducible demo."
+  },
+  "starter": {
+    "code": "def evidence_is_enough(question_terms, passage_terms, threshold=0.5):\n    overlap = len(set(question_terms) & set(passage_terms))\n    return overlap / max(1, len(set(question_terms))) >= threshold\n\nquestion = [\"refund\", \"days\"]\npassage = [\"refund\", \"within\", \"14\", \"days\"]\nprint(evidence_is_enough(question, passage))",
+    "output": "True"
+  }
+}

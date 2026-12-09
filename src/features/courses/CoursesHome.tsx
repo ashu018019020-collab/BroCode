@@ -20,6 +20,8 @@ import { NLogo } from '../numpy-mastery/NLogo';
 import { MLogo } from '../ml-mastery/MLogo';
 import { DLogo } from '../deep-learning/DLogo';
 import { LlmLogo } from '../llms/LlmLogo';
+import { AgenticLogo } from '../agentic-ai/AgenticLogo';
+import { GenerativeLogo } from '../generative-ai/GenerativeLogo';
 import { NlpLogo } from '../nlp-mastery/NlpLogo';
 import { DsaLogo } from '../dsa-mastery/DsaLogo';
 import { OsLogo } from '../os-mastery/OsLogo';
@@ -351,6 +353,34 @@ export default function CoursesHome() {
     </Link>
   );
 
+  /** Agentic AI Engineering is authored in this repo; its card ships with the build. */
+  const renderAgentic = () => (
+    <Link
+      to="/agentic-ai"
+      className="course-card cc-simple tone-green"
+      data-agent-action="course:agentic-ai"
+      data-agent-label="Agentic AI Engineering"
+      title="Agentic AI Engineering — Beginner to Advanced"
+    >
+      <span className="cc-logo"><AgenticLogo size={88} /></span>
+      <b className="cc-name">Agentic AI Engineering</b>
+    </Link>
+  );
+
+  /** Generative AI is authored in this repo: the card ships with the build. */
+  const renderGenerative = () => (
+    <Link
+      to="/generative-ai"
+      className="course-card cc-simple tone-violet"
+      data-agent-action="course:generative-ai"
+      data-agent-label="Generative AI"
+      title="Generative AI — Beginner to Advanced"
+    >
+      <span className="cc-logo"><GenerativeLogo size={88} /></span>
+      <b className="cc-name">Generative AI</b>
+    </Link>
+  );
+
   /** DSA is an authored course: its card is unconditional, and the page verifies its own artifact. */
   const renderDsa = () => (
     <Link
@@ -424,7 +454,7 @@ export default function CoursesHome() {
               {/* Java and the five mastery banks are real cards below, so they are counted here
                   too — the header must agree with the grid. */}
               <span className="chip">
-                {visible.length + (cHidden ? 0 : 1) + 1 + 1 + 1 + 1 + 1 + 1
+                {visible.length + (cHidden ? 0 : 1) + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1
                   + ['numpy-mastery', 'pandas-mastery', 'cpp-mastery', 'html-mastery', 'css-mastery', 'mysql-masterclass', 'sqlite-masterclass', 'dbms-masterclass']
                     .filter((id) => publishedBanks.has(id)).length
                   + ownerVisible.length} {t('courses.coursesUnit')}
@@ -472,6 +502,8 @@ export default function CoursesHome() {
           {renderML()}
           {renderDL()}
           {renderLlms()}
+          {renderAgentic()}
+          {renderGenerative()}
           {renderNlp()}
           {renderDsa()}
           {renderOs()}
