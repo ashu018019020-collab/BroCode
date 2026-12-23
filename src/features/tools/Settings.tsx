@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useStore, setState, exportProgress, importProgress, defaultState } from '../../core/storage/store';
+import { useStore, setState, resetLearningState, exportProgress, importProgress } from '../../core/storage/store';
 import { DAILY_MINUTES, GOALS, LEVELS } from '../../core/learning/onboarding';
 import { LanguageToggle } from '../../components/ui/LanguageToggle';
 
@@ -17,6 +17,18 @@ export default function SettingsPage() {
   const commitName = (value: string) => setState((s) => (
     s.profile.name === value ? s : { ...s, profile: { ...s.profile, name: value } }
   ));
+
+  /**
+   * An imported progress file (or another writer) can replace the profile name while this page is
+   * open. Sync the field and cancel the pending debounce, or the next keystroke timer would write
+   * the old local text back over the imported name.
+   */
+  const lastProfileName = useRef(p.name);
+  useEffect(() => {
+    if (p.name === lastProfileName.current) return;
+    lastProfileName.current = p.name;
+    setName(p.name);
+  }, [p.name]);
 
   useEffect(() => {
     if (name === p.name) return;
@@ -120,16 +132,16 @@ export default function SettingsPage() {
             style={{ borderColor: 'rgba(248,113,113,.5)', color: 'var(--red)' }}
             onClick={() => {
               if (confirm('Reset all course progress (XP, attempts, mistakes, study log, notes)? Export first if unsure.')) {
-                setState(() => defaultState());
+                setState(resetLearningState);
               }
             }}
           >
             Reset progress
           </button>
         </div>
-        {/* The reset writes `defaultState()`; it does not touch the device-local records that live
-            under their own keys (mentor transcript, mock reports, interview drafts, online-voice
-            consent). Saying "everything" made the button claim a sweep it never did. */}
+        {/* The reset clears learning records only (`resetLearningState`), keeping the profile and
+            preferences, and it does not touch the device-local records that live under their own
+            keys (mentor transcript, mock reports, interview drafts, online-voice consent). */}
         <p className="small muted" style={{ margin: '8px 0 0' }}>
           Reset clears this account&apos;s learning record only. Saved AI Mentor chats, mock-interview
           reports, interview drafts and your voice consent are stored separately on this device and stay

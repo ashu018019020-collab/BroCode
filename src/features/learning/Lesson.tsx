@@ -6,8 +6,8 @@ import { useCourseIndex } from '../../core/data/courses';
 import { courseOfSection } from '../../core/learning/courses';
 import { useBankManifest, manifestStageCount } from '../../core/data/questions';
 import { StageQnA } from '../../components/learning/StageQnA';
-import { useStore, setState, addXp, recordAttempt, addMistake, useSavedAnswer, recordLessonVisit } from '../../core/storage/store';
-import { STAGES, STAGE_META, sectionProgress, missingForMastery, nextBestAction, stagePassed, stageApplies, codingTasks, debugTasks, type Stage } from '../../core/learning/progress';
+import { useStore, setState, stateSnapshot, addXp, recordAttempt, addMistake, useSavedAnswer, recordLessonVisit } from '../../core/storage/store';
+import { STAGES, STAGE_META, sectionProgress, missingForMastery, nextBestAction, stagePassed, stageApplies, codingTasks, debugTasks, checkpointScore, type Stage } from '../../core/learning/progress';
 import { planNextStep, planAhead, nextItemIndex, type NextStep, type RoadmapStep } from '../../core/learning/advance';
 import { stageAttempt, itemAttempt, debugDone, learnView, lessonDefenseAnswer, interviewAnswer, codeSlot } from '../../core/platform/keys';
 import { JupyterNotebook } from '../../components/code/JupyterNotebook';
@@ -140,7 +140,9 @@ export default function Lesson() {
         : active === 'debug' ? debugDone(sec.id)
           : active === 'mini' || active === 'project' ? stageAttempt(sec.id, active)
             : null;
-  const focusDone = scoredStage ? stagePassed(sec, state, scoredStage) : !!focusKey && !!state.attempts[focusKey];
+  const focusDone = scoredStage ? stagePassed(sec, state, scoredStage)
+    : active === 'debug' ? stagePassed(sec, state, 'debug')
+      : !!focusKey && !!state.attempts[focusKey];
 
   /**
    * The plan, worked out before anything is finished. It re-derives from the same gates as the
@@ -167,6 +169,8 @@ export default function Lesson() {
       if (active === 'coding') setSel((s) => ({ ...s, coding: step.index! }));
       else if (active === 'logic') setSel((s) => ({ ...s, logic: step.index! }));
       else if (active === 'learn') setSel((s) => ({ ...s, learn: step.index! }));
+      // The Solved stage shows every task at once, so its item step scrolls to that card.
+      else if (active === 'solved') document.getElementById(`solved-item-${step.index}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
       return;
     }
     if (step.route) nav(step.route);
@@ -380,7 +384,6 @@ function AdvanceCard({ step, auto, seconds = 7, onGo, onStay }: {
 
 function LearnStage({ sec, sel, onSel }: { sec: Section; sel: number; onSel: (i: number) => void }) {
   const state = useStore();
-  const viewed = !!state.attempts[learnView(sec.id)];
   const concepts = sec.learn.concepts;
   const setSel = onSel;
   const kind = visualFor(sec.id);
@@ -390,7 +393,13 @@ function LearnStage({ sec, sel, onSel }: { sec: Section; sel: number; onSel: (i:
   const triedKey = (i: number) => itemAttempt(sec.id, 'learn', i);
   const tried = concepts.filter((_, i) => state.attempts[triedKey(i)]).length;
 
-  useEffect(() => { if (!viewed) { recordAttempt(learnView(sec.id), { done: true }); addXp(2, 'read', 'Concept read'); } }, [sec.id]);
+  // Read the really-stored state, not this render's snapshot: React runs effects twice in dev, and
+  // two stale `!viewed` reads paid the read XP twice for one section.
+  useEffect(() => {
+    if (stateSnapshot().attempts[learnView(sec.id)]) return;
+    recordAttempt(learnView(sec.id), { done: true });
+    addXp(2, 'read', 'Concept read');
+  }, [sec.id]);
 
   if (!concepts.length && !sec.topic) return <div className="card muted">No concepts found for this section.</div>;
   const cur = concepts[Math.min(sel, concepts.length - 1)];
@@ -499,12 +508,15 @@ function InterviewStage({ sec }: { sec: Section }) {
   const [revealed, setRevealed] = useState(false);
   const [graded, setGraded] = useState<{ pct: number; missing: string[] } | null>(null);
   const qs = sec.interview;
-  const key = interviewAnswer(sec.id, idx);
+  /** A topic change keeps this component mounted; clamp before the effect resets the index. */
+  const safeIdx = Math.min(idx, Math.max(0, qs.length - 1));
+  const key = interviewAnswer(sec.id, safeIdx);
 
+  useEffect(() => { setIdx(0); }, [sec.id]);
   useEffect(() => { setAnswer(state.interviewAnswers[key] ?? ''); setRevealed(false); setGraded(null); }, [key]);
 
   if (!qs.length) return <div className="card muted">No interview questions extracted for this section.</div>;
-  const q = qs[idx];
+  const q = qs[safeIdx];
   const prevScore = state.attempts[stageAttempt(sec.id, 'interview')]?.score ?? 0;
 
   const grade = () => {
@@ -512,7 +524,7 @@ function InterviewStage({ sec }: { sec: Section }) {
     const g = keywordScore(answer, kws);
     setGraded(g);
     recordAttempt(stageAttempt(sec.id, 'interview'), { score: Math.max(prevScore, g.pct) });
-    if (g.pct >= 70) addXp(8, 'interview', 'Interview answer');
+    if (g.pct >= 70 && prevScore < 70) addXp(8, 'interview', 'Interview answer');
     else addMistake({ section: sec.id, topic: sec.title, question: q.q, myAnswer: answer, correct: q.a, type: 'interview', source: 'lesson' });
   };
 
@@ -520,10 +532,10 @@ function InterviewStage({ sec }: { sec: Section }) {
     <>
     <div className="card">
       <div className="row spread">
-        <span className="small muted">Question {idx + 1} of {qs.length}</span>
+        <span className="small muted">Question {safeIdx + 1} of {qs.length}</span>
         <div className="row">
-          <button className="btn small" disabled={idx === 0} onClick={() => setIdx(idx - 1)} aria-label="Previous question">←</button>
-          <button className="btn small" disabled={idx === qs.length - 1} onClick={() => setIdx(idx + 1)} aria-label="Next question">→</button>
+          <button className="btn small" disabled={safeIdx === 0} onClick={() => setIdx(safeIdx - 1)} aria-label="Previous question">←</button>
+          <button className="btn small" disabled={safeIdx === qs.length - 1} onClick={() => setIdx(safeIdx + 1)} aria-label="Next question">→</button>
         </div>
       </div>
       <h2 style={{ margin: '10px 0' }}>{q.q}</h2>
@@ -617,6 +629,9 @@ function LogicStage({ sec, idx, onIdx }: { sec: Section; idx: number; onIdx: (i:
   const [res, setRes] = useState<{ ok: boolean; pct: number } | null>(null);
   const cards = sec.logic;
   const safeIdx = Math.min(idx, Math.max(0, cards.length - 1));
+  const doneKey = itemAttempt(sec.id, 'logic', safeIdx);
+  // A verdict belongs to the card it was checked on — clear it when the card or topic changes.
+  useEffect(() => { setRes(null); }, [sec.id, doneKey]);
   /**
    * The answer the learner typed, keyed to THIS card, so switching cards (or reloading the page)
    * brings back what was written. It used to be `useState('')`: the text vanished on the next card
@@ -625,23 +640,23 @@ function LogicStage({ sec, idx, onIdx }: { sec: Section; idx: number; onIdx: (i:
   const [ans, setAns] = useSavedAnswer(itemAttempt(sec.id, 'logic', safeIdx));
   if (!cards.length) return <div className="card muted">No logic cards for this section.</div>;
   const c = cards[safeIdx];
-  const doneKey = itemAttempt(sec.id, 'logic', safeIdx);
   const done = !!state.attempts[doneKey];
 
   const check = () => {
     const g = outputCheck(ans, c.answer);
     const ok = g.ok;
     setRes({ ok, pct: g.pct });
-    recordAttempt(doneKey, { done: ok, answer: ans });
-    if (ok) addXp(6, 'logic', 'Logic card');
-    else addMistake({ section: sec.id, topic: `${sec.title} — logic`, question: c.text, myAnswer: ans, correct: c.answer, type: 'logic', source: 'lesson' });
+    // A passed card stays passed on a retry, so mastery cannot be lost by re-checking it.
+    recordAttempt(doneKey, { done: done || ok, answer: ans });
+    if (ok && !done) addXp(6, 'logic', 'Logic card');
+    else if (!ok) addMistake({ section: sec.id, topic: `${sec.title} — logic`, question: c.text, myAnswer: ans, correct: c.answer, type: 'logic', source: 'lesson' });
   };
 
   return (
     <div>
       <div className="row" style={{ marginBottom: 10 }}>
         {cards.map((cd, i) => (
-          <button key={i} className={`stagepill ${i === idx ? 'active' : ''} ${state.attempts[itemAttempt(sec.id, 'logic', i)] ? 'done' : ''}`} onClick={() => setIdx(i)}>
+          <button key={i} className={`stagepill ${i === safeIdx ? 'active' : ''} ${state.attempts[itemAttempt(sec.id, 'logic', i)] ? 'done' : ''}`} onClick={() => { setIdx(i); setRes(null); }}>
             {cd.kind}{state.attempts[itemAttempt(sec.id, 'logic', i)] ? ' ✓' : ''}
           </button>
         ))}
@@ -675,13 +690,15 @@ function DebugStage({ sec }: { sec: Section }) {
   const [explanation, setExplanation] = useSavedAnswer(debugDone(sec.id));
   if (!bugs.length) return <div className="card muted">No debug tasks for this section — the DEBUG chips live in the Coding Lab.</div>;
   const b = bugs[0];
-  const done = !!state.attempts[debugDone(sec.id)];
+  const passed = stagePassed(sec, state, 'debug');
+  const prevScore = state.attempts[debugDone(sec.id)]?.score ?? 0;
 
   const submit = () => {
     const g = keywordScore(explanation, ['error', 'convert|cast|type|int|float|input', 'valid|fix|check']);
-    recordAttempt(debugDone(sec.id), { done: true, score: g.pct, answer: explanation });
-    if (g.pct >= 50) addXp(10, 'debug', 'Debug exercise');
-    else addMistake({ section: sec.id, topic: `${sec.title} — debug`, question: b.text, myAnswer: explanation, correct: b.solution || 'Fix the conversion', type: 'debug', source: 'lesson' });
+    const best = Math.max(prevScore, g.pct);
+    recordAttempt(debugDone(sec.id), { done: best >= 70, score: best, answer: explanation });
+    if (g.pct >= 70 && prevScore < 70) addXp(10, 'debug', 'Debug exercise');
+    else if (g.pct < 70) addMistake({ section: sec.id, topic: `${sec.title} — debug`, question: b.text, myAnswer: explanation, correct: b.solution || 'Fix the conversion', type: 'debug', source: 'lesson' });
   };
 
   return (
@@ -693,7 +710,7 @@ function DebugStage({ sec }: { sec: Section }) {
         <textarea className="console" rows={3} placeholder="What is the problem? Why?" value={explanation} onChange={(e) => setExplanation(e.target.value)} />
         <div className="row" style={{ marginTop: 8 }}>
           <button className="btn primary" onClick={submit} disabled={!explanation.trim()}>Submit explanation</button>
-          {done && <span className="chip" style={{ color: 'var(--green)', borderColor: 'rgba(52,211,153,.4)' }}>✓ COMPLETE</span>}
+          {passed && <span className="chip" style={{ color: 'var(--green)', borderColor: 'rgba(52,211,153,.4)' }}>✓ COMPLETE</span>}
         </div>
       </div>
       <JupyterNotebook
@@ -704,7 +721,6 @@ function DebugStage({ sec }: { sec: Section }) {
         taskText={`**Broken code:** ${b.text}\n\nRun the cell as-is first — read the full traceback, then fix it.`}
         label="debug"
         sectionId={sec.id}
-        onComplete={() => recordAttempt(debugDone(sec.id), { done: true })}
       />
       <StageQnA section={sec} stage="debug" />
     </div>
@@ -722,7 +738,7 @@ function SolvedStage({ sec }: { sec: Section }) {
         <p className="small muted">Practice rule: solve first, compare second, then change one input. Mark only after you can explain why the output changes.</p>
       </div>
       {items.map((it, i) => (
-        <div key={i} className="card">
+        <div key={i} id={`solved-item-${i}`} className="card">
           <div className="row spread">
             <span>{chipFor(it.difficulty)} <b className="small">{it.text.slice(0, 110)}</b></span>
             <div className="row">
@@ -778,7 +794,11 @@ function MiniStage({ sec }: { sec: Section }) {
         taskText={[m.what, m.output ? `**EXPECTED OUTPUT:**\n\`\`\`\n${m.output}\n\`\`\`` : ''].filter(Boolean).join('\n\n')}
         notes={m.edgeCases.length ? `**EDGE CASES:** ${m.edgeCases.join(' · ')}` : undefined}
         sectionId={sec.id}
-        onComplete={() => { recordAttempt(stageAttempt(sec.id, 'mini'), { done: true }); addXp(25, 'mini', 'Mini project'); }}
+        onComplete={() => {
+          const already = !!stateSnapshot().attempts[stageAttempt(sec.id, 'mini')]?.done;
+          recordAttempt(stageAttempt(sec.id, 'mini'), { done: true });
+          if (!already) addXp(25, 'mini', 'Mini project');
+        }}
       />
       <div className="card">
         <b className="small">🎤 INTERVIEW QUESTION: "Explain this project."</b>
@@ -833,7 +853,11 @@ function ProjectStage({ sec }: { sec: Section }) {
         notes={p.followUp ? `**INTERVIEW FOLLOW-UP:** ${p.followUp}` : undefined}
         label={tier}
         sectionId={sec.id}
-        onComplete={() => { recordAttempt(stageAttempt(sec.id, 'project'), { done: true, answer: tier }); addXp(30, 'project', 'Project lab build'); }}
+        onComplete={() => {
+          const already = !!stateSnapshot().attempts[stageAttempt(sec.id, 'project')]?.done;
+          recordAttempt(stageAttempt(sec.id, 'project'), { done: true, answer: tier });
+          if (!already) addXp(30, 'project', 'Project lab build');
+        }}
       />
     </div>
   );
@@ -841,15 +865,20 @@ function ProjectStage({ sec }: { sec: Section }) {
 
 function DefenseStage({ sec }: { sec: Section }) {
   const state = useStore();
-  const [answers, setAnswers] = useState<string[]>(() => DEFENSE_QUESTIONS.map((_, i) => state.defenseAnswers[lessonDefenseAnswer(sec.id, i)] ?? ''));
+  const loadAnswers = () => DEFENSE_QUESTIONS.map((_, i) => state.defenseAnswers[lessonDefenseAnswer(sec.id, i)] ?? '');
+  const [answers, setAnswers] = useState<string[]>(loadAnswers);
   const [score, setScore] = useState<{ total: number; per: { pct: number; missing: string[] }[] } | null>(null);
+  // A topic change keeps this component mounted; load the new topic's drafts, not the old ones.
+  useEffect(() => { setAnswers(loadAnswers()); setScore(null); }, [sec.id]);
+  const prevScore = state.attempts[stageAttempt(sec.id, 'defense')]?.score ?? 0;
 
   const submit = () => {
     const sc = defenseScore(answers);
     setScore(sc);
-    recordAttempt(stageAttempt(sec.id, 'defense'), { done: true, score: sc.total });
+    const best = Math.max(prevScore, sc.total);
+    recordAttempt(stageAttempt(sec.id, 'defense'), { done: true, score: best });
     answers.forEach((a, i) => setState((s) => ({ ...s, defenseAnswers: { ...s.defenseAnswers, [lessonDefenseAnswer(sec.id, i)]: a } })));
-    if (sc.total >= 60) addXp(20, 'defense', 'Project defense');
+    if (sc.total >= 60 && prevScore < 60) addXp(20, 'defense', 'Project defense');
   };
 
   return (
@@ -880,12 +909,15 @@ function CheckpointStage({ sec }: { sec: Section }) {
   const state = useStore();
   const missing = missingForMastery(sec, state);
   const { tasks } = sectionProgress(sec, state);
+  const hasBank = stageApplies(sec, 'checkpoint');
+  const prevScore = state.attempts[stageAttempt(sec.id, 'checkpoint')]?.score ?? 0;
 
   const recordSelfCheckpoint = () => {
-    // Self-graded: average of interview/coding/logic/debug/defense gates
-    const pct = Math.round((tasks.interview + tasks.coding + tasks.logic + tasks.debug + tasks.solved + tasks.defense) / 6);
-    recordAttempt(stageAttempt(sec.id, 'checkpoint'), { done: true, score: pct });
-    if (pct >= 70) addXp(30, 'checkpoint', 'Checkpoint passed');
+    // Self-graded average over the gates this topic really has (no debug task must not count as 0).
+    const pct = checkpointScore(sec, state);
+    const best = Math.max(prevScore, pct);
+    recordAttempt(stageAttempt(sec.id, 'checkpoint'), { done: true, score: best });
+    if (best >= 70 && prevScore < 70) addXp(30, 'checkpoint', 'Checkpoint passed');
   };
 
   return (
@@ -903,7 +935,7 @@ function CheckpointStage({ sec }: { sec: Section }) {
         ['Mini project', tasks.mini],
         ['Project Lab build', tasks.project],
         ['Defense ≥ 60', tasks.defense >= 60],
-        ['Checkpoint ≥ 70%', tasks.checkpoint >= 70],
+        ...(hasBank ? [['Checkpoint ≥ 70%', tasks.checkpoint >= 70] as [string, boolean]] : []),
       ] as [string, boolean][]).map(([label, ok]) => (
         <div key={label} className="row spread small" style={{ padding: '3px 0' }}>
           <span>{ok ? '✅' : '❌'} {label}</span>
@@ -932,9 +964,13 @@ function CheckpointStage({ sec }: { sec: Section }) {
           ))}
         </div>
       )}
-      <button className="btn primary" style={{ marginTop: 10 }} onClick={recordSelfCheckpoint}>
-        Record checkpoint (avg of gate scores)
-      </button>
+      {hasBank ? (
+        <button className="btn primary" style={{ marginTop: 10 }} onClick={recordSelfCheckpoint}>
+          Record checkpoint (avg of gate scores)
+        </button>
+      ) : (
+        <p className="small muted" style={{ marginTop: 10 }}>This topic has no checkpoint bank — checkpoint is not a mastery gate here.</p>
+      )}
     </div>
     <StageQnA section={sec} stage="checkpoint" />
     </>

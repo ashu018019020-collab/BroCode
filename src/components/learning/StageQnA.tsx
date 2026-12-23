@@ -44,6 +44,14 @@ export function StageQnA({ section, stage }: { section: Section; stage: string }
   const [focusId, setFocusId] = useState<string | null>(null);
 
   const sectionId = section.id;
+  // A topic change keeps this panel mounted. Reset the local filters and opened checks, or the
+  // previous topic's "Playbook only" filter can hide every question (and its own Clear button).
+  useEffect(() => {
+    setShown(STAGE_PAGE_SIZE);
+    setOnlyPlaybook(false);
+    setChecked({});
+    setFocusId(null);
+  }, [sectionId, stage]);
   /** The course step that owns this lesson's section — the published index's own sections map. */
   const courseIndex = useCourseIndex();
   const teachingCourse = useMemo<TeachingCourse | undefined>(() => {

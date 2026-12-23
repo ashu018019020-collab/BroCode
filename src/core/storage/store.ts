@@ -44,13 +44,33 @@ export const defaultState = (): AppState => ({
   learning: {},
 });
 
-function sanitize(s: AppState): AppState {
+/**
+ * Make a stored or imported record safe for every reader, without dropping good data.
+ *
+ * `importProgress` spreads a learner-supplied JSON file into state; older local records also
+ * predate fields added since. A string where a map is expected (or a missing `settings`/
+ * `streak`/profile field) is how a bad backup put the whole app into its error boundary.
+ */
+export function sanitizeState(s: AppState): AppState {
   if (typeof s.xp !== 'number' || !isFinite(s.xp)) s.xp = 0;
   for (const k of ['mistakes', 'bookmarks'] as const) if (!Array.isArray(s[k])) s[k] = [];
-  for (const k of ['attempts', 'review', 'interviewAnswers', 'defenseAnswers', 'savedCode', 'activity', 'study', 'jobPrep'] as const) if (!s[k] || typeof s[k] !== 'object') s[k] = {};
+  for (const k of ['attempts', 'review', 'interviewAnswers', 'defenseAnswers', 'savedCode', 'activity', 'study', 'jobPrep'] as const) if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {};
   if (!Array.isArray(s.notes)) s.notes = [];
   if (!Array.isArray(s.readNotifs)) s.readNotifs = [];
-  if (!s.profile || typeof s.profile !== 'object') s.profile = defaultState().profile;
+  const baseProfile = defaultState().profile;
+  if (!s.profile || typeof s.profile !== 'object' || Array.isArray(s.profile)) s.profile = baseProfile;
+  if (typeof s.profile.name !== 'string') s.profile.name = '';
+  if (typeof s.profile.goal !== 'string' || !s.profile.goal) s.profile.goal = baseProfile.goal;
+  if (typeof s.profile.level !== 'string' || !s.profile.level) s.profile.level = baseProfile.level;
+  if (typeof s.profile.dailyMinutes !== 'number' || !isFinite(s.profile.dailyMinutes) || s.profile.dailyMinutes <= 0) s.profile.dailyMinutes = baseProfile.dailyMinutes;
+  if (typeof s.profile.onboarded !== 'boolean') s.profile.onboarded = false;
+  if (s.profile.avatar !== undefined && typeof s.profile.avatar !== 'string') delete s.profile.avatar;
+  if (!s.settings || typeof s.settings !== 'object' || Array.isArray(s.settings)) s.settings = { reduceMotion: false };
+  if (typeof s.settings.reduceMotion !== 'boolean') s.settings.reduceMotion = false;
+  if (s.settings.autoAdvance !== undefined && typeof s.settings.autoAdvance !== 'boolean') delete s.settings.autoAdvance;
+  if (!s.streak || typeof s.streak !== 'object' || Array.isArray(s.streak)) s.streak = { current: 0, last: '' };
+  if (typeof s.streak.current !== 'number' || !isFinite(s.streak.current) || s.streak.current < 0) s.streak.current = 0;
+  if (typeof s.streak.last !== 'string') s.streak.last = '';
   // The resume position is optional and may come from an older build, a hand-edited progress file
   // or the account API. Only two strings are ever kept; anything else is discarded rather than being
   // passed to the route builder.
@@ -69,7 +89,7 @@ function load(key = accountStorageKey(KEY)): AppState {
     const raw = localStorage.getItem(key);
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw);
-    return sanitize({ ...defaultState(), ...parsed });
+    return sanitizeState({ ...defaultState(), ...parsed });
   } catch {
     return defaultState();
   }
@@ -182,6 +202,33 @@ export function setAvatar(dataUrl: string) {
   if (avatar && !avatar.ok) avatarNotice = avatarRejection(avatar.reason);
   const value = avatar?.ok ? avatar.value : '';
   setState((s) => ({ ...s, profile: { ...s.profile, avatar: value } }));
+}
+
+/**
+ * Clear the learning record while keeping the learner's profile and preferences.
+ *
+ * The Settings button calls itself a progress reset, and its own note promises that only the
+ * learning record is cleared. `setState(() => defaultState())` also wiped the typed name, avatar,
+ * goal, level, daily target, reduce-motion choice and auto-advance setting. Profile, settings,
+ * bookmarks, job-prep ticks and read notifications stay; counters, attempts, mistakes, review,
+ * written answers, saved code, activity, study time, notes and the resume position are cleared.
+ */
+export function resetLearningState(s: AppState): AppState {
+  return {
+    ...s,
+    xp: 0,
+    streak: { current: 0, last: '' },
+    attempts: {},
+    mistakes: [],
+    review: {},
+    interviewAnswers: {},
+    defenseAnswers: {},
+    savedCode: {},
+    activity: {},
+    study: {},
+    notes: [],
+    learning: {},
+  };
 }
 
 export function addXp(n: number, type?: string, label?: string) {
@@ -470,5 +517,7 @@ export async function importProgress(file: File) {
     delete clean.profile.avatar;
     if (avatar.reason !== 'empty') avatarNotice = avatarRejection(avatar.reason);
   }
-  setState(() => clean);
+  // The rest of the record (settings, streak, learning, profile types) is normalised by the same
+  // guard the local loader uses, so an import cannot land a shape another page cannot read.
+  setState(() => sanitizeState(clean));
 }

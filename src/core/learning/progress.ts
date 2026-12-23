@@ -103,6 +103,20 @@ export function stagePassed(sec: Section, state: AppState, stage: Stage): boolea
   return (tasks[stage] as number) >= (STAGE_PASS[stage] ?? 70);
 }
 
+/**
+ * The Debug stage's stored percentage. The record carries a keyword-rubric `score`; a passing
+ * `done` from an older build (no score) still counts as 100. The score, not the mere existence of
+ * an attempt, is what the 70% gate reads: a weak explanation used to pass the whole stage.
+ */
+function debugPct(state: AppState, sid: string): number {
+  const attempt = state.attempts[debugDone(sid)];
+  if (!attempt) return 0;
+  const raw = typeof attempt.score === 'number' && Number.isFinite(attempt.score)
+    ? attempt.score
+    : (attempt.done ? 100 : 0);
+  return Math.max(0, Math.min(100, Math.round(raw)));
+}
+
 export function sectionProgress(s: Section, state: AppState) {
   const coding = codingTasks(s);
   const debug = debugTasks(s);
@@ -117,9 +131,7 @@ export function sectionProgress(s: Section, state: AppState) {
     logic: s.logic.length
       ? Math.round(100 * s.logic.filter((_, i) => state.attempts[itemAttempt(s.id, 'logic', i)]?.done).length / s.logic.length)
       : 100,
-    debug: debug.length
-      ? Math.round(100 * debug.filter(() => state.attempts[debugDone(s.id)]?.done).length / debug.length)
-      : 0,
+    debug: debug.length ? debugPct(state, s.id) : 0,
     solved: s.solved.length
       ? Math.round(100 * s.solved.filter((_, i) => state.attempts[itemAttempt(s.id, 'solved', i)]?.done).length / s.solved.length)
       : 100,
@@ -155,6 +167,19 @@ export function sectionProgress(s: Section, state: AppState) {
 }
 
 export type ScoreBreakdown = ReturnType<typeof sectionProgress>['scores'];
+
+/**
+ * The Checkpoint's self-graded percentage: the mean of the six practice gates, counting only the
+ * stages this section really has. A topic with no debug task used to average in a hard 0, so even
+ * a learner who met every gate threshold could sit below the 70% checkpoint line forever.
+ */
+export function checkpointScore(s: Section, state: AppState): number {
+  const { tasks } = sectionProgress(s, state);
+  const gates = (['interview', 'coding', 'logic', 'debug', 'solved', 'defense'] as const)
+    .filter((st) => stageApplies(s, st));
+  const sum = gates.reduce((total, st) => total + (tasks[st] as number), 0);
+  return Math.round(sum / gates.length);
+}
 
 export function missingForMastery(s: Section, state: AppState): string[] {
   const { tasks } = sectionProgress(s, state);
