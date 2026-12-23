@@ -125,7 +125,9 @@ test('Generative AI progress is a separate key family with its own certificate r
   assert.equal(generativeCertificate(complete, rubric, ['retrieval', 'safety']).grade, 'excellent');
 });
 
-test('every executable Generative AI sample matches its published output', async () => {
+test('every executable Generative AI sample matches its published output', async (t) => {
+  const python = pythonWithNumpy();
+  if (!python) { t.skip('a local Python with numpy is required for this sample check'); return; }
   const file = await build();
   const cases = [];
   for (const module of file.modules) {
@@ -162,7 +164,7 @@ test('every executable Generative AI sample matches its published output', async
   ].join('\n'));
 
   try {
-    const run = spawnSync(pythonWithNumpy(), [runnerPath, casesPath], {
+    const run = spawnSync(python, [runnerPath, casesPath], {
       encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 120000,
     });
     const marker = run.stdout.indexOf('<<<RESULTS>>>');
@@ -194,7 +196,7 @@ test('Generative AI is wired into the route, course card, workspace and indexes'
   assert.match(page, /sectionKey: \(moduleId, section\) => `gmod:\$\{moduleId\}:\$\{section\}`/);
   assert.match(page, /defaultLevel: 'pro'/);
   assert.match(page, /mobileTabs: true/);
-  assert.match(page, /split: '55\/45'/);
+  assert.match(page, /split: '50\/50'/);
   assert.match(workspace, /'generative-ai'/);
   assert.match(workspace, /persist=\{id === 'agentic-ai' \|\| id === 'generative-ai'\}/);
   assert.match(read('src/core/platform/search.ts'), /route: '\/generative-ai'/);

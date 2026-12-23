@@ -24,7 +24,7 @@ const GENERATIVE_WORKSPACE: NCourseWorkspace = {
   xpLabel: 'Generative AI',
   logo: <GenerativeLogo size={48} />,
   mobileTabs: true,
-  split: '55/45',
+  split: '50/50',
   defaultLevel: 'pro',
 };
 

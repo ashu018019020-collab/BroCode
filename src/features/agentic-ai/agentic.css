@@ -1,4 +1,4 @@
-/* Agentic AI workspace: 55/45 desktop split and Learn/Code tabs on a phone. */
+/* Agentic AI workspace: 50/50 desktop split and Learn/Code tabs on a phone. */
 .agentic-tabs {
   display: none;
   gap: 6px;
@@ -16,12 +16,12 @@
 }
 
 .agentic-pane-learn {
-  flex: 0 0 55%;
-  max-width: 55%;
+  flex: 0 0 50%;
+  max-width: 50%;
 }
 
 .agentic-pane-code {
-  flex: 1 1 45%;
+  flex: 1 1 50%;
 }
 
 .agentic-pane-code > .card {

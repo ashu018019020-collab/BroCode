@@ -84,6 +84,10 @@ test('Deep Learning Colab source and published copies are valid and identical', 
   }
 
   const python = pythonWithNumpy();
+  if (!python) {
+    t.skip('python3 is not available for syntax checking');
+    return;
+  }
   const probe = spawnSync(python, ['-c', 'print("ok")'], { encoding: 'utf8' });
   if (probe.status !== 0) {
     t.skip('python3 is not available for syntax checking');

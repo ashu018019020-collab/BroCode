@@ -106,7 +106,9 @@ test('LLMs progress is a separate key family with its own certificate rule', () 
   assert.equal(llmCertificate(complete, rubric, ['problem', 'evidence']).grade, 'excellent');
 });
 
-test('every executable LLM sample matches its published output', async () => {
+test('every executable LLM sample matches its published output', async (t) => {
+  const python = pythonWithNumpy();
+  if (!python) { t.skip('a local Python with numpy is required for this sample check'); return; }
   const file = await build();
   const cases = [];
   for (const module of file.modules) {
@@ -143,7 +145,7 @@ test('every executable LLM sample matches its published output', async () => {
   ].join('\n'));
 
   try {
-    const run = spawnSync(pythonWithNumpy(), [runnerPath, casesPath], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+    const run = spawnSync(python, [runnerPath, casesPath], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
     const marker = run.stdout.indexOf('<<<RESULTS>>>');
     assert.ok(marker >= 0, run.stderr || run.stdout);
     const results = JSON.parse(run.stdout.slice(marker + 13).trim());

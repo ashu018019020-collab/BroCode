@@ -20,6 +20,8 @@ import {
   stepBriefing, stepTutorContext, stepTutorPrompts, type StepScope,
 } from '../../core/ai/step-tutor';
 import { ScopeTutor } from '../../components/shared/ScopeTutor';
+import { JupyterNotebook } from '../../components/code/JupyterNotebook';
+import { codeSlot } from '../../core/platform/keys';
 import { usePublishTutorScope } from '../../components/shared/tutorScope';
 import { NAV } from '../../app/App';
 import type { LocaleKey } from '../../app/i18n/locales';
@@ -242,7 +244,8 @@ export default function StepPage() {
 
       {/* ------------------------------- lesson ------------------------------ */}
       {tab === 'lesson' && (
-        <>
+        <div className="workbench">
+          <div className="wb-main">
           {!!meta?.topics.length && (
             <div className="card fadeup">
               <b className="small">{t('courses.topics')}</b>
@@ -278,7 +281,21 @@ export default function StepPage() {
               {t('courses.chapters')}: {meta.chapters.join(', ')}
             </p>
           )}
-        </>
+          </div>
+          {/* Study + code side by side, 50/50 (the shared `.workbench` grid). Every course step
+              gets the same Python notebook, so a learner can practise the step without leaving it. */}
+          <aside className="wb-side">
+            <JupyterNotebook
+              storageKey={codeSlot.lesson(course.slug, 'step', no)}
+              title={meta?.title ?? `${t('courses.step')} ${no}`}
+              taskText={[meta?.goal, meta?.topics.length ? `**Topics:** ${meta.topics.join(' · ')}` : ''].filter(Boolean).join('\n\n')}
+              starter={`# Step ${String(no).padStart(2, '0')}: ${meta?.title ?? ''}\n# Goal: ${meta?.goal ?? ''}\n\n# Write your code here\n`}
+              sectionId={ownSections[0]?.id}
+              compact
+              hideAssistant
+            />
+          </aside>
+        </div>
       )}
 
       {/* ------------------------------ practice ----------------------------- */}

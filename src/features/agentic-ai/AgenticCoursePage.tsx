@@ -29,7 +29,7 @@ const AGENTIC_WORKSPACE: NCourseWorkspace = {
   xpLabel: 'Agentic AI Engineering',
   logo: <AgenticLogo size={48} />,
   mobileTabs: true,
-  split: '55/45',
+  split: '50/50',
 };
 
 /**

@@ -156,6 +156,11 @@ interface CodeCellProps {
   onRun: () => void;
   onReset: () => void;
   onSave: () => void;
+  /** The notebook's Program Input text, shared by every cell in this session. */
+  stdin: string;
+  onStdin: (v: string) => void;
+  /** Run this cell with its own input text (sets Program Input first). */
+  onRunWithInput: (text: string) => void;
 }
 
 /**
@@ -190,10 +195,12 @@ function focusNextCell(index: number, from?: HTMLElement | null) {
   next.scrollIntoView({ block: 'nearest' });
 }
 
-function CodeCell({ cell, value, run, execCount, cellIndex, busy, locked, score, onChange, onRun, onReset, onSave }: CodeCellProps) {
+function CodeCell({ cell, value, run, execCount, cellIndex, busy, locked, score, onChange, onRun, onReset, onSave, stdin, onStdin, onRunWithInput }: CodeCellProps) {
   const [tab, setTab] = useState<'out' | 'err' | 'why'>('out');
   const [hint, setHint] = useState(1);
   const shown = run ?? storedOutcome(cell);
+  /** A cell that calls input() gets its Program Input box right under the editor. */
+  const needsInput = /(^|[^\w.])input\s*\(/.test(value);
 
   // A raise should land the learner on the error, not on an empty output pane.
   useEffect(() => { if (run) { setTab(run.ok ? 'out' : 'err'); setHint(1); } }, [run]);
@@ -257,6 +264,27 @@ function CodeCell({ cell, value, run, execCount, cellIndex, busy, locked, score,
         )}
       />
 
+      {needsInput && (
+        <div className="card jup-stdin jup-stdin-cell">
+          <div className="row spread">
+            <span className="small muted">PROGRAM INPUT — one value per line, for input()</span>
+            <button className="btn small" onClick={() => onStdin('')} disabled={!stdin}>Clear</button>
+          </div>
+          <textarea
+            className="nb-editor"
+            spellCheck={false}
+            value={stdin}
+            onChange={(e) => onStdin(e.target.value)}
+            aria-label="Program input for this cell"
+            placeholder="Type the value input() should read"
+            rows={2}
+          />
+          <p className="small muted" style={{ margin: '4px 0 0' }}>
+            This cell calls <code>input()</code>. Type one value per line, then run it again — empty input raises EOFError.
+          </p>
+        </div>
+      )}
+
       {shown ? (
         <div className="nb-out">
           <div className="row resulttabs" style={{ marginBottom: 6 }}>
@@ -287,7 +315,7 @@ function CodeCell({ cell, value, run, execCount, cellIndex, busy, locked, score,
           )}
 
           {tab === 'why' && !shown.ok && (
-            <ExplainPane expl={expl} simple={simple} err={shown.error ?? ''} code={value} slug={cell.id} hint={hint} onHint={() => setHint((h) => h + 1)} hasInput={false} />
+            <ExplainPane expl={expl} simple={simple} err={shown.error ?? ''} code={value} slug={cell.id} hint={hint} onHint={() => setHint((h) => h + 1)} hasInput={needsInput || stdin.length > 0} />
           )}
         </div>
       ) : (
@@ -621,11 +649,12 @@ export function NotebookCells({ cells, slug, compact, stdin: showStdin, showKern
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
 
-  const runCell = useCallback(async (cell: NbCellSpec): Promise<boolean> => {
+  const runCell = useCallback(async (cell: NbCellSpec, stdinOverride?: string): Promise<boolean> => {
     const code = valueOf(cell);
+    const input = stdinOverride ?? stdin;
     setBusy(cell.id);
     persist(cell.id, code);
-    const res = await runPython(code, stdin, slug);
+    const res = await runPython(code, input, slug);
     const outcome: CellRun = {
       ok: res.ok,
       output: res.output ?? '',
@@ -816,6 +845,9 @@ export function NotebookCells({ cells, slug, compact, stdin: showStdin, showKern
             onRun={() => void runCell(cell)}
             onReset={() => resetCell(cell)}
             onSave={() => persist(cell.id, valueOf(cell))}
+            stdin={stdin}
+            onStdin={setStdin}
+            onRunWithInput={(text) => { setStdin(text); void runCell(cell, text); }}
           />
         ),
       )}

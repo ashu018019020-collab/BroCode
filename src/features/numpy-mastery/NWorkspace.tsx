@@ -704,8 +704,8 @@ export interface NCourseWorkspace {
   tools?: ReactNode;
   /** On phones, show one pane at a time with Learn/Code tabs instead of stacking both. */
   mobileTabs?: boolean;
-  /** Desktop reading/code split; `55/45` keeps the lesson wider than the editor. */
-  split?: '55/45';
+  /** Desktop reading/code split: the lesson and the notebook take equal 50/50 halves. */
+  split?: '50/50';
   /** The explanation shown before the learner chooses a language. */
   defaultLevel?: 'simple' | 'pro';
 }
