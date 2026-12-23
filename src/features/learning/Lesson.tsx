@@ -11,7 +11,6 @@ import { STAGES, STAGE_META, sectionProgress, missingForMastery, nextBestAction,
 import { planNextStep, planAhead, nextItemIndex, type NextStep, type RoadmapStep } from '../../core/learning/advance';
 import { stageAttempt, itemAttempt, debugDone, learnView, lessonDefenseAnswer, interviewAnswer, codeSlot } from '../../core/platform/keys';
 import { JupyterNotebook } from '../../components/code/JupyterNotebook';
-import { AssistantCard } from '../../components/shared/AssistantCard';
 import { Chip, ScoreBreakdown } from '../../components/ui/ui';
 import { LessonCoach, SectionHero, StageGrid, UtilityStrip, type HeroStat } from '../../components/learning/SectionChrome';
 import { useI18n } from '../../app/i18n';
@@ -482,9 +481,6 @@ function LearnStage({ sec, sel, onSel }: { sec: Section; sel: number; onSel: (i:
             taskText={cur.tip ? `💡 ${cur.tip}` : undefined}
             sectionId={sec.id}
             compact
-            /* The split column is narrow: the assistant below the code box pushed the cell's
-               output out of the scroll area, and the assistant is one click away in the dock. */
-            hideAssistant
             onComplete={() => recordAttempt(triedKey(sel), { done: true })}
           />
           <p className="small muted" style={{ marginTop: 8 }}>
@@ -558,7 +554,6 @@ function InterviewStage({ sec }: { sec: Section }) {
           {q.tip && <p className="small muted"><b>TIP:</b> {q.tip}</p>}
         </div>
       )}
-      <AssistantCard context={{ sectionId: sec.id, where: `${sec.id} · Interview` }} />
     </div>
     <StageQnA section={sec} stage="interview" />
     {/* The bank holds the same questions with their rubric answers; the hub is the pillar these
@@ -668,7 +663,6 @@ function LogicStage({ sec, idx, onIdx }: { sec: Section; idx: number; onIdx: (i:
           </div>
         )}
       </div>
-      <AssistantCard context={{ sectionId: sec.id, where: `${sec.id} · Logic` }} />
       <StageQnA section={sec} stage="logic" />
     </div>
   );
@@ -746,7 +740,6 @@ function SolvedStage({ sec }: { sec: Section }) {
           )}
         </div>
       ))}
-      <AssistantCard context={{ sectionId: sec.id, where: `${sec.id} · Practice` }} />
       <StageQnA section={sec} stage="solved" />
     </div>
   );
@@ -877,7 +870,6 @@ function DefenseStage({ sec }: { sec: Section }) {
       ))}
       <button className="btn primary" onClick={submit}>Score my defense</button>
       {score && <p className="small">TOTAL: <b>{score.total}/100</b> {score.total >= 60 ? '✅ pass' : '⚠️ keep practicing'}</p>}
-      <AssistantCard context={{ sectionId: sec.id, where: `${sec.id} · Defense` }} />
     </div>
     <StageQnA section={sec} stage="defense" />
     </>
@@ -943,7 +935,6 @@ function CheckpointStage({ sec }: { sec: Section }) {
       <button className="btn primary" style={{ marginTop: 10 }} onClick={recordSelfCheckpoint}>
         Record checkpoint (avg of gate scores)
       </button>
-      <AssistantCard context={{ sectionId: sec.id, where: `${sec.id} · Checkpoint` }} />
     </div>
     <StageQnA section={sec} stage="checkpoint" />
     </>

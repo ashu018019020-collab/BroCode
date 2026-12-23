@@ -19,7 +19,6 @@ import { STEPS, phaseOf } from '../../core/learning/roadmap';
 import {
   stepBriefing, stepTutorContext, stepTutorPrompts, type StepScope,
 } from '../../core/ai/step-tutor';
-import { ScopeTutor } from '../../components/shared/ScopeTutor';
 import { JupyterNotebook } from '../../components/code/JupyterNotebook';
 import { codeSlot } from '../../core/platform/keys';
 import { usePublishTutorScope } from '../../components/shared/tutorScope';
@@ -292,7 +291,6 @@ export default function StepPage() {
               starter={`# Step ${String(no).padStart(2, '0')}: ${meta?.title ?? ''}\n# Goal: ${meta?.goal ?? ''}\n\n# Write your code here\n`}
               sectionId={ownSections[0]?.id}
               compact
-              hideAssistant
             />
           </aside>
         </div>
@@ -521,16 +519,6 @@ export default function StepPage() {
           </div>
         </>
       )}
-
-      {/* ------------------------------- tutor ------------------------------- */}
-      {/* The assistant already knows the app; this scope tells it which step, with the roadmap's
-          own goal and topics, so "explain this" can only mean the page in front of the learner. */}
-      <ScopeTutor
-        kind="step"
-        context={stepTutorContext(stepScope)}
-        prompts={stepTutorPrompts(stepScope)}
-        briefing={stepBriefing(stepScope)}
-      />
 
       {/* ------------------------------- footer ------------------------------ */}
       <div className={`card glow fadeup tone-${phase.tone}`} style={{ marginTop: 16 }}>

@@ -19,7 +19,6 @@ import { portfolioTrio } from '../../core/learning/career';
 import { nextBuild, projectBriefs, projectSummary } from '../../core/learning/project-workspace';
 import type { ProjectBrief } from '../../core/learning/project-workspace';
 import { buildBriefing, buildTutorContext, buildTutorPrompts, type BuildScope } from '../../core/ai/step-tutor';
-import { ScopeTutor } from '../../components/shared/ScopeTutor';
 import { usePublishTutorScope } from '../../components/shared/tutorScope';
 import { Bar, ProgressRing } from '../../components/ui/ui';
 import { toast } from '../../components/ui/Toast';
@@ -269,16 +268,6 @@ export default function ProjectLab() {
                       {p.code && <pre className="codeblock">{p.code.slice(0, 900)}{p.code.length > 900 ? '\n# …' : ''}</pre>}
                       {p.output && <div className="small muted"><b>Expected output:</b> {p.output.slice(0, 120)}</div>}
                       {p.explanation && <p className="small muted">{p.explanation}</p>}
-
-                      {/* The same tutor as the step page, told which build is open: the files, the
-                          architecture, the done-when and the defense question all come from the
-                          brief above — nothing is summarised or invented. */}
-                      <ScopeTutor
-                        kind="build"
-                        context={buildTutorContext(buildScope(p))}
-                        prompts={buildTutorPrompts(buildScope(p))}
-                        briefing={buildBriefing(buildScope(p))}
-                      />
                     </div>
                   )}
 

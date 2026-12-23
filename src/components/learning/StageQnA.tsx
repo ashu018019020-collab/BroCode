@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bot, ListChecks, NotebookPen, Check, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ListChecks, NotebookPen, Check, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useBank, stageQuestions, stageOwnTexts, STAGE_QNA, STAGE_PAGE_SIZE, TYPE_LABEL, isAuthored } from '../../core/data/questions';
 import type { QuestionRecord } from '../../core/data/schema';
 import type { Attempt, Section } from '../../types';
@@ -8,7 +8,6 @@ import { useStore, setState, addXp, addMistake, recordAttempt, useSavedAnswer } 
 import { bankAttempt, codeSlot } from '../../core/platform/keys';
 import { attemptPct, isAnswer, pctText, rubricFor, tally } from '../../core/assessment/accuracy';
 import { JupyterNotebook } from '../code/JupyterNotebook';
-import { AssistantCard } from '../shared/AssistantCard';
 import { TeachingLinks } from './TeachingLinks';
 import { useCourseIndex } from '../../core/data/courses';
 import { courseOfSection } from '../../core/learning/courses';
@@ -223,7 +222,6 @@ function BankItem({
 }) {
   const [open, setOpen] = useState(false);
   const [notebook, setNotebook] = useState(false);
-  const [ai, setAi] = useState(false);
   const [answer, setAnswer] = useSavedAnswer(bankAttempt(q.id));
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const tags = q.tags ?? [];
@@ -278,11 +276,6 @@ function BankItem({
               <NotebookPen size={12} /> {notebook ? 'Close Code Bro' : 'Code Bro'}
             </button>
           )}
-          {/* The local assistant, scoped to THIS question: answer, hint and a rubric percentage of
-              whatever is written above. Lazy — one instance per opened item, never per row. */}
-          <button className={`btn small${ai ? ' primary' : ''}`} onClick={() => setAi((v) => !v)} aria-expanded={ai} title="The answer, a hint, and a percentage for your written answer">
-            <Bot size={12} /> AI
-          </button>
           <button className="btn small" onClick={() => setOpen((v) => !v)}>
             {open ? 'Hide answer' : 'Show answer'}
           </button>
@@ -354,27 +347,6 @@ function BankItem({
           (for playbook items) the chapter, instead of leaving the solution as the only next step. */}
       {(open || attempt?.done === false) && (
         <TeachingLinks question={q} section={section} course={course} wrong={attempt?.done === false} />
-      )}
-
-      {ai && (
-        <div style={{ marginTop: 10 }}>
-          <AssistantCard
-            compact
-            embedded
-            context={{
-              sectionId,
-              where: `${q.sectionId} · ${q.type}`,
-              question: {
-                text: q.question,
-                model: q.answer,
-                mine: answer,
-                sectionId,
-                type: q.type,
-                source: (q.tags ?? []).includes('playbook') ? `Playbook V15 · ch.${pbChapter ?? '?'}` : 'Question Bank',
-              },
-            }}
-          />
-        </div>
       )}
 
       {/* Lazy on purpose: the notebook is a Python kernel plus an editor, so it is built only when

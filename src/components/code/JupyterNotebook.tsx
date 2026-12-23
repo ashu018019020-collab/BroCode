@@ -17,7 +17,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BookOpen, ChevronRight, ExternalLink, Loader } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Chip } from '../ui/ui';
-import { AssistantCard } from '../shared/AssistantCard';
 import { NotebookCells, type NbCellSpec } from './NotebookCells';
 import { notebooksForSection, useNotebooks, type NotebookMeta } from '../../core/data/notebooks';
 import { notebookCellsRunFor } from '../../core/learning/coverage';
@@ -344,12 +343,6 @@ export function JupyterNotebook({
 
       {!hideShelf && <NotebookShelf sectionId={sectionId} compact={compact} />}
 
-      {/* Last thing in the card, under the shelf: "while coding" is where help belongs, and the
-          shelf above it is only ever one collapsed line unless the learner opens it. A caller that
-          already shows the assistant (the split lesson) turns this copy off. */}
-      {!hideAssistant && (
-        <AssistantCard embedded context={{ sectionId, where, code: cellError?.code, error: cellError?.error }} />
-      )}
     </div>
   );
 }

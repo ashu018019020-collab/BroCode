@@ -36,7 +36,6 @@ import { toast } from '../ui/Toast';
 import { NB_DATASETS, NOTEBOOK_LIBS, NOTEBOOK_LIBS_SNIPPET } from '../../core/data/notebooks';
 import { buildIpynb, ipynbFileName } from '../../core/platform/ipynb';
 import { attemptPct, notebookAccuracy, pctText } from '../../core/assessment/accuracy';
-import { AssistantCard } from '../shared/AssistantCard';
 
 /**
  * One notebook-step the caller can offer: the neighbouring notebook in ITS list.
@@ -902,9 +901,6 @@ export function NotebookCells({ cells, slug, compact, stdin: showStdin, showKern
         </div>
       )}
 
-      {/* Under the last cell, so "while coding" is exactly where help is. It receives this
-          notebook's error and code, which is what lets it answer the traceback instead of a topic. */}
-      {assistant && <AssistantCard embedded context={assistantContext} />}
     </div>
   );
 }

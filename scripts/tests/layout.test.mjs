@@ -180,13 +180,12 @@ test('layout: the sidebar has no Learning item, and Courses is the learning home
   assert.ok(!/<PlaybookLayer/.test(home), 'the practice-archive layer is back on the first page');
 });
 
-test('layout: the assistant is the last thing in a notebook card, below the shelf', () => {
-  const shelf = jn.indexOf('{!hideShelf && <NotebookShelf');
-  const assistant = jn.indexOf('<AssistantCard embedded context={{ sectionId, where,');
-  assert.ok(shelf > 0, 'the card still renders the shelf');
-  assert.ok(assistant > shelf, 'the assistant must come after the shelf, not before it');
-  // …and the engine must not also render one under the last cell, or every card shows two.
-  assert.match(jn, /assistant=\{false\}/, 'the panel must switch off the engine\'s own assistant');
+test('layout: the AI assistant lives only in the footer dock, not inside page cards', () => {
+  assert.ok(jn.indexOf('{!hideShelf && <NotebookShelf') > 0, 'the card still renders the shelf');
+  assert.doesNotMatch(jn, /<AssistantCard/, 'the notebook card must not embed the AI box');
+  assert.doesNotMatch(nb, /<AssistantCard/, 'the notebook engine must not embed the AI box');
+  const app = read('src/app/App.tsx');
+  assert.equal((app.match(/<AiDock /g) ?? []).length, 1, 'the dock stays mounted once in the footer');
 });
 
 test('layout: the assistant still receives the error it was moved away from', () => {
@@ -195,7 +194,6 @@ test('layout: the assistant still receives the error it was moved away from', ()
   assert.match(nb, /useEffect\(\(\) => \{ onError\?\.\(lastError\); \}, \[lastError, onError\]\)/);
   assert.match(jn, /const \[cellError, setCellError\] = useState<\{ code: string; error: string \} \| null>\(null\)/);
   assert.match(jn, /onError=\{setCellError\}/);
-  assert.match(jn, /code: cellError\?\.code, error: cellError\?\.error/);
   // A new task clears it, exactly like the cells it describes.
   assert.match(jn, /setShowSol\(false\); setPrefill\(\{ code: '', nonce: 0 \}\); setCellError\(null\);/);
 });

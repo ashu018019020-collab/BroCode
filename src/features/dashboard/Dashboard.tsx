@@ -20,7 +20,6 @@ import { dailyMission } from '../../core/ai/mission';
 import { levelForXp, levelProgress, XP_PER_LEVEL } from '../../core/platform/keys';
 import { dateKey, daySeries, formatDuration, studyStreak, studyTotals, weekTotals } from '../../core/learning/study';
 import { ProgressRing, Bar } from '../../components/ui/ui';
-import { AssistantCard } from '../../components/shared/AssistantCard';
 import { earnedAchievements } from '../../core/platform/achievements';
 import { useUi, setUi } from '../../core/storage/ui';
 import { useI18n } from '../../app/i18n';
@@ -622,7 +621,6 @@ export default function Dashboard() {
           </div>
         </div>
         <div className="grid2" style={{ gridTemplateColumns: '1fr' }}>
-          <AssistantCard />
           <div className="card">
             <h3 className="row" style={{ gap: 8, margin: 0 }}><Award size={16} color="var(--gold)" /> {t('dash.badgeRow')}</h3>
             <div className="statgrid" style={{ marginTop: 10 }}>

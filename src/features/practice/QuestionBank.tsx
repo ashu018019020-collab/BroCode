@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { HubCrumb } from '../../components/learning/SectionChrome';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Bot, ListChecks, Search, ExternalLink, Database, Check, X, RotateCcw, FileText, NotebookPen, Percent, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ListChecks, Search, ExternalLink, Database, Check, X, RotateCcw, FileText, NotebookPen, Percent, ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   useBankManifest, useBank, filterQuestions, countByField, mistakeTypeFor,
   TYPE_LABEL, stageForQuestion, QNA_STAGES, STAGE_QNA, STAGE_PAGE_SIZE, QUESTION_TYPES, DIFFICULTIES, isAuthored,
@@ -21,7 +21,6 @@ import { TeachingLinks } from '../../components/learning/TeachingLinks';
 import { useCourseIndex } from '../../core/data/courses';
 import { courseOfSection } from '../../core/learning/courses';
 import type { TeachingCourse, TeachingSection } from '../../core/learning/teaches';
-import { AssistantCard } from '../../components/shared/AssistantCard';
 import { useCAssessments, useCIndex } from '../../core/data/ccourse';
 import { useCourseBanks } from '../../core/data/course-banks';
 import { CourseLogo } from '../../components/shared/CourseLogo';
@@ -813,7 +812,6 @@ function QuestionCard({
 }) {
   const { t } = useI18n();
   const [notebook, setNotebook] = useState(false);
-  const [ai, setAi] = useState(false);
   const [written, setWritten] = useSavedAnswer(bankAttempt(q.id));
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const rubric = rubricFor(written, q.answer);
@@ -868,11 +866,6 @@ function QuestionCard({
           <Link className="btn small" to={`/lesson/${q.sectionId}/${stageForQuestion(q)}`}>
             <ExternalLink size={12} /> Practice
           </Link>
-          {/* The local assistant, scoped to this item: its answer, a hint, and the percentage of
-              whatever is written below. Lazy — built only for the row the learner opened. */}
-          <button className={`btn small${ai ? ' primary' : ''}`} onClick={() => setAi((v) => !v)} aria-expanded={ai} title="This question's answer, a hint, and the percentage of your answer">
-            <Bot size={12} /> AI
-          </button>
           <button className="btn small primary" onClick={onToggle}>{open ? 'Hide answer' : 'Show answer'}</button>
         </span>
       </div>
@@ -971,27 +964,6 @@ function QuestionCard({
           </Link>
           {q.pdfStage && <span className={`chip ${graded ? 'easy' : 'medium'}`} style={{ marginLeft: 6 }}>{q.pdfStage}</span>}
         </p>
-      )}
-
-      {ai && (
-        <div style={{ marginTop: 10 }}>
-          <AssistantCard
-            compact
-            embedded
-            context={{
-              sectionId: q.sectionId,
-              where: `${q.sectionId} · ${q.type}`,
-              question: {
-                text: q.question,
-                model: q.answer,
-                mine: written,
-                sectionId: q.sectionId,
-                type: q.type,
-                source: playbookChapter(q) ? `Playbook V15 · ch.${playbookChapter(q)}` : 'Question Bank',
-              },
-            }}
-          />
-        </div>
       )}
 
       {notebook && (

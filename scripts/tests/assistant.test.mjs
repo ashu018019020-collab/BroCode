@@ -197,24 +197,39 @@ test('the Dashboard instance is unchanged — no context means the old behaviour
 
 /* ----------------------- it is actually mounted everywhere ------------------ */
 
-test('the assistant renders under the notebook engine, so every notebook surface gets it', () => {
+test('the assistant is mounted only in the footer dock, not under notebooks or lessons', () => {
   const nb = read('src/components/code/NotebookCells.tsx');
-  // Mounted in the ONE shared engine that all notebook surfaces render through
-  // (lesson stages, NotebookShelf, NumPy+Pandas Lab, Final Assessment, Notebook Lab).
-  assert.match(nb, /<AssistantCard embedded context=\{assistantContext\}/);
-  // …and it is fed the live error, cleared when a run succeeds, so it never talks about a bug
-  // that has already been fixed.
+  const surfaces = [
+    'src/components/code/NotebookCells.tsx',
+    'src/components/code/JupyterNotebook.tsx',
+    'src/features/learning/Lesson.tsx',
+    'src/components/learning/StageQnA.tsx',
+    'src/features/dashboard/Dashboard.tsx',
+    'src/features/practice/QuestionBank.tsx',
+    'src/features/c-programming/CLessonPage.tsx',
+    'src/features/labs/Playground.tsx',
+    'src/features/courses/StepPage.tsx',
+    'src/features/projects/ProjectLab.tsx',
+  ];
+  for (const file of surfaces) {
+    assert.doesNotMatch(read(file), /<AssistantCard/, `${file} still embeds the AI box`);
+  }
+  const dock = read('src/components/shared/AiDock.tsx');
+  assert.match(dock, /<AssistantCard/, 'the footer dock renders the one assistant');
+  const app = read('src/app/App.tsx');
+  assert.equal((app.match(/<AiDock /g) ?? []).length, 1, 'the dock is mounted once, in the footer');
+  // The notebook engine still tracks the live error, cleared when a run succeeds, so the footer
+  // dock never talks about a bug that has already been fixed.
   assert.match(nb, /setLastError\(res\.ok \? null : \{ code, error:/);
   assert.match(nb, /sectionId, where: where \?\? whereFromSlug\(slug\)/);
 });
 
-test('all ten lesson stages show the assistant — including the five with no notebook', () => {
+test('lesson stages keep their notebook context and no longer embed the assistant', () => {
   const lesson = read('src/features/learning/Lesson.tsx');
-  for (const stage of ['Interview', 'Logic', 'Practice', 'Defense', 'Checkpoint']) {
-    assert.match(lesson, new RegExp(`<AssistantCard context=\\{\\{ sectionId: sec\\.id, where: \`\\$\\{sec\\.id\\} · ${stage}\``), `stage ${stage} has no assistant`);
-  }
-  // And each stage function that DOES own a notebook must tell the assistant which section it is,
-  // otherwise the bias silently degrades to a cold ask.
+  assert.doesNotMatch(lesson, /<AssistantCard/);
+  const stage = read('src/components/learning/StageQnA.tsx');
+  assert.doesNotMatch(stage, /<AssistantCard/);
+  // Each stage function that owns a notebook still tells it which section it is.
   const calls = lesson.match(/<JupyterNotebook[\s\S]*?\/>/g) ?? [];
   assert.ok(calls.length >= 5, `expected the lesson's notebook call sites, found ${calls.length}`);
   for (const c of calls) assert.match(c, /sectionId=\{sec\.id\}/);
@@ -225,9 +240,7 @@ test('JupyterNotebook forwards the section and a human label down to the engine'
   assert.match(jn, /sectionId=\{sectionId\}/);
   assert.match(jn, /const where = \[sectionId, asLabel\(title\)\]\.filter\(Boolean\)\.join\(' · '\)/);
   assert.match(jn, /where=\{where\}/);
-  // One clipped label, shared by the engine and by the assistant that now sits at the card's end,
-  // so the two can never describe the same place differently.
-  assert.match(jn, /context=\{\{ sectionId, where, code: cellError\?\.code, error: cellError\?\.error \}\}/);
+  assert.doesNotMatch(jn, /<AssistantCard/, 'the notebook card no longer embeds the AI box');
 });
 
 test('the context label is clipped — a strip, not a paragraph', () => {
