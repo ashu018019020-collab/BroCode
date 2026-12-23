@@ -22,24 +22,24 @@
   color-scheme: dark;
 
   /* ---------- ink ---------- */
-  --background: #000000;
-  --background-2: #05070d;
-  --foreground: #e8eefc;
-  --muted-foreground: #93a2c4;
+  --background: #04060f;
+  --background-2: #070b18;
+  --foreground: #e9effd;
+  --muted-foreground: #94a3c6;
 
   /* ---------- surfaces: each step is a real layer ---------- */
-  --card: #0a0d16;
-  --popover: #0d111c;
-  --sunken: #05070d;
-  --code: #04060b;
+  --card: #0a0f1d;
+  --popover: #0d1324;
+  --sunken: #050811;
+  --code: #03050c;
   --secondary: rgba(255, 255, 255, 0.06);
   --input-bg: rgba(255, 255, 255, 0.03);
 
   /* the light that falls ON a surface */
   --lift: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   --lift-strong: inset 0 1px 0 rgba(255, 255, 255, 0.09);
-  --panel-grad: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012));
-  --panel-grad-hi: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.022));
+  --panel-grad: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015));
+  --panel-grad-hi: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.028));
 
   /* ---------- jewellery ---------- */
   --cyan: #22d3ee;
@@ -116,9 +116,9 @@
   --glow: 0 0 24px rgba(34, 211, 238, 0.14);
   --glow-strong: 0 14px 38px rgba(34, 211, 238, 0.24);
   --glow-blue: 0 14px 38px rgba(79, 124, 255, 0.26);
-  --aura-1: radial-gradient(1100px 480px at 82% -12%, rgba(79, 124, 255, .10), transparent 62%);
-  --aura-2: radial-gradient(860px 420px at -6% 106%, rgba(167, 139, 250, .09), transparent 60%);
-  --grid-line: rgba(120, 150, 255, .028);
+  --aura-1: radial-gradient(1100px 480px at 82% -12%, rgba(79, 124, 255, .17), transparent 62%);
+  --aura-2: radial-gradient(860px 420px at -6% 106%, rgba(139, 92, 246, .13), transparent 60%);
+  --grid-line: rgba(120, 150, 255, .04);
 
   --mono: 'Cascadia Code', 'Consolas', 'SF Mono', ui-monospace, monospace;
 
@@ -256,13 +256,13 @@
 
   --shadow-sm: 0 1px 2px rgba(16, 24, 40, .10);
   --shadow: 0 24px 50px rgba(16, 24, 40, .18);
-  --panel-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), 0 12px 28px rgba(16, 24, 40, .12);
+  --panel-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), 0 1px 2px rgba(16, 24, 40, .05), 0 14px 32px rgba(16, 24, 40, .10);
   --glow: 0 0 20px rgba(79, 124, 255, .18);
   --glow-strong: 0 14px 32px rgba(79, 124, 255, .22);
   --glow-blue: 0 14px 32px rgba(79, 124, 255, .22);
-  --aura-1: radial-gradient(1100px 480px at 82% -12%, rgba(79, 124, 255, .10), transparent 62%);
-  --aura-2: radial-gradient(860px 420px at -6% 106%, rgba(167, 139, 250, .10), transparent 60%);
-  --grid-line: rgba(79, 124, 255, .045);
+  --aura-1: radial-gradient(1100px 480px at 82% -12%, rgba(79, 124, 255, .13), transparent 62%);
+  --aura-2: radial-gradient(860px 420px at -6% 106%, rgba(139, 92, 246, .11), transparent 60%);
+  --grid-line: rgba(79, 124, 255, .055);
 
   --hover: rgba(16, 20, 38, .07);
   --hover-border: rgba(79, 124, 255, .40);

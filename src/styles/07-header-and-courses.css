@@ -504,3 +504,20 @@
   .recovery-exit { min-width: 100%; }
 }
 
+/* ---------- dashboard course strip: the continue card leads the eye ---------- */
+.course-continue {
+  border-color: rgb(var(--accent-rgb) / .38);
+  background-image:
+    radial-gradient(280px 140px at 100% 0%, rgb(var(--accent-rgb) / .16), transparent 70%),
+    var(--edge-light), var(--panel-grad);
+  background-size: auto, 100% 1px, 100% 100%; background-repeat: no-repeat, no-repeat, repeat;
+  box-shadow: var(--lift), 0 10px 26px rgb(var(--accent-rgb) / .10);
+}
+.course-continue:hover { box-shadow: var(--lift-strong), 0 12px 30px rgb(var(--accent-rgb) / .2); }
+.course-continue .dc-body b { font-size: .93rem; font-weight: 650; }
+.course-continue .btn.primary { box-shadow: 0 8px 18px rgb(var(--accent-rgb) / .26); }
+.course-chip {
+  border-radius: var(--radius-xl);
+  border-color: rgb(var(--accent-rgb) / .16);
+}
+.course-chip:hover { box-shadow: var(--lift), 0 8px 20px rgb(var(--accent-rgb) / .14); border-color: rgb(var(--accent-rgb) / .45); }

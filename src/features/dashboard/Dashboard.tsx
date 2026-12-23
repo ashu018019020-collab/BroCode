@@ -73,6 +73,13 @@ const MISSION_ICONS: Record<string, typeof BookOpen> = {
   read: BookOpen, interview: Mic2, coding: Code2, logic: Brain, debug: Bug, mini: FolderGit2, explain: Mic2, checkpoint: Flag,
 };
 
+/** Two-letter monogram for the hero avatar when the learner has no profile photo. */
+function monogram(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return 'BC';
+  return (words[0][0] + (words[1]?.[0] ?? '')).toUpperCase();
+}
+
 export default function Dashboard() {
   const { sections } = useCurriculum();
   const state = useStore();
@@ -256,18 +263,28 @@ export default function Dashboard() {
       <section className="hero-band fadeup">
         <div className="hero-grid">
           <div className="hero-id">
-            {/*
-              * The greeting must survive a blank name.
-              *
-              * `profile.name` is empty until the learner gives one (onboarding, or the name typed at
-              * signup). Rendering `{name}.` unconditionally produced "Welcome back, ." for a fresh
-              * account — the old hardcoded seed name was hiding that. The signed-in account is a
-              * legitimate fallback, and with neither the greeting simply drops the name clause.
-              */}
-            <h1>
-              {t('dash.welcome')}{greetingName ? <> <span>{greetingName}.</span></> : null}
-            </h1>
-            <p className="muted small">{t('dash.journey')}</p>
+            <div className="hero-idrow">
+              <span className="hero-avatar" aria-hidden="true">
+                {state.profile.avatar
+                  ? <img src={state.profile.avatar} alt="" />
+                  : <span>{monogram(greetingName || 'BroCode')}</span>}
+                <em className="hero-lvl">LV {level}</em>
+              </span>
+              <div className="hero-idtext">
+                {/*
+                  * The greeting must survive a blank name.
+                  *
+                  * `profile.name` is empty until the learner gives one (onboarding, or the name typed at
+                  * signup). Rendering `{name}.` unconditionally produced "Welcome back, ." for a fresh
+                  * account — the old hardcoded seed name was hiding that. The signed-in account is a
+                  * legitimate fallback, and with neither the greeting simply drops the name clause.
+                  */}
+                <h1>
+                  {t('dash.welcome')}{greetingName ? <> <span>{greetingName}.</span></> : null}
+                </h1>
+                <p className="muted small hero-sub">{t('dash.journey')}</p>
+              </div>
+            </div>
             {/* The goal the learner picked at onboarding, echoed back and one click from changing. */}
             {state.profile.goal && (
               <p className="muted small" style={{ margin: 0 }}>
@@ -364,7 +381,7 @@ export default function Dashboard() {
           { to: '/career', icon: Award, label: t('dash.recPortfolio'), sub: t('dash.recPortfolioSub'), tag: t('dash.tagCareer'), tone: 'green' },
           { to: '/career/workspace', icon: Briefcase, label: t('dash.recCv'), sub: t('dash.recCvSub'), tag: t('dash.tagCareer'), tone: 'green' },
         ].map((r) => (
-          <Link key={r.to} to={r.to} className="tile">
+          <Link key={r.to} to={r.to} className={`tile tone-${r.tone}`}>
             <span className="ic"><r.icon size={17} /></span>
             <span className="t" style={{ flex: 1, minWidth: 0 }}>
               <b>{r.label}</b>
