@@ -40,11 +40,20 @@ test('a missing asset route returns 404 with a short cache, real assets stay imm
   assert.ok(maxAge > 0 && maxAge <= 600, `asset 404 cache must be short, got ${maxAge}s`);
   assert.ok(!/immutable/i.test(cache), 'a 404 must never be cached as immutable');
 
-  const assetHeader = (config.headers ?? [])
-    .filter((h) => h.source === '/assets/(.*)')
-    .flatMap((h) => h.headers)
-    .find((h) => h.key.toLowerCase() === 'cache-control')?.value ?? '';
+  const assetHeader = [
+    ...(config.headers ?? [])
+      .filter((h) => /\/assets\//.test(h.source))
+      .flatMap((h) => h.headers ?? [])
+      .map((h) => ({ key: h.key, value: h.value })),
+    ...routes
+      .filter((r) => /\/assets\//.test(r.src ?? '') && r.headers?.['Cache-Control'])
+      .map((r) => ({ key: 'Cache-Control', value: r.headers['Cache-Control'] })),
+  ].find((h) => h.key.toLowerCase() === 'cache-control')?.value ?? '';
   assert.match(assetHeader, /immutable/, 'real content-hashed assets keep the long immutable cache');
+  const immutableAt = routes.findIndex((r) => /immutable/.test(r.headers?.['Cache-Control'] ?? ''));
+  const notFoundAt = routes.indexOf(notFound);
+  assert.ok(immutableAt >= 0 && immutableAt < filesystemAt, 'the immutable rule runs before the filesystem serves a real asset');
+  assert.ok(notFoundAt > filesystemAt, 'the 404 rule runs only after the filesystem misses');
 
   const security = (config.headers ?? []).flatMap((h) => h.headers).map((h) => h.key);
   for (const key of ['X-Content-Type-Options', 'Referrer-Policy', 'X-Frame-Options', 'Strict-Transport-Security']) {
