@@ -127,6 +127,15 @@ export function authErrorCopy(message: string): string {
   if (text.includes('email rate limit') || text.includes('over_email_send_rate_limit')) {
     return "This project has used up its hourly confirmation emails. Wait about an hour, then try again — or sign in if you already created this account.";
   }
+  /*
+   * Supabase's built-in sender only delivers to the project organization's team members, so any
+   * other address is refused with `email_address_not_authorized` until custom SMTP or the Send
+   * Email hook is set up (docs/guides/auth/testing-auth-flows). No resend can fix that, so the
+   * learner gets the way out that costs no email: sign in if the account was already confirmed.
+   */
+  if (text.includes('email_address_not_authorized') || text.includes('email address not authorized')) {
+    return "This site cannot send emails to this address yet. Try again later, or sign in if your account is already confirmed.";
+  }
   if (text.includes('rate limit') || text.includes('too many requests')) {
     return 'Too many attempts. Wait a minute or two, then try again.';
   }

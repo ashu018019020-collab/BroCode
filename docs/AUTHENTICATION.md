@@ -185,14 +185,22 @@ sign-in that costs no email at all. `RESEND_COOLDOWN_SECONDS` (60) in
 `src/core/auth/messages.ts` holds the inbox screen's resend button for the same reason: a button
 that can be pressed freely spends the whole hour in three clicks.
 
+The built-in sender has a second limit that matters just as much: it sends ONLY to the email
+addresses of the project organization's team members. Every other address is refused with
+`email_address_not_authorized` (Supabase docs, `docs/guides/auth/testing-auth-flows`); on sign-up the
+failure is silent (the call still answers `200`), and the account stays unconfirmed, so the next
+sign-in says "Email not confirmed". The form maps that error to a calm sentence with the way out
+that costs no email: sign in if the account is already confirmed.
+
 The operator fix is one of:
 
 - **Authentication → Emails → SMTP Settings →** add your own SMTP host (Postmark, Resend, SES, a
-  Gmail app password). The project limit becomes your provider's, not Supabase's.
+  Gmail app password). The project limit becomes your provider's, not Supabase's, and mail can
+  reach any address. Saving it in the Dashboard raises the email limit to 30 per hour.
 - **Authentication → Rate Limits →** raise "Emails per hour" after the custom SMTP is in place.
 - Only as a last resort, turn **Confirm email** off — sign-up then returns a session immediately and
-the inbox state disappears. Do not do this to work around the limit on a live project; it removes
-the check that an address belongs to the person typing it.
+  the inbox state disappears. Do not do this to work around the limit on a live project; it removes
+  the check that an address belongs to the person typing it.
 
 Keep a limit on `resend` whatever the sender: the resend button is the one place a learner can send
 mail repeatedly.

@@ -47,6 +47,8 @@ test('auth messages: a developer error becomes an instruction, in the product vo
   assert.match(authErrorCopy('Password should be at least 6 characters'), /at least 8 characters/);
   assert.match(authErrorCopy('Unable to validate email address: invalid format'), /look valid/);
   assert.match(authErrorCopy('Signups not allowed for this instance'), /sign-ups are disabled/);
+  assert.match(authErrorCopy('Email address not authorized'), /cannot send emails to this address yet/);
+  assert.match(authErrorCopy('email_address_not_authorized'), /sign in if your account is already confirmed/);
 });
 
 test('auth messages: a raw exception is console detail, not account copy', () => {
