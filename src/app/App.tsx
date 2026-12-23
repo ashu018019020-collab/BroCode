@@ -903,7 +903,9 @@ function Shell() {
           </div>
         </header>
 
-        <ErrorBoundary>
+        {/* Keyed by path: a crash on one route must not trap the learner on the recovery
+            screen when they pick another destination from the rail. */}
+        <ErrorBoundary key={loc.pathname}>
           <div className="content" ref={contentRef} tabIndex={-1}>
             {/* The offline banner is a STATUS, not an error: the browser's own online/offline
                 events drive it, it disappears on recovery, and every claim in it comes from the

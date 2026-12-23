@@ -162,6 +162,7 @@ export default function CoursesHome() {
     if (!publishedBanks.has('c-programming') || cHidden) return null;
     return (
       <Link
+        key="c-programming"
         to="/c-programming"
         className="course-card cc-simple tone-cyan"
         data-agent-action="course:c-programming"

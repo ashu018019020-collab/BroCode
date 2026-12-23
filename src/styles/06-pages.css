@@ -1189,7 +1189,7 @@ the skill's share of the selected source, and how many of its questions are alre
 .auth-provider { align-items: center; display: flex; gap: 10px; justify-content: center; font-weight: 600; }
 .auth-provider svg { flex: none; }
 .auth-divider { align-items: center; display: flex; gap: 12px; margin-top: 18px; color: var(--muted); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; }
-.auth-divider::before, .auth-divider::after { background: var(--line); content: ''; flex: 1; height: 1px; }
+.auth-divider::before, .auth-divider::after { background: var(--border); content: ''; flex: 1; height: 1px; }
 .auth-divider + .auth-form { margin-top: 12px; }
 /* Forgot-password: a quiet link under the submit button, where a learner looks when sign-in fails. */
 .auth-forgot { display: block; margin-top: 12px; text-align: center; font-size: .86rem; color: var(--cyan); text-decoration: none; }
@@ -1241,7 +1241,7 @@ the skill's share of the selected source, and how many of its questions are alre
 .auth-admin-search input { width: 100%; }
 .auth-table-wrap { overflow-x: auto; }
 .auth-table { width: 100%; min-width: 980px; border-collapse: collapse; text-align: left; }
-.auth-table th, .auth-table td { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.auth-table th, .auth-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
 .auth-table th { color: var(--muted); font-size: .78rem; font-weight: 600; }
 .auth-table td { font-size: .88rem; }
 .auth-table select { min-width: 110px; }

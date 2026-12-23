@@ -40,7 +40,7 @@
     top: 4px;
     z-index: 4;
     padding: 6px;
-    border: 1px solid var(--line, #e3e8ef);
+    border: 1px solid var(--border);
     border-radius: 12px;
     background: var(--bg, #fff);
   }
