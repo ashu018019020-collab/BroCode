@@ -1329,9 +1329,81 @@ the skill's share of the selected source, and how many of its questions are alre
 }
 .dash-foot > svg { flex: none; color: var(--violet); }
 
+/* ---------- dashboard polish: one hero CTA, one progress panel, tighter rhythm ---------- */
+.hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(230px, 280px); }
+.dash-page .sec-head { margin: 22px 0 10px; }
+.dash-page .sec-head h2 { display: inline-flex; align-items: center; gap: 7px; font-size: 1.06rem; letter-spacing: -.02em; }
+.dash-page .dash-rec { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+
+/* The hero's wash is built from the theme accent, so light and dark each get their own hue
+   instead of the same fixed cyan/violet gradient over both. */
+.hero-band {
+  padding: 26px 28px 24px; margin: 14px 0 16px;
+  background-image:
+    radial-gradient(560px 230px at 94% -24%, rgb(var(--accent-rgb) / .18), transparent 68%),
+    linear-gradient(125deg, rgb(var(--accent-rgb) / .07), transparent 48%),
+    var(--edge-light),
+    var(--panel-grad);
+  background-size: auto, auto, 100% 1px, 100% 100%;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+  box-shadow: var(--panel-shadow), 0 22px 54px rgb(var(--accent-rgb) / .07);
+}
+.hero-band::after { background: radial-gradient(circle, rgb(var(--accent-rgb) / .16), transparent 70%); }
+.hero-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.hero-cta .btn.primary { padding: 9px 15px; box-shadow: 0 10px 24px rgb(var(--accent-rgb) / .28); }
+
+/* The overall ring, its label and today's target live in ONE panel, so the group reads as a
+   progress card at every width instead of loose items centred in a row. On a wide screen it is a
+   stacked gauge in the hero's third column; below 1180px it turns into a compact ring + text row. */
+.hero-progress {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: center; justify-items: center;
+  text-align: center; min-width: 0;
+  padding: 14px 16px; border-radius: var(--radius-xl);
+  border: 1px solid var(--border); background-color: var(--card);
+  background-image: var(--edge-light), var(--panel-grad);
+  background-size: 100% 1px, 100% 100%; background-repeat: no-repeat, repeat;
+  box-shadow: var(--lift);
+}
+.hero-progress .hero-ring { display: flex; align-items: center; justify-content: center; }
+.hp-text { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; width: 100%; }
+.hp-title { font-size: .66rem; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.hp-meta { max-width: 100%; font-size: .8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hp-bar { display: block; width: 100%; height: 5px; border-radius: 99px; background: var(--track); overflow: hidden; margin-top: 5px; }
+.hp-bar > i { display: block; height: 100%; border-radius: 99px; background-image: var(--accent-grad); }
+.hero-progress .dash-target {
+  grid-column: 1 / -1; align-items: stretch; max-width: none; width: 100%; margin-top: 0; padding-top: 9px;
+  text-align: left; border-top: 1px solid var(--border);
+}
+
+.dash-page .kpi-row { grid-template-columns: repeat(auto-fit, minmax(158px, 1fr)); gap: 10px; margin: 14px 0 4px; }
+.dash-page .kpi {
+  padding: 13px 14px;
+  background-image: linear-gradient(135deg, rgb(var(--accent-rgb) / .11), transparent 62%), var(--edge-light), var(--panel-grad);
+  background-size: 100% 100%, 100% 1px, 100% 100%; background-repeat: no-repeat, no-repeat, repeat;
+}
+.dash-page .kpi .ic { width: 34px; height: 34px; }
+
+/* The first open mission row is the next thing to do: clear it out of the list with its own
+   border and a lit left edge, so "kya karun?" is answered at a glance. */
+.dash-plan .mission-row { border-radius: var(--radius-md); transition: background-color .14s ease; }
+.dash-plan .mission-row.next {
+  margin: 2px 0; padding: 9px 10px; border: 1px solid var(--border); background-color: var(--panel);
+  box-shadow: inset 3px 0 0 var(--green);
+}
+.dash-plan .mission-row.next .t b { font-weight: 650; }
+
 @media (max-width: 1180px) {
-  .hero-grid { grid-template-columns: minmax(0, 1fr); }
-  .hero-ring { flex-direction: row; justify-content: center; gap: 12px; }
+  .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .hero-progress { width: 100%; grid-template-columns: auto minmax(0, 1fr); gap: 10px 16px; justify-items: stretch; text-align: left; }
+  .hp-text { align-items: flex-start; }
+}
+@media (max-width: 600px) {
+  .hero-band { padding: 16px 14px; }
+  .hero-band h1 { font-size: 1.42rem; margin-bottom: 2px; }
+  .hero-cta .btn { flex: 1 1 auto; justify-content: center; }
+  .hero-progress { padding: 12px; gap: 8px 12px; }
+  .dash-page .kpi { padding: 11px 12px; }
+  .dash-page .sec-head { margin: 18px 0 8px; }
 }
 @media (max-width: 900px) { .dash-achrow { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) {

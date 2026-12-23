@@ -279,9 +279,14 @@ export default function Dashboard() {
             <div className="row dash-tags">
               <span className="dash-tag tone-violet"><Sparkles size={13} /> {t('dash.chip')}</span>
             </div>
-            <Link className="btn small" to="/workspace" style={{ marginTop: 10 }}>
-              {t('workspace.openWorkspace')}
-            </Link>
+            <div className="hero-cta">
+              <Link className="btn primary" to={resume.route} title={resume.reason}>
+                <Play size={14} /> {t('dash.continue')} <ArrowRight size={14} />
+              </Link>
+              <Link className="btn" to="/workspace">
+                {t('workspace.openWorkspace')}
+              </Link>
+            </div>
           </div>
 
           <div className="hero-snap">
@@ -311,10 +316,15 @@ export default function Dashboard() {
             </div>
           </div>
 
-          <div className="hero-ring">
-            <ProgressRing pct={overall} size={118} label={`${overall}%`} />
-            <span className="muted small">{t('dash.overall')} · {sections.length} {t('dash.sectionsShort')}</span>
-            <span className="chip">{state.xp} XP</span>
+          <div className="hero-progress">
+            <div className="hero-ring">
+              <ProgressRing pct={overall} size={104} label={`${overall}%`} />
+            </div>
+            <div className="hp-text">
+              <span className="hp-title">{t('dash.overall')}</span>
+              <span className="hp-meta">{sections.length} {t('dash.sectionsShort')} · {state.xp} XP</span>
+              <span className="hp-bar" aria-hidden="true"><i style={{ width: `${overall}%` }} /></span>
+            </div>
             {/* Today against the learner's own daily target — both sides are real numbers. */}
             {targetPct !== null && (
               <div className="dash-target">
@@ -322,7 +332,7 @@ export default function Dashboard() {
                   <span>{t('dash.dailyTarget')}</span>
                   <span>{formatDuration(study.today)} {t('dash.ofTarget', { n: dailyTarget })}</span>
                 </span>
-                <span className="snap-bar"><i style={{ width: `${targetPct}%` }} /></span>
+                <span className="hp-bar"><i style={{ width: `${targetPct}%` }} /></span>
               </div>
             )}
           </div>
@@ -347,7 +357,7 @@ export default function Dashboard() {
       {/* 2b — RECOMMENDED: the four pillars a learner reaches for when they are not sure where to go
              next. Pure navigation — no figure is invented here, and every destination is a real hub. */}
       <div className="sec-head"><h2>{t('dash.recommended')}</h2><span className="line" /></div>
-      <div className="tile-grid">
+      <div className="tile-grid dash-rec">
         {[
           { to: '/projects', icon: FolderGit2, label: t('dash.recProject'), sub: t('dash.recProjectSub'), tag: t('dash.tagProject'), tone: 'violet' },
           { to: '/labs', icon: Sparkles, label: t('dash.recLab'), sub: t('dash.recLabSub'), tag: t('dash.tagLab'), tone: 'cyan' },

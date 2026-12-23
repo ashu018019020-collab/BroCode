@@ -12,7 +12,7 @@ export function ProgressRing({ pct, size = 54, label, text }: { pct: number; siz
   return (
     <div className="ring" title={label ?? `${pct}%`}>
       <svg width={size} height={size}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="5" />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--track)" strokeWidth="5" />
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="url(#rg)" strokeWidth="5" strokeDasharray={c} strokeDashoffset={off} strokeLinecap="round" />
         <defs>
           <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1">
