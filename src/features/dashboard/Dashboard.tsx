@@ -22,7 +22,7 @@ import { dateKey, daySeries, formatDuration, studyStreak, studyTotals, weekTotal
 import { ProgressRing, Bar } from '../../components/ui/ui';
 import { earnedAchievements } from '../../core/platform/achievements';
 import { useUi, setUi } from '../../core/storage/ui';
-import { useI18n } from '../../app/i18n';
+import { countUnit, useI18n } from '../../app/i18n';
 import { useCourseIndex, useSectionPct } from '../../core/data/courses';
 import { useCIndex } from '../../core/data/ccourse';
 import { checkpointKey } from '../../core/learning/ccourse';
@@ -311,7 +311,7 @@ export default function Dashboard() {
               <div className="snap tone-cyan">
                 <span className="l">{t('dash.studyToday')}</span>
                 <b>{formatDuration(study.today)}</b>
-                <span className="sub">{study.totals.activeDays} {t('dash.activeDays')}</span>
+                <span className="sub">{study.totals.activeDays} {countUnit(t, study.totals.activeDays, 'dash.activeDay', 'dash.activeDays')}</span>
               </div>
               <div className="snap tone-violet">
                 <span className="l">{t('dash.week')}</span>
@@ -320,7 +320,7 @@ export default function Dashboard() {
               </div>
               <div className="snap tone-amber">
                 <span className="l">{t('dash.levelStreak')}</span>
-                <b>{streak}<small> {t('dash.days')}</small></b>
+                <b>{streak}<small> {countUnit(t, streak, 'dash.day', 'dash.days')}</small></b>
                 <span className="sub"><Flame size={11} /> {t('dash.streakSub')}</span>
               </div>
               <div className="snap tone-green">
@@ -338,7 +338,7 @@ export default function Dashboard() {
             </div>
             <div className="hp-text">
               <span className="hp-title">{t('dash.overall')}</span>
-              <span className="hp-meta">{sections.length} {t('dash.sectionsShort')} · {state.xp} XP</span>
+              <span className="hp-meta">{sections.length} {countUnit(t, sections.length, 'dash.sectionUnit', 'dash.sectionsShort')} · {state.xp} XP</span>
               <span className="hp-bar" aria-hidden="true"><i style={{ width: `${overall}%` }} /></span>
             </div>
             {/* Today against the learner's own daily target — both sides are real numbers. */}
@@ -410,11 +410,11 @@ export default function Dashboard() {
                 <span className="dc-next">
                   {targetCertain
                     ? `${t('courses.step')} ${String(targetStepNo).padStart(2, '0')} · ${targetStep?.title ?? ''}`
-                    : `${courseTarget.steps.length} ${t('courses.stepsUnit')} · ${courseTarget.counts.total} ${t('courses.itemsUnit')}`}
+                    : `${courseTarget.steps.length} ${countUnit(t, courseTarget.steps.length, 'courses.stepUnit', 'courses.stepsUnit')} · ${courseTarget.counts.total} ${countUnit(t, courseTarget.counts.total, 'courses.itemUnit', 'courses.itemsUnit')}`}
                 </span>
                 <span className="dc-meta">
                   {targetCertain
-                    ? `${targetClear}/${targetSections} ${t('courses.sectionsUnit')}`
+                    ? `${targetClear}/${targetSections} ${countUnit(t, targetSections, 'courses.sectionUnit', 'courses.sectionsUnit')}`
                     : t('courses.noSections')}
                 </span>
               </span>
@@ -434,8 +434,8 @@ export default function Dashboard() {
                     <b>{c.name}</b>
                     <span className="dc-meta">
                       {pct !== null
-                        ? `${sectionsClear(c, sectionPct)}/${total} ${t('courses.sectionsUnit')}`
-                        : `${c.counts.total} ${t('courses.itemsUnit')}`}
+                        ? `${sectionsClear(c, sectionPct)}/${total} ${countUnit(t, total, 'courses.sectionUnit', 'courses.sectionsUnit')}`
+                        : `${c.counts.total} ${countUnit(t, c.counts.total, 'courses.itemUnit', 'courses.itemsUnit')}`}
                     </span>
                   </span>
                   {pct !== null && <ProgressRing pct={pct} size={30} />}
@@ -453,12 +453,12 @@ export default function Dashboard() {
                   className="course-chip tone-cyan"
                   data-agent-action="course:c-programming"
                   data-agent-label="C Programming"
-                  title={`C Programming — ${done}/${total} ${t('dash.modulesUnit')}`}
+                  title={`C Programming — ${done}/${total} ${countUnit(t, total, 'dash.moduleUnit', 'dash.modulesUnit')}`}
                 >
                   <CLogo size={28} />
                   <span className="dc-body">
                     <b>C Programming</b>
-                    <span className="dc-meta">{done}/{total} {t('dash.modulesUnit')}</span>
+                    <span className="dc-meta">{done}/{total} {countUnit(t, total, 'dash.moduleUnit', 'dash.modulesUnit')}</span>
                   </span>
                   <ProgressRing pct={pct} size={30} />
                 </Link>
@@ -475,12 +475,12 @@ export default function Dashboard() {
                   className="course-chip tone-amber"
                   data-agent-action="course:java-programming"
                   data-agent-label="Java Programming"
-                  title={`Java Programming — ${done}/${total} ${t('dash.modulesUnit')}`}
+                  title={`Java Programming — ${done}/${total} ${countUnit(t, total, 'dash.moduleUnit', 'dash.modulesUnit')}`}
                 >
                   <JLogo size={28} />
                   <span className="dc-body">
                     <b>Java Programming</b>
-                    <span className="dc-meta">{done}/{total} {t('dash.modulesUnit')}</span>
+                    <span className="dc-meta">{done}/{total} {countUnit(t, total, 'dash.moduleUnit', 'dash.modulesUnit')}</span>
                   </span>
                   <ProgressRing pct={pct} size={30} />
                 </Link>
@@ -643,7 +643,7 @@ export default function Dashboard() {
             <div className="statgrid" style={{ marginTop: 10 }}>
               <div className="stat"><div className="n">{mastered.length}</div><div className="l">{t('dash.topicsDone')}</div></div>
               <div className="stat"><div className="n">{streak}d</div><div className="l">{t('dash.levelStreak')}</div></div>
-              <div className="stat"><div className="n">{weekXp}</div><div className="l">XP · 7 {t('dash.days')}</div></div>
+              <div className="stat"><div className="n">{weekXp}</div><div className="l">XP · 7 {countUnit(t, 7, 'dash.day', 'dash.days')}</div></div>
               <div className="stat"><div className="n">{formatDuration(study.totals.seconds)}</div><div className="l">{t('dash.allTime')}</div></div>
             </div>
             <div className="goalbar" style={{ marginTop: 12, border: 'none', padding: 0 }}>

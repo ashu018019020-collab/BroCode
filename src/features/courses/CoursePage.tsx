@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { ChevronRight, Play, Target } from 'lucide-react';
-import { useI18n } from '../../app/i18n';
+import { countUnit, useI18n } from '../../app/i18n';
 import { CourseLogo } from '../../components/shared/CourseLogo';
 import { ProgressRing } from '../../components/ui/ui';
 import { useCourse, useCourseIndex, useCourseMeasures } from '../../core/data/courses';
@@ -74,13 +74,13 @@ function CatalogCoursePage({ slug }: { slug: string }) {
               <div className="chip" style={{ marginBottom: 6 }}>{t('courses.courseChip')}</div>
               <h1 style={{ margin: 0 }}>{course.name}</h1>
               <div className="row small muted" style={{ gap: 8, marginTop: 6 }}>
-                <span>{course.steps.length} {t('courses.stepsUnit')}</span>
+                <span>{course.steps.length} {countUnit(t, course.steps.length, 'courses.stepUnit', 'courses.stepsUnit')}</span>
                 <span>·</span>
-                <span>{course.counts.total} {t('courses.itemsUnit')}</span>
+                <span>{course.counts.total} {countUnit(t, course.counts.total, 'courses.itemUnit', 'courses.itemsUnit')}</span>
                 {!!Object.keys(course.sections).length && (
                   <>
                     <span>·</span>
-                    <span>{Object.keys(course.sections).length} {t('courses.sectionsUnit')}</span>
+                    <span>{Object.keys(course.sections).length} {countUnit(t, Object.keys(course.sections).length, 'courses.sectionUnit', 'courses.sectionsUnit')}</span>
                   </>
                 )}
               </div>
@@ -110,8 +110,8 @@ function CatalogCoursePage({ slug }: { slug: string }) {
               <ProgressRing pct={progress.pct} size={64} label={`${t('courses.progress')} — ${progress.pct}%`} />
             )}
             <div className="small muted" style={{ lineHeight: 1.7 }}>
-              <div><b>{progress.steps.clear}</b> / {progress.steps.total} {t('courses.stepsClear')}</div>
-              <div><b>{progress.items.touched}</b> / {progress.items.total} {t('courses.itemsStarted')}</div>
+              <div><b>{progress.steps.clear}</b> / {progress.steps.total} {countUnit(t, progress.steps.total, 'courses.stepClear', 'courses.stepsClear')}</div>
+              <div><b>{progress.items.touched}</b> / {progress.items.total} {countUnit(t, progress.items.total, 'courses.itemStarted', 'courses.itemsStarted')}</div>
             </div>
             <Link
               className="btn primary small"

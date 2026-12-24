@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ChevronRight, GraduationCap, Play, Route } from 'lucide-react';
-import { useI18n } from '../../app/i18n';
+import { countUnit, useI18n } from '../../app/i18n';
 import { CourseLogo } from '../../components/shared/CourseLogo';
 import { useCourseIndex, useSectionPct } from '../../core/data/courses';
 import { useCoursePlacements } from '../../core/data/course-placement';
@@ -72,6 +72,10 @@ export default function CoursesHome() {
    */
   const visible = withoutHidden(courses, placements);
   const cHidden = Boolean(placementOf('c-programming', placements)?.hidden);
+  const courseCount = visible.length + (cHidden ? 0 : 1) + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1
+    + ['numpy-mastery', 'pandas-mastery', 'cpp-mastery', 'html-mastery', 'css-mastery', 'mysql-masterclass', 'sqlite-masterclass', 'dbms-masterclass']
+      .filter((id) => publishedBanks.has(id)).length
+    + ownerVisible.length;
 
   /** Section mastery, used only to pick the next course the Continue strip offers. */
   const pctFor = (card: CourseCard) => sectionAvg(card, pctOf);
@@ -454,14 +458,9 @@ export default function CoursesHome() {
             <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
               {/* Java and the five mastery banks are real cards below, so they are counted here
                   too — the header must agree with the grid. */}
-              <span className="chip">
-                {visible.length + (cHidden ? 0 : 1) + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1
-                  + ['numpy-mastery', 'pandas-mastery', 'cpp-mastery', 'html-mastery', 'css-mastery', 'mysql-masterclass', 'sqlite-masterclass', 'dbms-masterclass']
-                    .filter((id) => publishedBanks.has(id)).length
-                  + ownerVisible.length} {t('courses.coursesUnit')}
-              </span>
-              <span className="chip">{steps} {t('courses.stepsUnit')}</span>
-              <span className="chip">{index.totals.items} {t('courses.itemsUnit')}</span>
+              <span className="chip">{courseCount} {countUnit(t, courseCount, 'courses.courseUnit', 'courses.coursesUnit')}</span>
+              <span className="chip">{steps} {countUnit(t, steps, 'courses.stepUnit', 'courses.stepsUnit')}</span>
+              <span className="chip">{index.totals.items} {countUnit(t, index.totals.items, 'courses.itemUnit', 'courses.itemsUnit')}</span>
             </div>
           )}
         </div>

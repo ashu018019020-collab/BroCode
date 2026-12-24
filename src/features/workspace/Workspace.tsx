@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronRight, Compass, Play, Target } from 'lucide-react';
-import { useI18n } from '../../app/i18n';
+import { countUnit, useI18n } from '../../app/i18n';
 import { CourseLogo } from '../../components/shared/CourseLogo';
 import { ProgressRing } from '../../components/ui/ui';
 import { useCourseIndex, useSectionPct } from '../../core/data/courses';
@@ -116,7 +116,7 @@ export default function Workspace() {
                 <span>{target.stepsClear}/{target.stepsTotal} {t('workspace.stepsClear')}</span>
               )}
               {target.sectionsTotal > 0 && (
-                <span>{target.sectionsCleared}/{target.sectionsTotal} {t('courses.sectionsUnit')}</span>
+                <span>{target.sectionsCleared}/{target.sectionsTotal} {countUnit(t, target.sectionsTotal, 'courses.sectionUnit', 'courses.sectionsUnit')}</span>
               )}
             </div>
 

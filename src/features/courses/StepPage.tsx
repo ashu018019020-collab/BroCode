@@ -3,7 +3,7 @@ import {
   BookOpen, ChevronLeft, ChevronRight, FileText, FlaskConical, Layers, ListChecks,
   Mic2, NotebookPen, Shield, Target, Timer, Bot,
 } from 'lucide-react';
-import { useI18n } from '../../app/i18n';
+import { countUnit, useI18n } from '../../app/i18n';
 import { CourseLogo } from '../../components/shared/CourseLogo';
 import { ProgressRing } from '../../components/ui/ui';
 import { useCurriculum } from '../../core/data/curriculum';
@@ -215,8 +215,8 @@ export default function StepPage() {
                 <ProgressRing pct={measure.pct} size={52} />
                 <span className="small muted">
                   {measure.source === 'items'
-                    ? `${measure.touched}/${measure.items} ${t('courses.itemsStarted')}`
-                    : `${ownSections.length} ${t('courses.sectionsUnit')} · ${t('courses.bySections')}`}
+                    ? `${measure.touched}/${measure.items} ${countUnit(t, measure.items, 'courses.itemStarted', 'courses.itemsStarted')}`
+                    : `${ownSections.length} ${countUnit(t, ownSections.length, 'courses.sectionUnit', 'courses.sectionsUnit')} · ${t('courses.bySections')}`}
                 </span>
               </>
             ) : (
@@ -305,7 +305,7 @@ export default function StepPage() {
               {bySubtype(items).map((group) => (
                 <Link key={group.key} className="q-row tone-violet" to="/playbook">
                   <span className="ic"><FlaskConical size={14} /></span>
-                  <span className="t">{subLabel(group.key)} · {group.items.length} {t('courses.itemsUnit')}</span>
+                  <span className="t">{subLabel(group.key)} · {group.items.length} {countUnit(t, group.items.length, 'courses.itemUnit', 'courses.itemsUnit')}</span>
                   <span className="small muted">{t('courses.openArchive')}</span>
                   <ChevronRight size={14} />
                 </Link>
@@ -363,7 +363,7 @@ export default function StepPage() {
                   <Link key={group.key} className="q-row tone-purple" to={route}>
                     <span className="ic"><Icon size={14} /></span>
                     <span className="t">
-                      {subLabel(group.key)} · {group.items.length} {t('courses.itemsUnit')}
+                      {subLabel(group.key)} · {group.items.length} {countUnit(t, group.items.length, 'courses.itemUnit', 'courses.itemsUnit')}
                       {group.key === 'mock' && group.items[0]?.title ? ` — ${group.items[0].title.slice(0, 48)}` : ''}
                     </span>
                     <ChevronRight size={14} />
@@ -457,7 +457,7 @@ export default function StepPage() {
                   <Link key={page} className="q-row tone-violet" to={`/pdf/playbook/${page}`}>
                     <span className="ic"><FileText size={14} /></span>
                     <span className="t">p.{page}</span>
-                    <span className="small muted">{n} {t('courses.itemsUnit')}</span>
+                    <span className="small muted">{n} {countUnit(t, n, 'courses.itemUnit', 'courses.itemsUnit')}</span>
                     <ChevronRight size={14} />
                   </Link>
                 ))}
@@ -486,7 +486,7 @@ export default function StepPage() {
                 <Link className="q-row tone-cyan" to={`/pdf/${guidePages[0]}`}>
                   <span className="ic"><FileText size={14} /></span>
                   <span className="t">{t('courses.pdfRange')}: p.{guidePages[0]}–p.{guidePages[guidePages.length - 1]}</span>
-                  <span className="small muted">{guidePages.length} {t('courses.pdfPagesUnit')}</span>
+                  <span className="small muted">{guidePages.length} {countUnit(t, guidePages.length, 'courses.pdfPageUnit', 'courses.pdfPagesUnit')}</span>
                   <ChevronRight size={14} />
                 </Link>
               </div>
