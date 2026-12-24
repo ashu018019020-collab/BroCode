@@ -41,6 +41,9 @@ jobs:
       - name: Install pandas for executed fixtures
         run: python -m pip install --disable-pip-version-check pandas==3.0.6
 
+      - name: Install notebook test packages
+        run: python -m pip install --disable-pip-version-check scikit-learn xgboost
+
       - name: Coverage guard
         run: npm run pandas-coverage:check
 
@@ -67,3 +70,21 @@ jobs:
 
       - name: ML freshness rejects date drift and CRLF
         run: node --test scripts/tests/ml-freshness.test.mjs
+
+      - name: Notebook and sample parity tests
+        run: >-
+          node --test
+          scripts/tests/agentic-course.test.mjs
+          scripts/tests/dcourse.test.mjs
+          scripts/tests/dl-colab.test.mjs
+          scripts/tests/generative-course.test.mjs
+          scripts/tests/llms.test.mjs
+          scripts/tests/ml-capstone.test.mjs
+          scripts/tests/ml-course.test.mjs
+          scripts/tests/ml-labs.test.mjs
+          scripts/tests/ncourse.test.mjs
+          scripts/tests/notebooks.test.cjs
+          scripts/tests/numpy-bank.test.mjs
+          scripts/tests/numpy-bench.test.mjs
+          scripts/tests/numpy-datetime.test.mjs
+          scripts/tests/pandas-answer.test.mjs
