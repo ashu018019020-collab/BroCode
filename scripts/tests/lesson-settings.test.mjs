@@ -233,3 +233,32 @@ test('imported or stored state with broken settings/streak/profile shapes is nor
   const source = read('src/core/storage/store.ts');
   assert.match(source, /setState\(\(\) => sanitizeState\(clean\)\)/, 'importProgress runs the same normaliser');
 });
+
+test('stored state clamps a negative XP and drops non-numeric study/activity entries', () => {
+  const broken = store.sanitizeState({
+    ...blank(),
+    xp: -500,
+    study: { '2026-12-23': 600, '2026-12-24': 'oops', bad: null },
+    activity: { '2026-12-23': 10, '2026-12-24': NaN },
+  });
+  assert.equal(broken.xp, 0, 'a negative XP from a hand-edited or imported record is reset');
+  assert.deepEqual(broken.study, { '2026-12-23': 600 }, 'only real numbers survive in the study log');
+  assert.deepEqual(broken.activity, { '2026-12-23': 10 }, 'only real numbers survive in the activity map');
+});
+
+test('manual study log accepts only a real day up to today', async () => {
+  const study = await load('src/core/learning/study.ts');
+  assert.equal(study.isCalendarDay('2026-12-24', '2026-12-25'), true);
+  assert.equal(study.isCalendarDay('2026-12-25', '2026-12-25'), true, 'today is allowed');
+  assert.equal(study.isCalendarDay('2026-12-26', '2026-12-25'), false, 'a future day is refused');
+  assert.equal(study.isCalendarDay('2026-02-31', '2026-12-25'), false, 'a day that does not exist is refused');
+  assert.equal(study.isCalendarDay('not-a-date', '2026-12-25'), false);
+
+  const progress = read('src/features/progress/Progress.tsx');
+  assert.match(progress, /const dateOk = isCalendarDay\(date, todayKey\);/);
+  assert.match(progress, /const valid = dateOk &&/, 'the Log time button uses the real-date rule');
+  // The remove-photo control is a sibling button, never a clickable span nested inside the
+  // avatar button (nested interactive elements are invalid and unreachable by keyboard).
+  assert.ok(!/pick-x[^>]*onClick=\{\(e\) => \{ e\.stopPropagation/.test(progress), 'no clickable span inside the photo button');
+  assert.match(progress, /className="pick-x"[\s\S]{0,160}type="button"/);
+});

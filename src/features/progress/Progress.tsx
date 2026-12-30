@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useCurriculum } from '../../core/data/curriculum';
 import { useStore, addStudySeconds, setAvatar, today, takeAvatarNotice } from '../../core/storage/store';
+import { isCalendarDay } from '../../core/learning/study';
 import { sectionProgress, isMastered } from '../../core/learning/progress';
 import { accuracyLine, bankAccuracy, bankAccuracyBySection, interviewAccuracy, pctText } from '../../core/assessment/accuracy';
 import { levelForXp, levelProgress, XP_PER_LEVEL } from '../../core/platform/keys';
@@ -214,23 +215,34 @@ export default function ProgressPage() {
       {/* ---------- profile ---------- */}
       <div className="card dash-hero">
         <div className="dash-id">
-          <button
-            className="dash-avatar"
-            onClick={() => avatarFile.current?.click()}
-            title={state.profile.avatar ? 'Change photo' : 'Add a photo'}
-            aria-label={state.profile.avatar ? 'Change profile photo' : 'Add a profile photo'}
-          >
-            {/* `alt=""` on purpose: the button's own `aria-label` is the control's name, so
-                describing the photo here would make a screen reader announce it twice. */}
-            {state.profile.avatar
-              ? <img src={state.profile.avatar} alt="" width={72} height={72} />
-              : <span className="init">{(state.profile.name || '?').slice(0, 1).toUpperCase()}</span>}
-            {state.profile.avatar
-              ? <span className="pick pick-x" title="Remove photo" onClick={(e) => { e.stopPropagation(); setAvatar(''); }}>
-                  <Trash2 size={13} />
-                </span>
-              : <span className="pick"><Camera size={13} /></span>}
-          </button>
+          <div className="dash-avatar-wrap">
+            <button
+              className="dash-avatar"
+              onClick={() => avatarFile.current?.click()}
+              title={state.profile.avatar ? 'Change photo' : 'Add a photo'}
+              aria-label={state.profile.avatar ? 'Change profile photo' : 'Add a profile photo'}
+            >
+              {/* `alt=""` on purpose: the button's own `aria-label` is the control's name, so
+                  describing the photo here would make a screen reader announce it twice. */}
+              {state.profile.avatar
+                ? <img src={state.profile.avatar} alt="" width={72} height={72} />
+                : <span className="init">{(state.profile.name || '?').slice(0, 1).toUpperCase()}</span>}
+              {!state.profile.avatar && <span className="pick"><Camera size={13} /></span>}
+            </button>
+            {/* A sibling control, not a clickable span inside the photo button: nested interactive
+                elements are invalid and a keyboard user could not reach "Remove". */}
+            {state.profile.avatar && (
+              <button
+                className="pick-x"
+                onClick={() => setAvatar('')}
+                title="Remove photo"
+                aria-label="Remove profile photo"
+                type="button"
+              >
+                <Trash2 size={13} />
+              </button>
+            )}
+          </div>
           <input
             ref={avatarFile}
             type="file"
@@ -471,10 +483,14 @@ export default function ProgressPage() {
  * any history at all.
  */
 function ManualLog() {
-  const [date, setDate] = useState(today());
+  const todayKey = today();
+  const [date, setDate] = useState(todayKey);
   const [minutes, setMinutes] = useState('');
   const value = Number(minutes);
-  const valid = /^\d{4}-\d{2}-\d{2}$/.test(date) && isFinite(value) && value > 0 && value <= 24 * 60;
+  // The `max` attribute is a hint only: a typed date can still be a future day or a date that
+  // does not exist ('2026-02-31'), so the entry rule is checked here before anything is written.
+  const dateOk = isCalendarDay(date, todayKey);
+  const valid = dateOk && isFinite(value) && value > 0 && value <= 24 * 60;
 
   const add = () => {
     if (!valid) return;
@@ -484,7 +500,7 @@ function ManualLog() {
 
   return (
     <div className="row manual-log" style={{ gap: 6 }}>
-      <input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} aria-label="Date" />
+      <input type="date" value={date} max={todayKey} onChange={(e) => setDate(e.target.value)} aria-label="Date" />
       <input
         type="number"
         min={1}
@@ -497,8 +513,11 @@ function ManualLog() {
         aria-label="Minutes"
       />
       <button className="btn small" disabled={!valid} onClick={add}><Plus size={13} /> Log time</button>
-      {date !== today() && <span className="small muted">will be added to that past day</span>}
-      {date === today() && <span className="small muted">will be added to today's total</span>}
+      {!dateOk
+        ? <span className="small" style={{ color: 'var(--red)' }}>Pick a real date up to today</span>
+        : date === todayKey
+          ? <span className="small muted">will be added to today's total</span>
+          : <span className="small muted">will be added to that past day</span>}
     </div>
   );
 }

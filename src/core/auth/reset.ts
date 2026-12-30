@@ -44,6 +44,16 @@ export function passwordResetRequested(url: { search: string; hash: string }): b
   return hash.has('access_token') && !hash.has('type');
 }
 
+/**
+ * Where a return URL belongs. A recovery link comes back to the app root (or any other path),
+ * never to `/reset-password` itself, so the shell asks this on load — `null` means an ordinary
+ * page. Both a usable link and a reported failure belong on the reset screen: that screen is the
+ * one that can either set the new password or explain that the link expired.
+ */
+export function recoveryRoute(url: { search: string; hash: string }): '/reset-password' | null {
+  return passwordResetRequested(url) || passwordResetError(url) ? '/reset-password' : null;
+}
+
 /** The reason a recovery link failed, if the provider said so. `null` when it did not. */
 export function passwordResetError(url: { hash: string; search: string }): string | null {
   const fragment = url.hash.startsWith('#') ? url.hash.slice(1) : url.hash;

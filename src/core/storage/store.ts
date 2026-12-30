@@ -52,9 +52,12 @@ export const defaultState = (): AppState => ({
  * `streak`/profile field) is how a bad backup put the whole app into its error boundary.
  */
 export function sanitizeState(s: AppState): AppState {
-  if (typeof s.xp !== 'number' || !isFinite(s.xp)) s.xp = 0;
+  if (typeof s.xp !== 'number' || !isFinite(s.xp) || s.xp < 0) s.xp = 0;
   for (const k of ['mistakes', 'bookmarks'] as const) if (!Array.isArray(s[k])) s[k] = [];
   for (const k of ['attempts', 'review', 'interviewAnswers', 'defenseAnswers', 'savedCode', 'activity', 'study', 'jobPrep'] as const) if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {};
+  // A stored record can be hand-edited or corrupted: `activity` and `study` are read as numbers
+  // (bar heights, heat grid, study totals), so a string or NaN entry is dropped rather than kept.
+  for (const k of ['activity', 'study'] as const) s[k] = numberMap(s[k]);
   if (!Array.isArray(s.notes)) s.notes = [];
   if (!Array.isArray(s.readNotifs)) s.readNotifs = [];
   const baseProfile = defaultState().profile;

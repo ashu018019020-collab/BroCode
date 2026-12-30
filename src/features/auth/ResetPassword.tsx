@@ -44,7 +44,7 @@ function ResetShell({ title, children }: { title: string; children: ReactNode })
 }
 
 export default function ResetPassword() {
-  const { user, loading } = useAuth();
+  const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
   const [fromLink, setFromLink] = useState(() => passwordResetRequested(window.location));
   const [linkError, setLinkError] = useState<string | null>(() => passwordResetError(window.location));
@@ -99,6 +99,25 @@ export default function ResetPassword() {
     }
   };
 
+  /**
+   * The recovery link already signed this browser in. On a shared device the learner needs a real
+   * way out: the old "Sign in instead" link to `/login` only bounced back to the dashboard because
+   * the session was still active. This signs out first.
+   */
+  const signOut = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await logout();
+      navigate('/login', { replace: true });
+    } catch (cause) {
+      setError(authErrorFrom(cause, 'Sign out failed. Please try again.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (done) {
     return (
       <ResetShell title="Password updated">
@@ -106,8 +125,11 @@ export default function ResetPassword() {
           Your new password is active and you are already signed in. Continue to your dashboard, or
           sign out first if this is a shared device.
         </p>
+        {error && <p className="auth-error" role="alert">{error}</p>}
         <Link className="btn primary auth-wide" to="/">Go to my dashboard</Link>
-        <Link className="btn ghost auth-wide" to="/login">Sign in instead</Link>
+        <button className="btn ghost auth-wide" disabled={busy} onClick={() => void signOut()} type="button">
+          {busy ? 'Signing out…' : 'Sign out'}
+        </button>
       </ResetShell>
     );
   }
@@ -119,7 +141,14 @@ export default function ResetPassword() {
         <p className="muted small">
           Reset links expire and can only be used once. Request a new one and open it in this browser.
         </p>
-        <Link className="btn primary auth-wide" to="/reset-password" replace>Request a new link</Link>
+        {/* `to` is the same route, so the Link alone would not remount this page: clear the two
+            local flags that decide the half shown, and the request form appears. */}
+        <Link
+          className="btn primary auth-wide"
+          to="/reset-password"
+          replace
+          onClick={() => { setLinkError(null); setFromLink(false); }}
+        >Request a new link</Link>
         <Link className="btn ghost auth-wide" to="/login">Back to sign in</Link>
       </ResetShell>
     );

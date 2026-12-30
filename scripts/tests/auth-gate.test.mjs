@@ -185,6 +185,44 @@ test('auth gate: no guest affordance survives anywhere in the app', () => {
   }
 });
 
+test('auth gate: a recovery link that lands on the app root is routed to the reset screen', async () => {
+  const { recoveryRoute } = await import(
+    pathToFileURL(path.join(ROOT, 'src', 'core', 'auth', 'reset.ts')).href
+  );
+  // The emailed link comes back to `/` (with `?reset=1`, a PKCE code, or an error), never to
+  // `/reset-password` itself. Without this mapping the learner landed on the Dashboard or Landing
+  // page and the reset form was never shown.
+  assert.equal(recoveryRoute({ search: '?reset=1', hash: '' }), '/reset-password');
+  assert.equal(recoveryRoute({ search: '?reset=1&code=abc', hash: '#/reset-password' }), '/reset-password');
+  assert.equal(recoveryRoute({ search: '', hash: '#error=access_denied&error_code=otp_expired' }), '/reset-password');
+  assert.equal(recoveryRoute({ search: '', hash: '#/lesson/s01/learn' }), null, 'an ordinary route is not a recovery link');
+  assert.equal(recoveryRoute({ search: '', hash: '' }), null);
+
+  const app = read('src/app/App.tsx');
+  const home = app.slice(app.indexOf('function PublicHome()'), app.indexOf('function StartPage()'));
+  assert.match(home, /if \(recoveryRoute\(window\.location\)\) return <Navigate to="\/reset-password" replace \/>/,
+    'the app root must send a recovery link to /reset-password');
+  assert.ok(home.indexOf('recoveryRoute(window.location)') < home.indexOf('if (loading)'),
+    'the recovery redirect must run before the dashboard/landing choice');
+
+  // A failed recovery link belongs to the reset screen ("Reset link problem"), not the OAuth
+  // error redirect that sends the shell to /login.
+  const provider = read('src/core/auth/AuthProvider.tsx');
+  const redirectInit = provider.slice(
+    provider.indexOf('const [redirectError'),
+    provider.indexOf('useEffect', provider.indexOf('const [redirectError')),
+  );
+  assert.match(redirectInit, /if \(recoveryRoute\(window\.location\)\) return null;/, 'recovery errors must not become a /login redirect');
+
+  const reset = read('src/features/auth/ResetPassword.tsx');
+  // "Request a new link" goes to the same route, so the Link alone does not remount the page:
+  // the two local flags must be cleared for the request form to appear.
+  assert.match(reset, /onClick=\{\(\) => \{ setLinkError\(null\); setFromLink\(false\); \}\}/);
+  // The done screen signs out before going to /login: the recovery link signed the browser in, so
+  // a plain link to /login just bounced back to the dashboard.
+  assert.match(reset, /await logout\(\);\s*navigate\('\/login', \{ replace: true \}\);/);
+});
+
 test('auth gate: a signed-in learner can never be parked on the public landing page', () => {
   const app = read('src/app/App.tsx');
   const start = app.slice(app.indexOf('function StartPage()'), app.indexOf('/**', app.indexOf('function StartPage()')));

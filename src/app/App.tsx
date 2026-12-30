@@ -98,6 +98,7 @@ import { AUTH_SIGN_IN_ACTION } from '../core/ai/actions';
 import { ToastHost } from '../components/ui/Toast';
 import { useAuth } from '../core/auth/AuthProvider';
 import { authErrorCopy } from '../core/auth/messages';
+import { recoveryRoute } from '../core/auth/reset';
 // Type-only: erased at compile time, so it cannot pull the form into the shell's chunk.
 import type { AuthMode } from '../features/auth/AuthForm';
 
@@ -127,9 +128,15 @@ const Protect = ({ children }: { children: React.ReactNode }) => <RequireAuth>{c
  * it to a visitor would either leak that data or render a page of zeroes that lies about what the
  * product is. `RequireAuth` is NOT used here — this is a choice between two public-safe outcomes, and
  * a redirect on `/` would bounce a visitor into a sign-in wall they never asked for.
+ *
+ * A password-recovery link also comes back here (the app root, with the credential in the query or
+ * the fragment), never to `/reset-password` itself. `recoveryRoute` sends it to the screen that can
+ * set the new password or explain an expired link. The query marker (`?reset=1`) stays in the
+ * address bar, so the reset page still sees it.
  */
 function PublicHome() {
   const { user, loading } = useAuth();
+  if (recoveryRoute(window.location)) return <Navigate to="/reset-password" replace />;
   if (loading) return <RouteSkeleton />;
   return user ? <Dashboard /> : <Suspense fallback={<RouteSkeleton />}><Landing /></Suspense>;
 }

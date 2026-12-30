@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import type { Session } from '@supabase/supabase-js';
 import { accountApiIsMissing, authApi, getSupabaseClient, takeRemoteResume, type AuthUser, type RegistrationResult } from './client';
 import { oauthErrorMessage, readOAuthCallback, withoutOAuthParams } from './oauth';
+import { recoveryRoute } from './reset';
 import { announcePresence, broadcastSignIn } from './realtime';
 import { summarizeProgress } from './progress';
 import { SERVICE_UNAVAILABLE_COPY } from './messages';
@@ -120,6 +121,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [serviceError, setServiceError] = useState<string | null>(null);
   const [progressSync, setProgressSync] = useState<ProgressSyncState>({ status: 'idle', lastSyncedAt: null });
   const [redirectError, setRedirectError] = useState<string | null>(() => {
+    // A failed recovery link belongs to the reset screen ("Reset link problem"), not the sign-in
+    // page: leave it for `passwordResetError` there instead of letting the shell rewrite the URL.
+    if (recoveryRoute(window.location)) return null;
     const callback = readOAuthCallback(window.location.search);
     return callback.error ? oauthErrorMessage(callback) : null;
   });

@@ -38,6 +38,18 @@ export const today = (): string => dateKey(new Date());
 
 export const isDayKey = (k: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(k);
 
+/**
+ * A real calendar day, optionally not after `latest` (`today()` for a manual log entry).
+ * `isDayKey` checks only the shape: '2026-02-31' matches it but is not a date, and a future day
+ * cannot be logged as past study time.
+ */
+export function isCalendarDay(k: string, latest?: string): boolean {
+  if (!isDayKey(k)) return false;
+  const ms = Date.parse(`${k}T00:00:00Z`);
+  if (!Number.isFinite(ms) || dateKey(new Date(ms)) !== k) return false;
+  return !latest || k <= latest;
+}
+
 /** `addDays('2026-09-27', 1)` → '2026-09-28'. Arithmetic is done at UTC midnight, so no DST hour can skip a day. */
 export const addDays = (key: string, n: number): string => dateKey(new Date(Date.parse(`${key}T00:00:00Z`) + n * 86400000));
 
