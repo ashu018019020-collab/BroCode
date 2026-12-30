@@ -30,6 +30,9 @@ const DAY_LABEL = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DAY_SHORT = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const SPAN_DAYS = 14;
 
+/** `1 day` vs `2 days` — these small counts can be one. */
+const unit = (n: number, one: string, many: string) => (n === 1 ? one : many);
+
 /**
  * The y-axis top for the study chart.
  *
@@ -298,7 +301,7 @@ export default function ProgressPage() {
         </div>
         <div className="kpi tone-amber">
           <span className="ic"><Flame size={15} /></span>
-          <div><div className="n">{streak} days</div><div className="l">study streak</div></div>
+          <div><div className="n">{streak} {unit(streak, 'day', 'days')}</div><div className="l">study streak</div></div>
         </div>
         <div className="kpi tone-green">
           <span className="ic"><BookOpenCheck size={15} /></span>
@@ -349,7 +352,7 @@ export default function ProgressPage() {
           <h2 className="row" style={{ gap: 8, margin: 0 }}><Activity size={16} color="var(--green)" /> Consistency (1 year)</h2>
           <span className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
             <span className={`chip${year.activeDays > 0 ? ' easy' : ''}`}>{year.activeDays} / {year.days} days active</span>
-            <span className="chip">longest streak: {year.longestRun} days</span>
+            <span className="chip">longest streak: {year.longestRun} {unit(year.longestRun, 'day', 'days')}</span>
           </span>
         </div>
         <p className="muted small" style={{ marginTop: 4 }}>
@@ -364,7 +367,7 @@ export default function ProgressPage() {
           <div
             className="heat-year"
             role="img"
-            aria-label={`Study heat map, ${year.from} to ${year.to}: ${year.activeDays} active days, longest run ${year.longestRun} days`}
+            aria-label={`Study heat map, ${year.from} to ${year.to}: ${year.activeDays} ${unit(year.activeDays, 'active day', 'active days')}, longest run ${year.longestRun} ${unit(year.longestRun, 'day', 'days')}`}
             style={{ gridTemplateColumns: `var(--heat-gutter) repeat(${year.weeks.length}, var(--heat-cell))` }}
           >
             {year.months.map((m) => (
@@ -399,7 +402,7 @@ export default function ProgressPage() {
         </div>
         <div className="weekday-row">
           {weekdays.map((w, i) => (
-            <div className="weekday" key={i} title={`${DAY_LABEL[i]} — avg ${formatDuration(w.avgSeconds)} (${w.days} days)`}>
+            <div className="weekday" key={i} title={`${DAY_LABEL[i]} — avg ${formatDuration(w.avgSeconds)} (${w.days} ${unit(w.days, 'day', 'days')})`}>
               <div className="bar-v"><i style={{ height: `${Math.round((w.avgSeconds / weekdayPeak) * 100)}%` }} /></div>
               <span>{DAY_SHORT[i]}</span>
             </div>

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, ChevronRight, Dice5, Mic2, Play } from 'lucide-react';
-import { useI18n } from '../../app/i18n';
+import { countUnit, useI18n } from '../../app/i18n';
 import type { LocaleKey } from '../../app/i18n/locales';
 import { TRACK_DEFS } from '../../app/App';
 import { usePathCtx } from '../../core/data/paths';
@@ -275,7 +275,7 @@ export default function InterviewsHub() {
           <span className="ic"><SurfaceLogo id="archive" size={26} /></span>
           <span className="t">
             <b>Practice Archive</b>
-            <span className="tile-facts">{ctx.playbook ? `${ctx.playbook.interview} interview items` : '…'} · written-answer drills</span>
+            <span className="tile-facts">{ctx.playbook ? `${ctx.playbook.interview} interview ${countUnit(t, ctx.playbook.interview, 'courses.itemUnit', 'courses.itemsUnit')}` : '…'} · written-answer drills</span>
           </span>
           <ChevronRight size={16} className="muted" />
         </Link>

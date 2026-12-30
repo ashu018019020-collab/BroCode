@@ -1062,7 +1062,7 @@ function Shell() {
                 <span><b>Last Seen</b><i aria-hidden="true"> · </i><small>{formatLastSeen(lastSeenAt, lastSeenClock)}</small></span>
               </div>
               <span className="sb-divider" aria-hidden="true" />
-              <Link className="sb-stat tone-amber" to="/progress" title={`${streakDays} study days in a row`}>
+              <Link className="sb-stat tone-amber" to="/progress" title={`${streakDays} study ${streakDays === 1 ? 'day' : 'days'} in a row`}>
                 <span aria-hidden="true">🔥</span><span>{streakDays} Day Streak</span>
               </Link>
               <span className="sb-divider hide-sm" aria-hidden="true" />

@@ -72,6 +72,9 @@ const PROJECT_PART: Record<TopicProject['level'], string> = {
   simple: 'project-simple', medium: 'project-medium', advanced: 'project-hard',
 };
 
+/** `1 item` vs `2 items` — a pack summary can count a single item. */
+const unit = (n: number, one: string, many: string) => (n === 1 ? one : many);
+
 /** Code with the output it really produced while authoring. */
 function Snippet({ code, output, verified, title }: { code: string; output?: string; verified?: boolean; title?: string }) {
   return (
@@ -514,9 +517,9 @@ export function TopicWorkspace({ sec }: { sec: Section }) {
       {showAll && (
         <div className="card">
           <p className="small">
-            {items.length} checkable items · {t.coding.length} coding tasks · {t.debugging.length} debugging tasks ·
-            {' '}{PRACTICE_LEVELS.reduce((n, l) => n + (t.practice[l] ?? []).length, 0)} practice questions ·
-            {' '}{t.projects.length} projects · {t.interviewTasks.length} interview tasks · {t.revision.length} revision checks.
+            {items.length} checkable {unit(items.length, 'item', 'items')} · {t.coding.length} coding {unit(t.coding.length, 'task', 'tasks')} · {t.debugging.length} debugging {unit(t.debugging.length, 'task', 'tasks')} ·
+            {' '}{PRACTICE_LEVELS.reduce((n, l) => n + (t.practice[l] ?? []).length, 0)} practice {unit(PRACTICE_LEVELS.reduce((n, l) => n + (t.practice[l] ?? []).length, 0), 'question', 'questions')} ·
+            {' '}{t.projects.length} {unit(t.projects.length, 'project', 'projects')} · {t.interviewTasks.length} interview {unit(t.interviewTasks.length, 'task', 'tasks')} · {t.revision.length} revision {unit(t.revision.length, 'check', 'checks')}.
           </p>
         </div>
       )}

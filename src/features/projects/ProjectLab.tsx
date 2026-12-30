@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { useCurriculum } from '../../core/data/curriculum';
 import { TRACK_DEFS } from '../../app/App';
-import { useI18n } from '../../app/i18n';
+import { countUnit, useI18n } from '../../app/i18n';
 import type { LocaleKey } from '../../app/i18n/locales';
 import { SubjectLogo } from '../../components/shared/SubjectLogo';
 import { CLogo } from '../c-programming/CLogo';
@@ -175,7 +175,7 @@ export default function ProjectLab() {
               <span className="chip"><Sparkles size={11} /> Next build</span>
               <h2 style={{ margin: '6px 0 2px' }}>{next.name}</h2>
               <p className="small muted" style={{ margin: 0 }}>
-                s{String(next.no).padStart(2, '0')} · {next.section} · {next.tier} · {next.steps.length} build steps
+                s{String(next.no).padStart(2, '0')} · {next.section} · {next.tier} · {next.steps.length} build {countUnit(t, next.steps.length, 'courses.stepUnit', 'courses.stepsUnit')}
                 {next.defended ? ' · already defended' : ''}
               </p>
             </div>
@@ -244,7 +244,7 @@ export default function ProjectLab() {
                   <p className="muted small" style={{ minHeight: 34 }}>{p.what}</p>
                   <div className="row small muted" style={{ gap: 10, flexWrap: 'wrap' }}>
                     <span><Boxes size={12} /> {p.files || 'files not listed'}</span>
-                    <span><ListOrdered size={12} /> {p.steps.length} build steps</span>
+                    <span><ListOrdered size={12} /> {p.steps.length} build {countUnit(t, p.steps.length, 'courses.stepUnit', 'courses.stepsUnit')}</span>
                   </div>
                   <div style={{ marginTop: 6 }}>
                     <div className="row spread small"><span className="muted">Section mastery</span><span>{sp.masterPct}%</span></div>

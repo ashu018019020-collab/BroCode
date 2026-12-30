@@ -11,6 +11,9 @@ import { stepOfChapter } from '../../core/learning/roadmap';
 import { useCourseIndex } from '../../core/data/courses';
 import { courseOfStep } from '../../core/learning/courses';
 
+/** `1 item` vs `2 items` — a chapter can hold a single item or section. */
+const unit = (n: number, one: string, many: string) => (n === 1 ? one : many);
+
 /**
  * The V15 "AI Engineer Master — Systems + Interview Playbook" chapter index.
  *
@@ -231,7 +234,7 @@ export default function Playbook() {
                     <b className="ch-title" style={{ textAlign: 'left' }}>{ch.title}</b>
                     {ch.items > 0
                       ? <>
-                          <span className="ch-sub">{ch.items} items · {Object.keys(ch.sections).length} sections</span>
+                          <span className="ch-sub">{ch.items} {unit(ch.items, 'item', 'items')} · {Object.keys(ch.sections).length} {unit(Object.keys(ch.sections).length, 'section', 'sections')}</span>
                           {/* Share of the biggest chapter, so 2 items and 205 items are both visible. */}
                           <span className="ch-share" title={`${ch.items} of ${totalItems} imported items`}>
                             <i style={{ width: `${Math.max(5, Math.round((ch.items / maxItems) * 100))}%` }} />

@@ -13,7 +13,7 @@ import { stageAttempt, itemAttempt, debugDone, learnView, lessonDefenseAnswer, i
 import { JupyterNotebook } from '../../components/code/JupyterNotebook';
 import { Chip, ScoreBreakdown } from '../../components/ui/ui';
 import { LessonCoach, SectionHero, StageGrid, UtilityStrip, type HeroStat } from '../../components/learning/SectionChrome';
-import { useI18n } from '../../app/i18n';
+import { countUnit, useI18n } from '../../app/i18n';
 import { TRACK_DEFS } from '../../app/App';
 import type { LocaleKey } from '../../app/i18n/locales';
 import { ConceptVisual, visualFor } from '../../components/learning/ConceptVisual';
@@ -285,6 +285,7 @@ export default function Lesson() {
  * as the completion card, so nothing listed here is already done or impossible for this topic.
  */
 function PlanAhead({ rows, onGo }: { rows: RoadmapStep[]; onGo: (r: RoadmapStep) => void }) {
+  const { t } = useI18n();
   if (!rows.length) return null;
   const last = rows.length - 1;
   return (
@@ -294,7 +295,7 @@ function PlanAhead({ rows, onGo }: { rows: RoadmapStep[]; onGo: (r: RoadmapStep)
           <b className="small">🧭 Plan ahead</b>
           <span className="small muted">— no need to hunt for the next step</span>
         </span>
-        <span className="small muted">{rows.length} steps</span>
+        <span className="small muted">{rows.length} {countUnit(t, rows.length, 'courses.stepUnit', 'courses.stepsUnit')}</span>
       </div>
       <div className="plan-rows">
         {rows.map((r, i) => (

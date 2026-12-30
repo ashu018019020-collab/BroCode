@@ -40,7 +40,7 @@ function StagePlan({ rows, onGo }: {
           <b className="small">🧭 Plan ahead</b>
           <span className="small muted">— the next real step, from your own records</span>
         </span>
-        <span className="small muted">{rows.length} steps</span>
+        <span className="small muted">{rows.length} step{rows.length === 1 ? '' : 's'}</span>
       </div>
       <div className="plan-rows">
         {rows.map((row, i) => (
@@ -625,7 +625,7 @@ export default function JLessonPage() {
                 {projectsMine.map((p, i) => (
                   <button key={p.id} type="button" className={`j-pick${p.id === activeProject?.id ? ' on' : ''}`} onClick={() => setProjectSel(i)}>
                     <span className="mono">{(i + 1).toString().padStart(2, '0')}</span>
-                    <span><b>{p.title}</b><span>{p.level} · {p.steps.length} steps</span></span>
+                    <span><b>{p.title}</b><span>{p.level} · {p.steps.length} step{p.steps.length === 1 ? '' : 's'}</span></span>
                   </button>
                 ))}
               </div>
@@ -633,7 +633,7 @@ export default function JLessonPage() {
                 <div style={{ marginTop: 12 }}>
                   <p className="small">{activeProject.summary}</p>
                   <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>{activeProject.features.map((f) => <span key={f} className="chip small">{f}</span>)}</div>
-                  <ol className="muted small" style={{ paddingLeft: 18 }}>{activeProject.steps.map((s) => <li key={s.title}>{s.title} <span className="muted">({s.tasks.length} tasks)</span></li>)}</ol>
+                  <ol className="muted small" style={{ paddingLeft: 18 }}>{activeProject.steps.map((s) => <li key={s.title}>{s.title} <span className="muted">({s.tasks.length} task{s.tasks.length === 1 ? '' : 's'})</span></li>)}</ol>
                   <TryBlock code={activeProject.starter} onTry={tryCode} />
                   <button className="btn small primary" style={{ marginTop: 8 }} onClick={() => markStudied('project')} disabled={done.project}><CheckCircle2 size={13} /> {done.project ? 'Project studied' : 'Mark project studied'}</button>
                 </div>

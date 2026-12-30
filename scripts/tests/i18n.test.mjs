@@ -185,6 +185,88 @@ test('i18n: the overlay ledger agrees with the authored file, and reports no orp
   assert.equal(overlay.pct, Math.round((overlay.named / overlay.total) * 100));
 });
 
+test('i18n: unit counts use the singular only for one, and every count surface uses them', async () => {
+  const { countUnit } = await import(
+    pathToFileURL(path.join(ROOT, 'src', 'app', 'i18n', 'unit.ts')).href
+  );
+  const { getPack } = await import(
+    pathToFileURL(path.join(ROOT, 'src', 'app', 'i18n', 'locales.ts')).href
+  );
+  const en = getPack('en');
+  const hi = getPack('hi');
+  const t = (key) => en[key];
+  const read = (relative) => fs.readFileSync(path.join(ROOT, relative), 'utf8');
+
+  // The helper itself: one is singular; zero and more are plural ("0 days", "2 steps").
+  assert.equal(countUnit(t, 1, 'dash.activeDay', 'dash.activeDays'), 'active day');
+  assert.equal(countUnit(t, 0, 'dash.activeDay', 'dash.activeDays'), 'active days');
+  assert.equal(countUnit(t, 2, 'dash.activeDay', 'dash.activeDays'), 'active days');
+  assert.equal(countUnit(t, 1, 'courses.stepUnit', 'courses.stepsUnit'), 'step');
+  assert.equal(countUnit(t, 2, 'courses.stepUnit', 'courses.stepsUnit'), 'steps');
+  assert.equal(countUnit(t, 1, 'courses.itemUnit', 'courses.itemsUnit'), 'item');
+  assert.equal(countUnit(t, 2, 'courses.itemUnit', 'courses.itemsUnit'), 'items');
+  assert.equal(countUnit(t, 1, 'courses.sectionUnit', 'courses.sectionsUnit'), 'section');
+  // Every pair exists in both packs, so Hinglish cannot fall back to the plural English word.
+  for (const [one, many] of [
+    ['dash.day', 'dash.days'], ['dash.activeDay', 'dash.activeDays'],
+    ['courses.stepUnit', 'courses.stepsUnit'], ['courses.itemUnit', 'courses.itemsUnit'],
+    ['courses.sectionUnit', 'courses.sectionsUnit'], ['courses.pdfPageUnit', 'courses.pdfPagesUnit'],
+    ['courses.courseUnit', 'courses.coursesUnit'], ['dash.moduleUnit', 'dash.modulesUnit'],
+  ]) {
+    assert.equal(typeof en[one], 'string', `${one} missing from English`);
+    assert.equal(typeof en[many], 'string', `${many} missing from English`);
+    assert.equal(typeof hi[one], 'string', `${one} missing from Hinglish`);
+    assert.equal(typeof hi[many], 'string', `${many} missing from Hinglish`);
+  }
+
+  // Dashboard and the course screens must route every count through countUnit, never print the
+  // plural word next to a 1: "1 active days", "1 days", "1 steps · 1 items".
+  const dash = read('src/features/dashboard/Dashboard.tsx');
+  assert.match(dash, /countUnit\(t, study\.totals\.activeDays, 'dash\.activeDay', 'dash\.activeDays'\)/);
+  assert.match(dash, /countUnit\(t, streak, 'dash\.day', 'dash\.days'\)/);
+  assert.match(dash, /countUnit\(t, courseTarget\.steps\.length, 'courses\.stepUnit', 'courses\.stepsUnit'\)/);
+  assert.match(dash, /countUnit\(t, courseTarget\.counts\.total, 'courses\.itemUnit', 'courses\.itemsUnit'\)/);
+  assert.doesNotMatch(dash, /\{study\.totals\.activeDays\} \{t\('dash\.activeDays'\)\}/);
+  assert.doesNotMatch(dash, /\{streak\}<small> \{t\('dash\.days'\)\}/);
+
+  for (const file of [
+    'src/features/courses/CoursesHome.tsx',
+    'src/features/courses/CoursePage.tsx',
+    'src/features/courses/StepPage.tsx',
+    'src/features/workspace/Workspace.tsx',
+  ]) {
+    const src = read(file);
+    assert.doesNotMatch(src, /\.length\} \{t\('courses\.(steps|items|sections|courses|pages)Unit'\)\}/,
+      `${file} prints a plural unit without checking for one`);
+    assert.doesNotMatch(src, /\.total\} \{t\('courses\.(steps|items|sections|pages)Unit'\)\}/,
+      `${file} prints a plural unit without checking for one`);
+  }
+  for (const file of [
+    'src/features/courses/CoursesHome.tsx',
+    'src/features/courses/CoursePage.tsx',
+    'src/features/courses/StepPage.tsx',
+    'src/features/workspace/Workspace.tsx',
+  ]) {
+    assert.match(read(file), /countUnit\(/, `${file} must use countUnit for its unit labels`);
+  }
+
+  // Progress, the sidebar, lessons and the practice/project hubs had hardcoded plural words that
+  // showed "1 days" / "1 active days" / "1 steps" when the count was one.
+  const progress = read('src/features/progress/Progress.tsx');
+  assert.doesNotMatch(progress, /\{streak\} days/, 'the streak KPI must not print "1 days"');
+  assert.doesNotMatch(progress, /longest streak: \{year\.longestRun\} days/);
+  assert.doesNotMatch(progress, /activeDays\} active days/);
+  assert.match(progress, /unit\(streak, 'day', 'days'\)/);
+  assert.match(read('src/app/App.tsx'), /streakDays === 1 \? 'day' : 'days'/);
+  assert.doesNotMatch(read('src/features/learning/Lesson.tsx'), /\{rows\.length\} steps/);
+  assert.match(read('src/features/learning/Lesson.tsx'), /countUnit\(t, rows\.length, 'courses\.stepUnit', 'courses\.stepsUnit'\)/);
+  assert.doesNotMatch(read('src/features/java-programming/JLessonPage.tsx'), /\{rows\.length\} steps|\{p\.steps\.length\} steps/);
+  assert.doesNotMatch(read('src/features/practice/Playbook.tsx'), /\{ch\.items\} items/);
+  assert.doesNotMatch(read('src/features/interview/InterviewsHub.tsx'), /interview items`/);
+  assert.doesNotMatch(read('src/features/projects/ProjectLab.tsx'), /build steps</);
+  assert.doesNotMatch(read('src/components/learning/TopicWorkspace.tsx'), /\{items\.length\} checkable items/);
+});
+
 test('i18n: the runtime resolver applies Hinglish, keeps English, and degrades safely', async () => {
   // The RULE lives in `core/learning/section-names.ts` — no runtime imports, so the test runner's
   // synchronous linker can load it. The fetching half (`core/data/curriculum-i18n.ts`) imports
