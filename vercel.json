@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run build",
   "rewrites": [
-    { "source": "/((?!api/|assets/).*)", "destination": "/index.html" }
+    { "source": "/((?!api|assets).*)", "destination": "/index.html" }
   ],
   "headers": [
     {
@@ -18,13 +18,13 @@
   ],
   "routes": [
     {
-      "src": "^/assets/(.*)",
+      "src": "^/assets/.+",
       "headers": { "Cache-Control": "public, max-age=31536000, immutable" },
       "continue": true
     },
     { "handle": "filesystem" },
     {
-      "src": "^/assets/.+",
+      "src": "^/assets(?:/.*)?$",
       "status": 404,
       "headers": { "Cache-Control": "public, max-age=300, must-revalidate" }
     }

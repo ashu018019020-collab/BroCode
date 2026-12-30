@@ -24,7 +24,10 @@ test('the SPA rewrite matches app paths but never /assets or /api', () => {
   assert.ok(re.test('/'), 'the home page must still reach index.html');
   assert.ok(re.test('/lesson/s01/coding'), 'a deep path must still reach index.html');
   assert.ok(!re.test('/assets/index-Broken.js'), 'a missing asset must not be rewritten to HTML');
+  assert.ok(!re.test('/assets/'), 'the asset directory itself must not be rewritten to HTML');
+  assert.ok(!re.test('/assets'), 'bare /assets must not be rewritten to HTML');
   assert.ok(!re.test('/api/voice/status'), 'an API path must not be rewritten to HTML');
+  assert.ok(!re.test('/api'), 'bare /api must not be rewritten to HTML');
 });
 
 test('a missing asset route returns 404 with a short cache, real assets stay immutable', () => {
@@ -33,6 +36,19 @@ test('a missing asset route returns 404 with a short cache, real assets stay imm
   assert.ok(filesystemAt >= 0, 'routes check the real filesystem before declaring a miss');
   const notFound = routes.slice(filesystemAt + 1).find((r) => r.status === 404 && /assets/.test(r.src));
   assert.ok(notFound, 'a missing /assets path needs an explicit 404 route after the filesystem check');
+  const notFoundRe = new RegExp(notFound.src);
+  for (const path of ['/assets/index-Broken.js', '/assets', '/assets/', '/assets/sub/nope.js']) {
+    assert.ok(notFoundRe.test(path), `${path} must hit the short-cache 404 route`);
+  }
+  assert.ok(!notFoundRe.test('/assetsurance'), 'the 404 route must not swallow unrelated paths');
+
+  // The immutable rule must only match a real file path under /assets/, never the directory itself:
+  // `/assets/` is a miss, so it must get the short 404 cache, not a year of immutable caching.
+  const immutableRule = routes.find((r) => /immutable/.test(r.headers?.['Cache-Control'] ?? ''));
+  assert.ok(immutableRule, 'real assets need an immutable cache rule');
+  const immutableRe = new RegExp(immutableRule.src);
+  assert.ok(immutableRe.test('/assets/index-abc123.js'), 'a real asset path matches the immutable rule');
+  assert.ok(!immutableRe.test('/assets/') && !immutableRe.test('/assets'), 'the asset directory is not a real file');
 
   const cache = Object.entries(notFound.headers ?? {}).find(([k]) => k.toLowerCase() === 'cache-control')?.[1] ?? '';
   assert.match(cache, /max-age=\d+/, 'the asset 404 carries a Cache-Control max-age');
